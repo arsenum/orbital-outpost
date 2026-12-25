@@ -9,7 +9,7 @@ const CLIPS = {
   boss: ['marsh', "That's a mothership. Everything we have, Captain, hit it now!", 60, 5], 'keeper-boss': ['keeper', 'My mothership has found you. Give me your core.', 100, 5], bossdown: ['marsh', "Mothership destroyed! I don't believe it. You actually did it, Captain!", 30, 5],
   needtowers: ['marsh', "We're too thin out here. Put more towers along that path.", 60, 1], needupgrade: ['marsh', 'We have credits to spare, Captain. Upgrade those towers while you can.', 60, 1], needmissile: ['marsh', "They're coming in tight groups. Get me a missile battery up there.", 80, 1, 'missile'], needcryo: ['marsh', "They're moving too fast for us. A cryo tower would slow them down.", 80, 1, 'cryo'],
   needlaser: ['marsh', 'That armor is shrugging off our blasters. We need a laser.', 80, 1, 'laser'], needmine: ['marsh', "We're running low on credits. A mining rig would pay for itself.", 90, 1, 'mine'], needlayer: ['marsh', 'Nothing is guarding the far end. Drop a mine layer on that path.', 90, 1, 'layer'],
-  escape: ['tam', '', 5, 3], chat: ['pip', '', 40, 0],   // their words are in MORE
+  hello: ['marsh', '', 5, 2], escape: ['tam', '', 5, 3], chat: ['pip', '', 40, 0],   // their words are in MORE
   win: ['marsh', "It's over. The station held. I've never been prouder of a crew.", 5, 7], lose: ['marsh', "We've lost the core. All hands, abandon station. Go, go!", 5, 8],
 };
 const LINES = new Set('wrpar5 qzhvjf 1yo91zl wzxo41 2zjqxz hziou8 135ccu7 191zrx5 rfb09a pcczn1 15n0c67 1tvkmvu 1nmtupb rkbl7m 1g9xeiw 14wnqum 1uohw24 1bs9hmp 3aro7c 1wpgd3i rcy2ir kk6cmp 16riz9x 1sm20vo 1i1ku4v 1ss8kwy 2qxfi9 8m04fe vtvfwh izykfx 1rsojpg wmz2lq 16mv8zr azh95d 1pueszx 7txms8 1lw3e0n j9s0v5 wv3ptu 1cursie tpr5yz 8ixc9c vq3cje dzuti5 nzjz2x too40j bgjquc mlubft 8yxgyh 12ilbw6 1h00m4c 1yl8xix clf7mg 1hc1x85 106k1ba zscznz w8lth8 1q2hd8f 6mfo9w bwq8ez fhwbel 17l1jph 1qp7hwg jypkpz 1e7ad1u 1nv3by0 1hgiygk rdnxnj zk3qoc 1tbx77e 178kthh s2u33m 1v1o4ah my31q3 wqfo7b 4n8t39 ijzaib 1tt3r9c 10i50gl 1d4s5a 1kkyhtf 13v1lnz a8ssty xfcn80 1mzgmqc 1crjkrc 8pnk3l 1bt1ekx g7vzi3 f6uxxs cr2sor 9nm680 1rj802h 1gjfctm 10bfkxo n2ix7z 14ochvk 5x2ix8 1kp7c0f 2m3gpo ry8a2y cz33t5 ex1g3o 12sp0ak 1szxks0 tqewt8 pgh3i6 1okwb5y 1fat1c9 1vonwnm 17iwpfs h9wl2b 1v3kodw 1402wzk wsbhz3 n8996x 8puo0w 7ktphk 19e7oii o5mpsw 1yu0ikx 1g16jlq go2ryx 1qf0u0b osalde ubca5y 7edw74 1ah4vmg 1wmaxyd ffcoic 16pdglz 1lw2nqx 1s4f8a4 g07y9m 1w6l9t9 1t0iuif 1k45pti 9jk6ne rzvjj5'.split(' '));                               // story and radio lines that have their own talking video, by lineId
@@ -58,10 +58,12 @@ const MORE = {
 };                                         // other versions of a comment: { cue or 'line-<id>': [{ clip, who, words }, ...] }, the first one included
 const heard = store.get('heard', {});                    // which versions this player has heard, kept between battles
 function version(id, who, words) {                       // one not heard yet; when all were heard a new round starts, never with the last one again
-  const all = MORE[id]; if (!all || all.length < 2) return { clip: id, who, words }; const h = heard[id] ||= []; let left = all.filter(v => !h.includes(v.clip));
-  if (!left.length) { const last = h.at(-1); heard[id] = []; left = all.filter(v => v.clip !== last); } return left[Math.floor(Math.random() * left.length)];
+  const own = named(id), all = [...own, ...(MORE[id] || (words ? [{ clip: id, who, words }] : []))]; if (all.length < 2 && !own.length) return { clip: id, who, words }; const h = heard[id] ||= []; let left = all.filter(v => !h.includes(v.clip));
+  if (!left.length) { const last = h.at(-1); heard[id] = []; left = all.filter(v => v.clip !== last); if (!left.length) left = all; } left = [...left, ...left.filter(v => own.includes(v)), ...left.filter(v => own.includes(v))];   // the ones that say the player's name tend to come early
+  return left[Math.floor(Math.random() * left.length)];
 }
-const markHeard = clip => { const id = clip.replace(/-\d+$/, ''); if (!MORE[id]) return; const h = heard[id] ||= []; if (!h.includes(clip)) h.push(clip); store.set('heard', heard); };
+const cueOf = clip => clip.replace(/-for-[0-9a-z]+(-\d+)?$|-\d+$/, '');      // the comment a clip belongs to: wave-2 and wave-for-<name code> are both wave
+const markHeard = clip => { const id = cueOf(clip); if (id === 'hello') players.met = players.now; if (!MORE[id] && !clip.includes('-for-')) return; const h = heard[id] ||= []; if (!h.includes(clip)) h.push(clip); store.set('heard', heard); };
 const dial = (id, more) => CrewCall(document.getElementById(id), { base: 'clip-', cast: callCast, idles: IDLES, ...more });
 const talkers = { battle: dial('ccall', { live: ['marsh', 'tam', 'pip'], lively: true }), scene: dial('sface', { solo: true }) };   // the crew on a call: everyone listens and moves, one speaks at a time
 talkers.battle.stop();
@@ -73,7 +75,7 @@ function cue(...ids) {                                   // ask for a clip; the 
 }
 function showClip(id) { const w = CLIPS[id][3], { clip, who, words } = version(id, ...CLIPS[id]); crew.last[id] = crew.t; talkers.battle.say(who, clip, { weight: w, urgent: w > 3, words }); }
 talkers.battle.onturn = (who, id) => {
-  if (id) markHeard(id); const c = CLIPS[id?.replace(/-\d+$/, '')], b = document.getElementById('cast'); window.clipOn = !!id; b.classList.toggle('alarm', !!c && c[3] > 3); crew.ask = c?.[4]; $('cask').hidden = !crew.ask;
+  if (id) markHeard(id); const c = CLIPS[id && cueOf(id)], b = document.getElementById('cast'); window.clipOn = !!id; b.classList.toggle('alarm', !!c && c[3] > 3); crew.ask = c?.[4]; $('cask').hidden = !crew.ask;
   if (!id) { crew.quiet = speed > 1 ? 2.5 : 4; crew.spoke = crew.t; if (/^bossdown/.test(crew.said) && MORE.escape && g.foes.length) { crew.quiet = 0; cue('escape'); } crew.said = ''; return; } crew.said = id; b.style.setProperty('--hue', CAST[who].hue); if (crew.ask) put('cask', `Build: ${TOWERS[crew.ask].name}, ${TOWERS[crew.ask].cost}`);
 };
 document.getElementById('cask').onclick = () => { if (crew.ask && !holding) take(crew.ask); };
@@ -91,7 +93,7 @@ function watch() {                                       // looks at the battle,
   if (crew.game !== g) { crew.game = g; crew.seen = new Set(); crew.last = {}; crew.next = null; crew.spoke = crew.t; }
   for (const f of F) if (fresh(f)) { if (f.k === 'boss') cue('boss', 'keeper-boss'); else if (f.k === 'carrier') cue('carrier'); else if (f.k === 'comet') cue('comet', 'tam-comet'); else if (f.k === 'ice') cue('ice'); else if (f.k === 'rock') cue('rocks'); }
   if (F.some(f => f.d > g.len * .8 && f.k !== 'shard' && f.k !== 'chunk')) cue('leak');
-  if (talkers.battle.busy || crew.next || crew.quiet > 0 || tale.left > 0 || !g.wave) return;
+  if (talkers.battle.busy || crew.next || crew.quiet > 0 || tale.left > 0) return; greet(); if (crew.next || !g.wave) return;
   if (F.some(f => FOES[f.k].armor > 2) && can('laser') && pay('laser')) cue('needlaser'); else if (F.length > 9 && can('missile') && pay('missile')) cue('needmissile'); else if (F.some(f => FOES[f.k].speed > 1.3) && can('cryo') && pay('cryo')) cue('needcryo');
   else if (g.wave > 1 && g.towers.length < 2 + g.wave * .6 && g.coins >= 60) cue('needtowers'); else if (g.wave > 3 && can('layer') && pay('layer')) cue('needlayer'); else if (g.wave > 1 && g.coins < 90 && can('mine')) cue('needmine'); else if (g.towers.some(t => upCost(t) && g.coins > upCost(t) * 1.25)) cue('needupgrade');
   if (MORE.chat && !crew.next && !F.length && !tale.radio.length && crew.t - (crew.spoke ?? 0) > 15) cue('chat');      // small talk, only when nothing else is going on
