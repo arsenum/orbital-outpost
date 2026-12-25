@@ -1,0 +1,137 @@
+// The WebGPU path. Loaded only when the browser has WebGPU: the same scene, with shaders in WGSL
+// and particles that the graphics card moves itself, pulled by the gravity of planets and black holes.
+const GPU = (() => {
+  const L = THREE.TSL, { uniform, texture, sampler, wgslFn, wgsl, varying, Fn, If, instanceIndex, instancedArray, vec3, vec4, float } = L;
+  const NOISE = wgsl(`
+fn ss(a:f32,b:f32,x:f32)->f32{let t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+fn h3(q:vec3f)->f32{let p=fract(q*.3183+.1)*17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+fn ns(x:vec3f)->f32{let i=floor(x);var f=fract(x);f=f*f*(3.-2.*f);let o=vec2f(1.,0.);return mix(mix(mix(h3(i),h3(i+o.xyy),f.x),mix(h3(i+o.yxy),h3(i+o.xxy),f.x),f.y),mix(mix(h3(i+o.yyx),h3(i+o.xyx),f.x),mix(h3(i+o.yxx),h3(i+o.xxx),f.x),f.y),f.z);}
+fn fbm(q:vec3f)->f32{var p=q;var a=.5;var s=0.;for(var i=0;i<6;i++){s+=a*ns(p);p=p*2.03+7.1;a*=.5;}return s;}
+fn pit(p:vec3f)->f32{let i=floor(p);let f=fract(p);var m=9.;for(var x=-1;x<2;x++){for(var y=-1;y<2;y++){for(var z=-1;z<2;z++){let g=vec3f(f32(x),f32(y),f32(z));let q=i+g;let o=g+vec3f(h3(q),h3(q+31.7),h3(q+77.1))-f;m=min(m,length(o)/(.45+.5*h3(q+5.3)));}}}let k=(m-.62)*9.;return ss(0.,.55,m)+.45*exp(-k*k);}
+fn dirOf(u:vec2f)->vec3f{let a=u.x*6.28318;let b=(u.y-.5)*3.14159;return vec3f(cos(a)*cos(b),sin(b),sin(a)*cos(b));}`);
+  // the surface recipes are short GLSL statements; this rewrites them as WGSL
+  const cut = (s, c) => { const out = []; let n = 0, w = ''; for (const q of s) { if (q === '(') n++; if (q === ')') n--; if (q === c && !n) { out.push(w); w = ''; } else w += q; } if (w.trim()) out.push(w); return out; };
+  const G = s => cut(s, ';').map(q => { const m = q.match(/^\s*(float|vec[234])\s+(\w+\s*=[^]*)$/); return m ? cut(m[2], ',').map(v => 'var ' + v.trim()).join(';') : q; }).join(';\n').replace(/\bvec([234])\(/g, 'vec$1f(').replace(/\bsmoothstep\(/g, 'ss(').replace(/\batan\(/g, 'atan2(') + ';';
+  const CODE = {                         // body of each fragment shader; arguments are listed by shader() below
+    globe: `let Gn=normalize(n);let V=normalize(eye-w);let k=textureSample(data,data_s,vUv);
+      let px=vec2f(1./1536.,0.);let cl=max(length(tu),.08);let tx=tu/max(length(tu),.001);
+      let hu=textureSample(data,data_s,vUv+px.xy).b-textureSample(data,data_s,vUv-px.xy).b;let hv=textureSample(data,data_s,vUv+px.yx).b-textureSample(data,data_s,vUv-px.yx).b;
+      let cu=vUv+vec2f(drift,0.);let c=textureSample(cloud,cloud_s,cu).r;let sh=textureSample(cloud,cloud_s,cu+vec2f(-.0035,.0025)).r;let base=textureSample(map,map_s,vUv).rgb;let hot=textureSample(fire,fire_s,vUv).rgb;
+      let N=normalize(Gn-bump*2.2*(hu*tx/cl+hv*.5*cross(Gn,tx)));let g=dot(Gn,S);let day=ss(-.1,.3,g);var lit=max(dot(N,S),0.)*ss(-.05,.12,g);
+      let P=(w-C)/K;let t=-dot(P,ringN)/dot(S,ringN);let rr=(length(P+S*t)-19.)/12.;let shade=textureSampleLevel(ring,ring_s,vec2f(rr,.5),0.).a;if(ringOn>.5&&t>0.&&rr>0.&&rr<1.){lit*=1.-.8*shade;}
+      var col=base*(lit*2.3*(1.-.6*sh)+.006);col+=k.r*(1.-c)*vec3f(1.,.86,.65)*pow(max(dot(reflect(-S,N),V),0.),38.)*1.5*day;col=mix(col,vec3f(1.,.98,.95)*(lit*1.75+.006),c);
+      col+=k.g*(1.-c*.8)*vec3f(1.,.55,.2)*2.4*(1.-ss(-.12,.12,g));col+=hot*1.7;
+      let e=1.-max(dot(Gn,V),0.);col+=rim*(pow(e,3.)*1.5+e*.12)*day;col+=vec3f(1.,.35,.1)*length(rim)*.3*exp(-g*g*60.)*e;return vec4f(col,1.);`,
+    haze: `let Gn=normalize(n);let e=-dot(Gn,normalize(eye-w));let k=pow(clamp(e*3.1,0.,1.),2.6);return vec4f(tone*k*1.6*ss(-.25,.45,dot(Gn,S)),1.);`,
+    halo: `let k=textureSample(map,map_s,vUv);let P=(w-C)/K;let a=dot(P,S);let o=length(P-S*a);var m=1.;if(a<0.){m=mix(.03,1.,ss(14.6,15.3,o));}return vec4f(k.rgb*m*1.15,k.a);`,
+    view: `return textureSampleLevel(t,t_s,suv,0.);`,
+    line: `let d=vUv.x*len;let f=fract(d*.8-time*.7);let dash=ss(0.,.75,f)*(1.-ss(.93,1.,f));var hit=0.;if(spot.w>0.){hit=1.-ss(spot.w-.06,spot.w+.06,distance(o,spot.xyz));}var k=col*(.22+dash*1.5)*pw;k=mix(k,(col*.4+vec3f(.35,.6,.9))*(1.2+dash*2.2),hit);return vec4f(k*ss(0.,.05,vUv.x),1.);`,
+    grid: `let r=length(o.xz);let a=atan2(o.z,o.x)/6.28318*24.;let p=vec2f(r*.5,a);let f=abs(fract(p-.5)-.5)/fwidth(p);let q=(1.-min(f,vec2f(1.)))*vec2f(.5,.35*step(2.,r));return vec4f(vec3f(.22,.42,.7)*max(q.x,q.y)*.32*(1.-ss(5.,16.,r)),1.);`,
+    dome: `let e=1.-abs(dot(normalize(n),normalize(eye-w)));return vec4f(col*(pow(e,7.)*.8+pow(e,2.)*.07+.012),1.);`,
+    bright: `var c=vec3f(0.);for(var i=-1;i<2;i+=2){for(var j=-1;j<2;j+=2){c+=min(textureSampleLevel(t,t_s,suv+vec2f(f32(i),f32(j))*px,0.).rgb,vec3f(14.));}}c*=.25;let m=max(c.r,max(c.g,c.b));return vec4f(c*max(0.,m-cut)/max(m,.001),1.);`,
+    blur: `var c=textureSampleLevel(t,t_s,suv,0.).rgb*.227;c+=(textureSampleLevel(t,t_s,suv+px*1.385,0.).rgb+textureSampleLevel(t,t_s,suv-px*1.385,0.).rgb)*.316;c+=(textureSampleLevel(t,t_s,suv+px*3.231,0.).rgb+textureSampleLevel(t,t_s,suv-px*3.231,0.).rgb)*.0703;return vec4f(c,1.);`,
+    lens: `let v=suv-.5;let r=dot(v,v);let o=v*r*.0045;var k=vec3f(textureSample(t,t_s,suv+o).r,textureSample(t,t_s,suv).g,textureSample(t,t_s,suv-o).b);let z=textureSample(deep,deep_s,suv).r*100.;k=mix(k,textureSample(blurred,blurred_s,suv).rgb,dof*ss(.22,.8,abs(z-focus)/focus));
+      k+=textureSample(a,a_s,suv).rgb*.22+textureSample(b,b_s,suv).rgb*.26+textureSample(c,c_s,suv).rgb*.26+textureSample(d,d_s,suv).rgb*.24+textureSample(e,e_s,suv).rgb*.2+textureSample(s,s_s,suv).rgb*vec3f(.35,.55,1.)*.22;k*=1.-r*.85;
+      k/=.6;k=vec3f(dot(k,vec3f(.59719,.35458,.04823)),dot(k,vec3f(.076,.90834,.01566)),dot(k,vec3f(.0284,.13383,.83777)));k=(k*(k+.0245786)-.000090537)/(k*(.983729*k+.432951)+.238081);
+      k=clamp(vec3f(dot(k,vec3f(1.60475,-.53108,-.07367)),dot(k,vec3f(-.10208,1.10813,-.00605)),dot(k,vec3f(-.00327,-.07276,1.07602))),vec3f(0.),vec3f(1.));
+      k=select(1.055*pow(k,vec3f(.41666))-.055,k*12.92,k<=vec3f(.0031308));
+      var p=fract((frag+fract(time)*91.)*vec2f(.12334,.45621));p+=dot(p,p+45.32);return vec4f(k+(fract(p.x*p.y)-.5)*.022,1.);`,
+    ray: `var v=normalize(w-eye);var p=(eye-C)/RS;let b=dot(p,v);let far=REACH;let q=b*b-dot(p,p)+far*far;if(q<0.){discard;}p+=v*max(0.,-b-sqrt(max(q,0.)));
+      let X=normalize(cross(N,vec3f(.3,.1,.9)));let Y=cross(N,X);let miss=length(cross(p,v));let h2=miss*miss;var thru=1.;var c=vec3f(0.);var fell=false;p+=v*.05*h3(vec3f(frag,1.));
+      for(var i=0;i<180;i++){let R=length(p);if(R<1.02){fell=true;break;}if(R>far+.5&&dot(p,v)>0.){break;}
+        var dt=clamp(.08*(R-.7),.025,1.2);let s0=dot(p,N);dt=min(dt,max(.05,abs(s0)*.6+.05));v+=-1.5*h2*p/(R*R*R*R*R)*dt;let z=p+v*dt;let s1=dot(z,N);
+        if(s0*s1<0.){let e=mix(p,z,s0/(s0-s1));let r=length(e);if(r>2.6&&r<12.){
+          let a=atan2(dot(e,Y),dot(e,X));let T=26.;let t1=time-floor(time/T)*T;let t2=(time+T*.5)-floor((time+T*.5)/T)*T;let m=abs(t1/T*2.-1.);
+          var n=mix(gas(a,r,t1),gas(a+2.,r,t2),m);n=pow(clamp(n*1.75,0.,1.6),2.4);let edge=ss(2.6,3.15,r)*pow(1.-ss(3.2,12.,r),1.5);let beta=sqrt(.5/(r-1.));
+          let g=sqrt(max(.02,1.-1.5/r))/(1.-beta*dot(normalize(cross(N,e)),-normalize(v)));let hot=pow(3./r,.7)*g*.95;c+=thru*heat(hot)*edge*(.12+n)*pow(g,3.)*2.6;thru*=1.-clamp(edge*(.35+n*.6),0.,.94);}}
+        p=z;}
+      if(!fell){let d=normalize(v);var k=textureSampleLevel(sky,sky_s,vec2f(fract(atan2(d.z,-d.x)/6.28318),asin(clamp(d.y,-1.,1.))/3.14159+.5),0.).rgb*.3;let qq=d*70.;let i=floor(qq);let f=fract(qq)-.5;let h=h3(i);
+        if(h>.93){let o=(vec3f(h3(i+3.1),h3(i+5.7),h3(i+9.2))-.5)*.6;k+=mix(vec3f(1.,.75,.5),vec3f(.7,.85,1.),h3(i+1.3))*(1.-ss(0.,.13,length(f-o)))*pow(h3(i+7.7),3.)*3.;}c+=thru*k;}
+      return vec4f(min(c,vec3f(14.)),1.-ss(far*.72,far*.98,miss));`,
+  };
+  const RAYLIB = wgsl(`fn heat(t:f32)->vec3f{return mix(mix(vec3f(.55,.07,.01),vec3f(1.,.42,.1),ss(.15,.5,t)),mix(vec3f(1.,.8,.5),vec3f(.85,.92,1.),ss(.95,1.7,t)),ss(.45,1.,t));}
+fn gas(a:f32,r:f32,t:f32)->f32{let s=a-t*2.6/pow(r,1.5);return fbm(vec3f(cos(s)*1.7,sin(s)*1.7,r*2.6))*.62+fbm(vec3f(cos(s)*4.5,sin(s)*4.5,r*7.))*.38;}`, [NOISE]);
+  const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
+  const turn = q => varying(L.modelWorldMatrix.mul(vec4(q, 0)).xyz), GIVEN = {   // values every shader may ask for
+    vUv: ['vec2f', () => L.uv()], suv: ['vec2f', () => L.screenUV], frag: ['vec2f', () => L.screenCoordinate.xy], w: ['vec3f', () => L.positionWorld], o: ['vec3f', () => L.positionGeometry], eye: ['vec3f', () => L.cameraPosition],
+    n: ['vec3f', () => turn(L.normalGeometry)], tu: ['vec3f', () => turn(vec3(L.normalGeometry.z, 0, L.normalGeometry.x.negate()))] };
+  const has = (body, k) => new RegExp('\\b' + k + '\\b').test(body);
+  const own = t => { if (t.image?.width !== 1) return t; const c = t.clone(); c.minFilter = c.magFilter = THREE.LinearFilter; c.needsUpdate = true; return c; };   // empty slots must not share one texture
+  function build(name, body, p, libs, given) {
+    const args = {}, sig = [], u = p.uniforms || {};
+    for (const k in u) {                 // the caller's { value } boxes become live uniforms with the same shape
+      const v = u[k].value; if (!u[k].isNode) u[k] = v === null || v?.isTexture ? texture(own(v || blank)) : uniform(v?.isColor ? v : v);
+      if (!has(body, k)) continue;
+      if (u[k].isTextureNode) { sig.push(`${k}:texture_2d<f32>`, `${k}_s:sampler`); args[k] = u[k]; args[k + '_s'] = sampler(u[k]); } else { const q = u[k].value; sig.push(`${k}:${typeof q === 'number' ? 'f32' : q.isVector2 ? 'vec2f' : q.isVector4 ? 'vec4f' : 'vec3f'}`); args[k] = u[k]; }
+    }
+    for (const k in GIVEN) if (!u[k] && has(body, k) && !new RegExp('\\b(let|var) ' + k + '=').test(body) && (given || GIVEN)[k]) { sig.push(`${k}:${GIVEN[k][0]}`); args[k] = GIVEN[k][1](); }
+    const m = new THREE.NodeMaterial(); for (const k in p) if (!/uniforms|Shader/.test(k)) m[k] = p[k];
+    m.fragmentNode = wgslFn(`fn ${name}_f(${sig.join(', ')}) -> vec4f { ${body} }`, libs)(args); m.uniforms = u; return m;
+  }
+  const quad = new THREE.QuadMesh();
+
+  // ---------- Points of light: camera-facing squares, because WebGPU draws bare points one pixel wide ----------
+  const eyeM = L.cameraProjectionMatrix.mul(L.cameraViewMatrix), res = uniform(new THREE.Vector2(1, 1)), px = uniform(1), card = new THREE.PlaneGeometry(2, 2);
+  function cards(n, vertex, color, order) {
+    const m = new THREE.NodeMaterial(); Object.assign(m, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); m.vertexNode = vertex; m.fragmentNode = color;
+    const o = new THREE.Mesh(card, m); o.count = n; o.frustumCulled = false; o.renderOrder = order; return o;
+  }
+  function stars(p, col, size, soft) {
+    const n = p.length / 3, wide = a => { const o = new Float32Array(n * 4); for (let i = 0; i < n; i++) o.set(a.slice(i * 3, i * 3 + 3), i * 4); return o; }, P = instancedArray(wide(p), 'vec4').toAttribute(), C = varying(instancedArray(wide(col), 'vec4').toAttribute().xyz), c = eyeM.mul(vec4(P.xyz, 1)), d = L.uv().sub(.5).length().mul(2).oneMinus().max(0);
+    return cards(n, vec4(c.xy.add(L.positionGeometry.xy.mul(size).div(res).mul(c.w)), c.zw), vec4(C.mul(soft ? d.pow(7).mul(1.4).add(d.pow(2.5).mul(.12)) : d.mul(2).min(1)), 1), -8);
+  }
+
+  // ---------- Particles ----------
+  const N = Math.min(innerWidth, innerHeight) > 600 ? 160000 : 60000, SPAWN = 3000, COPIES = 4;
+  const P = instancedArray(N, 'vec4'), Q = instancedArray(N, 'vec4'), C = instancedArray(N, 'vec4');            // place + time left, speed + lifetime, colour + size
+  const nP = instancedArray(new Float32Array(SPAWN * 4), 'vec4'), nQ = instancedArray(new Float32Array(SPAWN * 4), 'vec4'), nC = instancedArray(new Float32Array(SPAWN * 4), 'vec4');
+  const head = uniform(0, 'uint'), count = uniform(0, 'uint'), salt = uniform(0), dt = uniform(0), pulls = [uniform(new THREE.Vector4()), uniform(new THREE.Vector4())];
+  const spawn = Fn(() => {
+    If(instanceIndex.lessThan(count.mul(COPIES)), () => {
+      const s = instanceIndex.div(COPIES), k = instanceIndex.mod(COPIES), at = head.add(instanceIndex).mod(N), q = nQ.element(s).toVar(), r = n => L.hash(instanceIndex.add(n * 7919).toFloat().add(salt)).toVar(), a = r(1), b = r(2), c = r(3), e = r(4), wild = k.greaterThan(0).select(float(1), float(0));
+      const v = q.xyz.mul(float(1).add(e.sub(.45).mul(1.1).mul(wild))).add(vec3(a, b, c).sub(.5).mul(q.xyz.length().mul(.75).add(.12)).mul(wild)), life = q.w.mul(float(1).add(e.sub(.4).mul(wild)));
+      P.element(at).assign(vec4(nP.element(s).xyz.add(v.mul(b.mul(.02))), life)); Q.element(at).assign(vec4(v, life)); C.element(at).assign(vec4(nC.element(s).xyz.mul(.5), nC.element(s).w.mul(.72)));
+    });
+  })().compute(SPAWN * COPIES);
+  const move = Fn(() => {
+    const p = P.element(instanceIndex), q = Q.element(instanceIndex);
+    If(p.w.greaterThan(0), () => {
+      const v = q.xyz.mul(dt.mul(-1.7).exp()).toVar();
+      for (const b of pulls) { const d = b.xyz.sub(p.xyz).toVar(), l = d.length().toVar(); v.addAssign(d.mul(b.w).mul(dt).div(l.mul(l).mul(l).add(.25))); }
+      q.assign(vec4(v, q.w)); p.assign(vec4(p.xyz.add(v.mul(dt)), p.w.sub(dt)));
+    });
+  })().compute(N);
+  const place = wgslFn(`fn dotAt(p:vec4f, q:vec4f, size:f32, c:vec2f, m:mat4x4f, res:vec2f, px:f32) -> vec4f {
+    if (p.w <= 0.) { return vec4f(2., 2., 2., 1.); }
+    let f = p.w / q.w; let a = m * vec4f(p.xyz, 1.); if (a.w < .05) { return vec4f(2., 2., 2., 1.); }
+    let b = m * vec4f(p.xyz - q.xyz * .03, 1.); var along = (a.xy / a.w - b.xy / max(b.w, .05)) * res * .5; let l = min(length(along), 60.); if (l > .01) { along = normalize(along); } else { along = vec2f(1., 0.); }
+    let r = clamp(size * (.55 + .45 * f) * px / a.w * .5, .7, 60.); let s = along * c.x * (r + l * .5) + vec2f(-along.y, along.x) * c.y * r - along * l * .5;
+    return vec4f(a.xy + s / res * 2. * a.w, a.z, a.w); }`);
+  const tint = wgslFn(`fn dotTint(p:vec4f, q:vec4f, c:vec4f) -> vec3f { let f = clamp(p.w / q.w, 0., 1.); return mix(c.rgb, vec3f(1., .9, .75) * max(c.r, max(c.g, c.b)), pow(f, 6.) * .8) * f * f; }`);
+  const pa = P.toAttribute(), qa = Q.toAttribute(), ca = C.toAttribute(), d1 = L.uv().sub(.5).length().mul(2).oneMinus().max(0);
+  const sparks = cards(N, place({ p: pa, q: qa, size: ca.w, c: L.positionGeometry.xy, m: eyeM, res, px }), vec4(varying(tint({ p: pa, q: qa, c: ca })).mul(d1.mul(d1).mul(.6).add(d1.pow(6).mul(2))), 1), 5);
+  // a disc of fine dust circling the main body, faster the closer it is
+  const DUST = N / 4, hub = uniform(new THREE.Vector4()), glow = uniform(new THREE.Color()), time = uniform(0);
+  const h = n => L.hash(instanceIndex.add(n * 7919)), rad = h(1).pow(1.4).mul(9).add(hub.w), ang = h(2).mul(6.28318).add(time.mul(1.5).div(rad.pow(1.5))), at = vec4(hub.xyz.add(vec3(ang.cos().mul(rad), h(3).add(h(4)).sub(1).mul(rad.mul(.045)), ang.sin().mul(rad))), 1), dc = eyeM.mul(at);
+  const disc = cards(DUST, vec4(dc.xy.add(L.positionGeometry.xy.mul(h(5).pow(6).mul(2.2).add(1)).div(res).mul(dc.w)), dc.zw), vec4(varying(glow.mul(h(6).pow(4).mul(.4).add(.03)).mul(rad.sub(hub.w).mul(1.2).min(1))).mul(d1.mul(2).min(1)), 1), 3);
+  let n = 0, start = 0; const A = [nP, nQ, nC].map(b => b.value.array);
+  return {
+    shader: (name, p) => build(name, CODE[name], p, [NOISE, RAYLIB]),
+    cook: (body, i) => build('cook' + i, `let vUv=suv;let d=dirOf(vUv);var c=vec3f(0.);${G(body)} return vec4f(c,1.);`, { depthTest: false, depthWrite: false }, [NOISE], { suv: 1 }),
+    blit(mat, target) { quad.material = mat; gl.setRenderTarget(target); quad.render(gl); gl.setRenderTarget(null); },
+    lit(m, plate) {                      // lamp-coloured parts give off light; hulls get plating
+      const pq = L.positionGeometry.mul(vec3(17, 19, 17)).toVar(), hp = wgslFn('fn hp(q:vec3f)->f32{let p=fract(q*.3183+.1)*17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}'), lamp = L.attribute('glow', 'float');
+      if (plate) { const q = pq.add(vec3(hp({ q: pq.yyz.floor() }).mul(.8), 0, 0)).toVar(), ph = hp({ q: q.floor() }).toVar(), e = q.fract().sub(.5).abs(), seam = L.smoothstep(.44, .49, e.x.max(e.y).max(e.z)); m.colorNode = vec3(ph.mul(.2).add(.88).mul(float(1).sub(seam.mul(.22).mul(lamp.oneMinus())))); m.roughnessNode = float(m.roughness).add(ph.sub(.5).mul(.35)).clamp(.15, 1); }
+      m.emissiveNode = L.attribute('color', 'vec3').mul(lamp).mul(2.6).add(vec3(m.emissive.r, m.emissive.g, m.emissive.b).mul(m.emissiveIntensity)); return m;
+    },
+    depth() { const m = new THREE.NodeMaterial(); m.fragmentNode = vec4(vec3(L.positionView.z.negate().div(100)), 1); return m; },
+    stars, objects: [sparks, disc], COPIES,
+    emit(x, y, z, vx, vy, vz, r, g2, b, life, size) { if (n >= SPAWN) return; const i = n++ * 4; A[0].set([x, y, z, 0], i); A[1].set([vx, vy, vz, life], i); A[2].set([r, g2, b, size], i); },
+    system(m) { m.bodies.forEach((b, i) => pulls[i].value.set(b.x, b.y, b.z, m.sky === 'hole' ? 9 : b.r * 1.1)); if (m.bodies.length < 2) pulls[1].value.set(0, 0, 0, 0); const b = m.bodies[0]; hub.value.set(b.x, b.y, b.z, m.sky === 'giant' ? 3.2 : m.sky === 'hole' ? 3 : b.r + .5); glow.value.set(m.neon).lerp(new THREE.Color('#ffffff'), .45); },
+    run(step, clock2, scale) {
+      res.value.set(cv.width, cv.height); px.value = scale; time.value = clock2; dt.value = step; salt.value = Math.random() * 1000;
+      if (n) { for (const b of [nP, nQ, nC]) b.value.needsUpdate = true; head.value = start; count.value = n; gl.compute(spawn); start = (start + n * COPIES) % N; n = 0; }
+      if (step > 0) gl.compute(move);
+    },
+  };
+})();

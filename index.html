@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orbital Outpost</title>
+<meta name="claude:search" content="A cinematic 3D tower defense game in open space, built with Three.js. Enemy ships, asteroids, ice asteroids and comets with glowing tails fly along glowing curved flight paths around a planet, and the player builds blasters, cryo pods, missile racks, laser dishes and drone bays, repair bays mine layers that hang jetpack mines on the path, ram ships that launch from the station and fly at the enemy, and mining rigs that earn credits on nearby asteroids to protect a space station. It has four systems (a ringed giant, Earth, a lava world and a black hole), an interface with time controls and a properties panel, an action camera with slow motion, five tower levels with a choice of special powers, an eight-mission story mode with characters, scenes and two endings, and a free play mode with 20 waves and an endless mode.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#e6ebf2;--dim:#9aa6b6;--panel:rgba(17,20,26,.8);--line:rgba(255,255,255,.1);--field:rgba(255,255,255,.06);--on:#3b8eea;--go:#ff8436}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:#020306;color:var(--ink);font:500 15px/1.35 Barlow,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#board,#tags{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#tags{pointer-events:none}
+h1,h2,.num,button{font-family:"Barlow Semi Condensed",Barlow,sans-serif}
+h1,h2{font-weight:600;margin:0}
+.panel{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:6px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+button{font-weight:600;font-size:15px;line-height:1.2;color:var(--ink);background:var(--field);border:1px solid transparent;border-radius:4px;min-height:40px;padding:6px 12px;cursor:pointer;touch-action:manipulation}
+@media(hover:hover){button:hover:not(:disabled){background:rgba(255,255,255,.13)}}
+button:focus-visible{outline:2px solid #8cc2ff;outline-offset:2px}
+#board:focus-visible{outline:2px solid #8cc2ff;outline-offset:-3px}
+button[aria-pressed=true]{background:var(--on);color:#fff}
+.go,.go:hover:not(:disabled){background:var(--go);color:#1c0c02}
+.go:disabled{background:var(--field);color:var(--dim);cursor:default}
+#bar{top:10px;left:10px;right:10px;display:flex;align-items:center;gap:22px;padding:6px 8px 6px 16px}
+#bar h1{font-size:20px;line-height:1.1;white-space:nowrap}
+#stats{display:flex;gap:22px;color:var(--dim)}
+#stats .num{color:var(--ink);font-size:21px;font-weight:600;margin-right:5px;font-variant-numeric:tabular-nums}
+#tools{margin-left:auto;display:flex;gap:6px}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:124px;max-width:calc(100% - 24px);color:#d5dde8;text-shadow:0 1px 4px #000,0 0 14px #000;text-align:center;pointer-events:none;min-height:20px}
+#dock{bottom:10px;left:50%;transform:translateX(-50%);width:min(1320px,calc(100% - 20px));padding:8px;display:grid;grid-template-columns:auto minmax(0,1fr) 176px;gap:12px;align-items:stretch}
+#time{display:grid;grid-template-columns:repeat(4,42px);gap:4px;align-content:center}
+#time button{padding:4px;min-height:42px}
+#pause{grid-column:1/3}#auto{grid-column:3/5;font-size:13px}
+#cards{display:grid;grid-template-columns:repeat(var(--n,9),minmax(0,150px));justify-content:center;gap:6px}
+.card{display:grid;grid-template-columns:42px minmax(0,1fr);gap:4px;align-items:center;text-align:left;padding:6px;touch-action:none}
+.card img{width:42px;height:45px}
+.card b{display:block;font-size:16px;font-weight:600;line-height:1.1}
+.card small{display:block;font-size:13px;color:var(--dim);line-height:1.2}
+.card.on{background:rgba(59,142,234,.35);border-color:var(--on)}.card.on small{color:#cfe4ff}
+.card.poor{opacity:.45}
+#next{height:100%;min-height:62px;width:100%;padding:6px 10px}
+#next b{display:block;font-size:19px;font-weight:600}#next small{display:block;font-size:13px;font-weight:500;line-height:1.2}
+#props{right:10px;top:76px;width:264px;padding:14px}
+#props.left{right:auto;left:10px}#follow,#aim[hidden]+#sell{grid-column:1/3}
+#props h2{font-size:20px;padding-right:44px}
+#props .x{position:absolute;right:6px;top:6px;width:40px;padding:0;background:none;font-size:20px}
+#rows{display:grid;margin:10px 0 12px}
+#rows div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--line)}
+#rows span:first-child{color:var(--dim)}#rows span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#specials{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}#specials button{padding:7px 8px;background:rgba(59,142,234,.28);border-color:var(--on)}#specials button:disabled{opacity:.5;cursor:default}#specials b{display:block;font-size:14px;font-weight:600}#specials small{display:block;font-size:12.5px;font-weight:500;line-height:1.2;color:#cfe4ff}
+#acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}#up{grid-column:1/3;min-height:46px}
+#menu{left:24px;top:50%;transform:translateY(-50%);width:324px;padding:22px 20px 20px;max-height:calc(100% - 24px);overflow:auto}
+#menu h1{font-size:38px;line-height:1}
+#menu p{margin:8px 0 16px;color:#c3ccd8}
+#maps{display:grid;gap:6px;margin-bottom:14px}
+.map{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:center;text-align:left;padding:8px 10px;min-height:56px}
+.map i{width:32px;height:32px;border-radius:50%;display:block}
+.map b{display:block;font-size:17px;font-weight:600}.map small{display:block;color:var(--dim);font-size:13px}
+.map[aria-pressed=true] small{color:#dcebff}
+#tabrow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+#quests{display:grid;gap:4px;margin-bottom:14px}
+.quest{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:6px 10px}
+.quest i{width:18px;height:18px;border-radius:50%}.quest b{font-size:16px;font-weight:600}.quest small{font-size:13px;color:#ffd089;white-space:nowrap}.quest:disabled{opacity:.42;cursor:default}.quest:disabled small{color:var(--dim)}.quest[aria-pressed=true] small{color:#fff}
+.card.fresh{border-color:#ffb04a}
+#scene{position:fixed;inset:0;z-index:5;cursor:pointer}
+#sbox{position:absolute;left:50%;bottom:max(24px,3vh);transform:translateX(-50%);width:min(820px,calc(100% - 24px));display:grid;grid-template-columns:148px minmax(0,1fr);gap:18px;align-items:end}
+#sface{width:148px;height:148px;border-radius:6px;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--hue) 38%,#10151d),#0a0d12 78%);border:1px solid color-mix(in srgb,var(--hue) 55%,transparent);display:block}
+#sname{font-size:22px;color:var(--hue)}#srole{color:var(--dim);margin-left:10px;font-size:14px}
+#stext{font-size:20px;line-height:1.4;margin:6px 0 12px;min-height:84px;text-shadow:0 1px 6px #000,0 0 18px #000}
+#sbtn{display:flex;gap:6px;flex-wrap:wrap}#sask{display:flex;gap:6px;flex-wrap:wrap}#snext{min-width:110px}
+#sfull{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.scene #film{display:none}
+#radio{left:50%;top:76px;transform:translateX(-50%);width:min(430px,calc(100% - 24px));padding:8px 12px 8px 8px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;pointer-events:none;border-color:color-mix(in srgb,var(--hue) 45%,transparent)}
+#rface{width:52px;height:52px;border-radius:4px;display:block;background:color-mix(in srgb,var(--hue) 22%,#10151d)}#rname{display:block;color:var(--hue);font-size:14px;font-weight:600;line-height:1.2}#rtext{line-height:1.3}
+.film #radio{top:calc(max(9vh,60px) + 10px)}
+#order{left:10px;top:76px;width:252px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:7px 10px 7px 7px;background:var(--panel);border:1px solid var(--hue)}#oface{width:44px;height:44px;border-radius:4px;display:block;background:color-mix(in srgb,var(--hue) 22%,#10151d)}#oname{display:block;font-size:16px;line-height:1.15}#otext{font-size:13px;color:var(--dim);font-weight:500}
+#ends{font-size:34px;line-height:1;color:#ffb04a;margin-top:10px}
+#menu .row{display:grid;gap:6px}#gfx{font-size:13px;min-height:36px;background:none;color:var(--dim)}#start{min-height:52px;font-size:20px}
+#home{bottom:124px;right:10px}
+#end{inset:0;margin:auto;width:min(350px,calc(100% - 32px));height:max-content;padding:24px;text-align:center}
+#end h2{font-size:30px}#end p{margin:8px 0 18px;color:#c3ccd8}
+#end div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#film{position:fixed;left:0;right:0;bottom:0;height:max(9vh,60px);display:flex;align-items:center;gap:8px;padding:0 18px;background:#000;transform:translateY(100%);visibility:hidden;transition:transform .7s cubic-bezier(.3,0,.1,1),visibility 0s .7s}
+#lid{position:fixed;left:0;right:0;top:0;height:max(9vh,60px);background:#000;transform:translateY(-100%);transition:transform .7s cubic-bezier(.3,0,.1,1)}.film #lid{transform:none}
+#mini{margin-right:auto;color:var(--dim);font-variant-numeric:tabular-nums}
+.panel,#hint{transition:opacity .4s}
+.film #bar,.film #dock,.film #hint,.film #props,.film #home{opacity:0;pointer-events:none;visibility:hidden}
+.film #film{transform:none;visibility:visible;transition:transform .7s cubic-bezier(.3,0,.1,1)}
+@media(prefers-reduced-motion:reduce){#film,#film::before,.panel,#hint{transition:none!important}}
+@media(max-width:1400px){.card{grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;text-align:center;gap:0;padding:2px}.card img{width:38px;height:41px}.card b{font-size:14px}}
+@media(max-width:780px){
+ #bar{flex-wrap:wrap;gap:2px 8px;padding:6px 6px 6px 12px;top:6px;left:6px;right:6px}#bar h1{font-size:18px}#tools{gap:4px}#tools button{font-size:14px;padding:4px 8px}#film{padding:0 8px;gap:6px}#film button{padding:4px 9px;font-size:14px}#mini{font-size:13px}
+ #stats{order:3;width:100%;justify-content:space-between;gap:8px;font-size:14px;padding-right:8px}#stats .num{font-size:18px}
+ #dock{bottom:6px;width:calc(100% - 12px);grid-template-columns:minmax(0,1fr);gap:6px;padding:6px}
+ #time{grid-template-columns:1.3fr repeat(4,1fr) 1.5fr}#pause,#auto{grid-column:auto}#auto{font-size:13px;order:2}#time button{min-height:40px}
+ #cards{gap:4px;grid-template-columns:repeat(var(--p,5),minmax(0,1fr))}.card{gap:0;padding:2px 1px;min-height:0}.card img{width:28px;height:30px}.card b{font-size:12.5px;line-height:1.05}.card small{font-size:12.5px;line-height:1.1}
+ #next{min-height:48px}#hint,#home{bottom:260px}#hint{font-size:14px;width:calc(100% - 24px)}#home{bottom:288px}
+ #props{top:auto;bottom:6px;left:6px;right:6px;width:auto;padding:12px}#rows{grid-template-columns:1fr 1fr;column-gap:18px;margin:6px 0 10px}#rows div{padding:3px 0;font-size:14px}
+ #acts{grid-template-columns:1.6fr 1.2fr 1fr 1fr}#up,#follow,#aim[hidden]+#sell{grid-column:auto}#acts button{padding:4px;font-size:14px}
+ #sbox{grid-template-columns:84px minmax(0,1fr);gap:12px;bottom:16px;align-items:start}#sface{width:84px;height:84px}#srole{display:block;margin:0}#stext{font-size:17px;min-height:120px;grid-column:1/3}#radio,#order{top:94px}#order{left:12px;width:auto;max-width:calc(100% - 24px)}#quests{grid-template-columns:1fr 1fr}.quest{grid-template-columns:minmax(0,1fr);gap:0;padding:5px 8px}.quest i{display:none}.quest b{font-size:15px}
+ #menu{left:6px;right:6px;top:auto;bottom:6px;transform:none;width:auto;padding:16px 14px 14px}#menu h1{font-size:30px}#menu p{margin:4px 0 10px}
+ #maps{grid-template-columns:1fr 1fr}.map{padding:6px 8px;gap:8px;grid-template-columns:26px minmax(0,1fr)}.map i{width:26px;height:26px}.map b{font-size:15px}
+}
+</style>
+</head>
+<body>
+<canvas id="board" tabindex="0" aria-label="The battlefield. Arrow keys move between asteroids, Enter builds on one or selects its tower. Drag to turn the view, scroll to zoom."></canvas>
+<canvas id="tags" aria-hidden="true"></canvas>
+<header id="bar" class="panel">
+ <h1 id="place"></h1>
+ <div id="stats"><span><span class="num" id="lives">20</span>core</span><span><span class="num" id="coins">0</span>credits</span><span><span class="num" id="wave">0</span>wave</span></div>
+ <div id="tools"><button id="action" title="Shortcut: C">Action cam</button><button id="sound">Sound on</button><button id="tomenu2">Systems</button></div>
+</header>
+<div id="lid"></div><div id="film"><span id="mini"></span><button id="next2"></button><button id="strategy" class="go">Strategy view</button></div>
+<div id="hint" role="status"></div>
+<button id="home" class="panel" hidden>Reset view</button>
+<section id="dock" class="panel" aria-label="Build and time controls">
+ <div id="time"><button id="pause">Pause</button><button data-s="1" style="order:1">1×</button><button data-s="2" style="order:1">2×</button><button data-s="3" style="order:1">3×</button><button data-s="5" style="order:1">5×</button><button id="auto" aria-pressed="false" class="auto">Auto skip</button></div>
+ <div id="cards"></div>
+ <div><button id="next" class="go"><b id="nextt"></b><small id="nexts"></small></button></div>
+</section>
+<aside id="props" class="panel" hidden aria-label="Properties"><h2 id="pname"></h2><button class="x" id="close" aria-label="Close">×</button><div id="rows"></div><div id="specials" hidden><button id="sp1"><b id="sn1"></b><small id="st1"></small></button><button id="sp2"><b id="sn2"></b><small id="st2"></small></button></div><div id="acts"><button id="up" class="go"></button><button id="aim"></button><button id="sell"></button><button id="follow" aria-pressed="false">Follow</button></div></aside>
+<div id="radio" class="panel" role="status" hidden><img id="rface" alt=""><div><b id="rname"></b><span id="rtext"></span></div></div>
+<button id="order" class="panel" hidden><img id="oface" alt=""><span><b id="oname"></b><small id="otext"></small></span></button>
+<div id="scene" role="dialog" aria-label="Story scene" hidden><div id="sbox"><img id="sface" alt=""><div><b id="sname"></b><span id="srole"></span><p id="stext" aria-hidden="true"></p><p id="sfull" aria-live="polite"></p><div id="sbtn"><button id="snext" class="go">Next</button><button id="sskip">Skip scene</button></div><div id="sask" hidden><button id="sa1" class="go"></button><button id="sa2"></button></div></div></div></div>
+<section id="menu" class="panel"><h1>Orbital Outpost</h1><p id="blurb"></p><div id="tabrow"><button id="tabs">Story</button><button id="tabf">Free play</button></div><div id="quests"></div><div id="maps"></div><div class="row"><button id="start" class="go">Launch</button><button id="resume" hidden></button><button id="gfx"></button></div></section>
+<div id="end" class="panel" hidden role="dialog" aria-labelledby="endt"><h2 id="endt"></h2><div id="ends" role="img" hidden></div><p id="endp"></p><div><button id="again" class="go">Play again</button><button id="more">Keep going</button><button id="tomenu">Change system</button></div></div>
+<script>
+// Picks WebGPU when this device has it, and the WebGL version otherwise or when the player asks for it.
+(async () => {
+  let pick = null; try { pick = localStorage.getItem('orbit-gfx') } catch {}
+  let gpu = false; try { gpu = pick !== 'webgl' && window.name !== 'orbit-webgl' && !!(await navigator.gpu?.requestAdapter()) } catch {}
+  const fail = why => { if (!gpu || window.gfxOK) return; console.warn('WebGPU did not start: ' + why); window.name = 'orbit-webgl'; location.reload(); };   // try once more with WebGL
+  window.gfxFail = fail;
+  const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.body.append(s); });
+  addEventListener('error', e => fail(e.message));
+  try { for (const f of [gpu ? 'three.webgpu.min.js' : 'three.min.js', 'sim.js', 'story.js', 'stage.js', ...(gpu ? ['gpu.js'] : []), 'kit.js', 'sky.js', 'main.js']) { await load(f); await window.stageReady; } } catch (e) { fail(e.message); }
+})();
+</script>
+</body>
+</html>
