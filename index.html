@@ -17,7 +17,7 @@
  <div id="tools"><button id="action" title="Shortcut: C">Action cam</button><button id="sound">Sound on</button><button id="tomenu2">Systems</button></div>
 </header>
 <div id="lid"></div><div id="film"><span id="mini"></span><button id="next2"></button><button id="strategy" class="go">Strategy view</button></div>
-<div id="ver">Version from Dec 25, 2:08 PM</div>
+<div id="ver">Version from Dec 25, 2:22 PM</div>
 <div id="hint" role="status"></div>
 <button id="home" class="panel" hidden>Reset view</button>
 <section id="dock" class="panel" aria-label="Build and time controls">
@@ -28,7 +28,7 @@
 <aside id="props" class="panel" hidden aria-label="Properties"><h2 id="pname"></h2><button class="x" id="close" aria-label="Close">×</button><div id="rows"></div><div id="specials" hidden><button id="sp1"><b id="sn1"></b><small id="st1"></small></button><button id="sp2"><b id="sn2"></b><small id="st2"></small></button></div><div id="acts"><button id="up" class="go"></button><button id="aim"></button><button id="sell"></button><button id="follow" aria-pressed="false">Follow</button></div></aside>
 <div id="cast" hidden><div id="ccall"></div><button id="cask" hidden></button><button id="order" hidden><b id="oname"></b><small id="otext"></small></button></div>
 <div id="scene" role="dialog" aria-label="Story scene" hidden><div id="sbox"><div id="sface"></div><div><b id="sname"></b><span id="srole"></span><p id="stext" aria-hidden="true"></p><p id="sfull" aria-live="polite"></p><div id="sbtn"><button id="snext" class="go">Next</button><button id="sskip">Skip scene</button></div><div id="sask" hidden><button id="sa1" class="go"></button><button id="sa2"></button></div></div></div></div>
-<section id="menu" class="panel"><h1>Orbital Outpost</h1><p id="blurb"></p><div id="tabrow"><button id="tabs">Story</button><button id="tabf">Free play</button><button id="tabl">Archive</button></div><div id="quests"></div><div id="shelf" hidden></div><div id="reels" hidden><h2 id="reelt" hidden>Films</h2><div id="reel"></div></div><div id="maps"></div><div class="row"><button id="start" class="go">Launch</button><button id="resume" hidden></button><button id="gfx"></button></div></section>
+<section id="menu" class="panel"><h1>Orbital Outpost</h1><p id="blurb"></p><div id="who"></div><div id="tabrow"><button id="tabs">Story</button><button id="tabf">Free play</button><button id="tabl">Archive</button></div><div id="quests"></div><div id="shelf" hidden></div><div id="reels" hidden><h2 id="reelt" hidden>Films</h2><div id="reel"></div></div><div id="maps"></div><div class="row"><button id="start" class="go">Launch</button><button id="resume" hidden></button><button id="gfx"></button></div></section>
 <div id="lore" role="dialog" aria-modal="true" aria-labelledby="ltitle" hidden><div id="lbox" class="panel"><div id="lface"></div><div id="lmain"><h2 id="ltitle"></h2><span id="lkind"></span><div id="ltext" tabindex="0"></div><div id="lbtn"><button id="lwatch" hidden>Watch film</button><button id="lnext" class="go">Next record</button><button id="lclose">Close</button></div></div></div></div>
 <div id="movie" role="dialog" aria-modal="true" aria-label="Story film" hidden><p id="fcap" aria-live="polite"></p><button id="fskip">Skip film</button></div>
 <div id="end" class="panel" hidden role="dialog" aria-labelledby="endt"><h2 id="endt"></h2><div id="ends" role="img" hidden></div><p id="endp"></p><div><button id="again" class="go">Play again</button><button id="more">Keep going</button><button id="tomenu">Change system</button></div></div>
@@ -41,7 +41,7 @@
   window.gfxFail = fail;
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.body.append(s); });
   addEventListener('error', e => fail(e.message));
-  try { for (const f of [gpu ? 'three.webgpu.min.js' : 'three.min.js', 'sim.js', 'story.js', 'stage.js', ...(gpu ? ['gpu.js'] : []), 'kit.js', 'sky.js', 'sounds.js', 'sound.js', 'call.js', 'clips.js', 'lore.js', 'films.js', 'main.js']) { await load(f); await window.stageReady; } } catch (e) { fail(e.message); }
+  try { for (const f of [gpu ? 'three.webgpu.min.js' : 'three.min.js', 'sim.js', 'story.js', 'stage.js', ...(gpu ? ['gpu.js'] : []), 'kit.js', 'sky.js', 'sounds.js', 'sound.js', 'call.js', 'clips.js', 'players.js', 'lore.js', 'films.js', 'main.js']) { await load(f); await window.stageReady; } } catch (e) { fail(e.message); }
 })();
 </script>
 </body>
