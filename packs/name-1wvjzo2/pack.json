@@ -1,0 +1,92 @@
+{
+ "format": 1,
+ "id": "name-1wvjzo2",
+ "version": 1,
+ "title": "Name pack",
+ "about": "The crew says your name.",
+ "names": {
+  "codes": [
+   "1wvjzo2"
+  ],
+  "lines": {
+   "hello": [
+    {
+     "clip": "hello-for-1wvjzo2",
+     "who": "marsh",
+     "words": "Captain {name}, welcome aboard. The station is yours."
+    },
+    {
+     "clip": "hello-for-1wvjzo2-2",
+     "who": "tam",
+     "words": "Hey, {name}! Good to see you. Towers are warmed up and ready."
+    },
+    {
+     "clip": "hello-for-1wvjzo2-3",
+     "who": "pip",
+     "words": "{name} is here! {name} is here! Pip is so happy!"
+    }
+   ],
+   "wave": [
+    {
+     "clip": "wave-for-1wvjzo2",
+     "who": "marsh",
+     "words": "Here they come, {name}. Make every shot count."
+    }
+   ],
+   "clear": [
+    {
+     "clip": "clear-for-1wvjzo2",
+     "who": "tam",
+     "words": "That's all of them, {name}. Nice work out there."
+    }
+   ],
+   "praise": [
+    {
+     "clip": "praise-for-1wvjzo2",
+     "who": "pip",
+     "words": "Did you see that? {name} is the best captain ever!"
+    },
+    {
+     "clip": "praise-for-1wvjzo2-2",
+     "who": "marsh",
+     "words": "Outstanding shooting, {name}. The whole fleet will hear about this."
+    }
+   ],
+   "corehit": [
+    {
+     "clip": "corehit-for-1wvjzo2",
+     "who": "tam",
+     "words": "{name}, the core's been hit! We need more towers, quickly!"
+    }
+   ],
+   "needupgrade": [
+    {
+     "clip": "needupgrade-for-1wvjzo2",
+     "who": "tam",
+     "words": "{name}, we've got credits to spare. How about an upgrade?"
+    }
+   ],
+   "bossdown": [
+    {
+     "clip": "bossdown-for-1wvjzo2",
+     "who": "marsh",
+     "words": "You did it, {name}! That mothership is finished!"
+    }
+   ],
+   "win": [
+    {
+     "clip": "win-for-1wvjzo2",
+     "who": "marsh",
+     "words": "The station is safe because of you, {name}. Thank you."
+    }
+   ],
+   "lose": [
+    {
+     "clip": "lose-for-1wvjzo2",
+     "who": "tam",
+     "words": "We lost this one, {name}. Dust yourself off, we'll try again."
+    }
+   ]
+  }
+ }
+}
