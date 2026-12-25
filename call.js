@@ -25,25 +25,34 @@ const CrewCall = (() => {
     #words:empty{display:none}
     @media (prefers-reduced-motion:reduce){figure{transition:none}}`;
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const reels = new Map(), report = why => { CrewCall.trouble = why; CrewCall.ontrouble?.(why); };
+  const KEEP = 60, reels = new Map(), report = why => { CrewCall.trouble = why; CrewCall.ontrouble?.(why); };
+  function tidy() {                                        // lets go of the clips used longest ago, but never of one that a video still holds
+    for (const [url, p] of reels) { if (reels.size < KEEP) return; if (performance.now() - p.at < 90e3 || (p.users = p.users.filter(r => r.deref()?.hasAttribute('src'))).length) continue; reels.delete(url); p.then(u => u.startsWith('blob:') && URL.revokeObjectURL(u)); }
+  }
+  const rolls = new Map();                                 // "file.mp4#start-size" is one clip out of a file that holds many, see tools/release.js. The last few such files are kept
+  async function cut(url) {
+    const [file, part] = url.split('#'), [from, size] = part.split('-').map(Number); let p = rolls.get(file);
+    if (!p) { p = fetch(file).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); rolls.set(file, p); p.catch(() => rolls.delete(file)); if (rolls.size > 3) rolls.delete(rolls.keys().next().value); }
+    return new Blob([(await p).slice(from, from + size)], { type: 'video/mp4' });
+  }
   function reel(url) {                                     // the whole clip is fetched first, so it starts at once and plays where a page may not stream video
     if (location.protocol === 'file:') return Promise.resolve(url);
-    if (!reels.has(url)) reels.set(url, (async () => {
-      for (let i = 0; i < 3; i++) try { const r = await fetch(url); if (!r.ok) throw new Error(r.status); const b = await r.blob(); return URL.createObjectURL(b.type.startsWith('video/') ? b : new Blob([b], { type: 'video/mp4' })); } catch (e) { if (i === 2) report(`${url} did not load (${e.message})`); await wait(400 * (i + 1)); }
-      reels.delete(url); return url;
-    })());
-    return reels.get(url);
+    const old = reels.get(url); if (old) { reels.delete(url); reels.set(url, old); old.at = performance.now(); return old; } tidy();
+    const p = (async () => {
+      for (let i = 0; i < 3; i++) try { if (url.includes('#')) return URL.createObjectURL(await cut(url)); const r = await fetch(url); if (!r.ok) throw new Error(r.status); const b = await r.blob(); return URL.createObjectURL(b.type.startsWith('video/') ? b : new Blob([b], { type: 'video/mp4' })); } catch (e) { if (i === 2) report(`${url} did not load (${e.message})`); await wait(400 * (i + 1)); }
+      reels.delete(url); return url.includes('#') ? 'data:,' : url;
+    })(); p.at = performance.now(); p.users = []; reels.set(url, p); return p;
   }
   const FADE = 150, GAP = 260;                            // ms: picture blend between clips, and the breath between two speakers
 
   const make = (host, opts = {}) => {
-    const { base = '', cast = {}, live = [], cutIn = 5, solo = false, lively = false, idles = {} } = opts;   // lively: listeners keep moving while the call is paused
+    const { base = '', url: at = id => `${base}${id}.mp4`, cast = {}, live = [], cutIn = 5, solo = false, lively = false, idles = {} } = opts;   // lively: listeners keep moving while the call is paused
     const root = host.shadowRoot || host.attachShadow({ mode: 'open' }); root.innerHTML = `<style>${CSS}</style><div id="row"></div><p id="words" aria-live="polite"></p>`;
     const row = root.getElementById('row'), words = root.getElementById('words'), tiles = new Map(); if (solo) row.className = 'solo';
     let queue = [], now = null, muted = false, paused = false, held = false, stopped = false, quietAt = 0, order = 0, timer = 0;
     const api = { onturn: null, get busy() { return !!now || queue.length > 0; }, get speaker() { return now?.who ?? null; } };
 
-    const video = src => { const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true; v.ready = reel(src).then(u => { v.src = u; }); return v; };
+    const video = src => { const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true; const p = reel(src); p.users?.push(new WeakRef(v)); v.ready = p.then(u => { v.src = u; }); return v; };
     const play = v => v.play().catch(e => { if (e.name === 'NotAllowedError' && !v.muted) { v.muted = true; return v.play(); } throw e; });   // no tap on the page yet: show the picture, silent
     const drawn = v => new Promise((ok, no) => {          // resolves when the video's first new frame is really on screen
       const t = setTimeout(() => v.readyState > 1 ? ok() : no(new Error('slow')), 7000); v.addEventListener('error', () => { clearTimeout(t); no(new Error('video')); }, { once: true });
@@ -58,7 +67,7 @@ const CrewCall = (() => {
     }
     const pickIdle = (who, not) => { const all = idles[who] || [`idle-${who}`], a = all.length > 1 ? all.filter(i => i !== not) : all; return a[Math.floor(Math.random() * a.length)]; };
     function loop(t, id) {                                 // one listening clip; with several, each one hands over to another when it ends
-      const url = `${base}${id}.mp4`, v = video(url), many = (idles[t.who]?.length || 1) > 1; v.muted = true; v.loop = !many; v.id = id;
+      const url = at(id), v = video(url), many = (idles[t.who]?.length || 1) > 1; v.muted = true; v.loop = !many; v.id = id;
       v.onerror = () => { if (!v.src || t.rest !== v) { if (t.next === v) t.next = null; return; } t.noIdle = true; t.f.classList.add('wait'); report(`${id} did not play (${v.error?.code ?? 0})`); setTimeout(() => { if (stopped) return; reels.delete(url); t.noIdle = false; v.ready = reel(url).then(u => { v.src = u; }); if (!t.f.classList.contains('off')) begin(t); }, 5000); };
       v.ontimeupdate = () => { if (t.rest !== v || !(v.currentTime > 0)) return; t.f.classList.remove('wait'); if (many && !t.next) t.next = loop(t, pickIdle(t.who, id)); };   // fetched only once this one runs
       v.onended = async () => {
@@ -102,7 +111,7 @@ const CrewCall = (() => {
 
     api.say = (who, id, { urgent = false, weight = urgent ? cutIn : 1, words = '', ttl = urgent ? 9 : 4, still = null } = {}) => new Promise(done => {
       if (stopped || now?.id === id || queue.some(l => l.id === id)) return done('dropped');
-      const line = { who, id, weight, words, still, done, n: order++, until: performance.now() + ttl * 1000, v: video(`${base}${id}.mp4`) };
+      const line = { who, id, weight, words, still, done, n: order++, until: performance.now() + ttl * 1000, v: video(at(id)) };
       queue.push(line); if (queue.length > 3) { const w = queue.reduce((a, b) => b.weight < a.weight || (b.weight === a.weight && b.n > a.n) ? b : a); queue = queue.filter(l => l !== w); w.done('dropped'); }
       const left = now?.v.duration - now?.v.currentTime;
       if (now?.begun && queue.includes(line) && weight >= cutIn && now.weight < weight && !(left < 1)) now.cut();          // urgent news interrupts, unless the speaker is on the last word

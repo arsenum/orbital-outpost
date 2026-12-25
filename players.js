@@ -1,17 +1,21 @@
-// Who is playing. Names are typed in the menu and stay on this device. When the crew has videos that say a name, they are mixed in with the ordinary versions of a comment;
+// Who is playing. Names are typed in the menu and stay on this device. When the crew has videos that say a name, about one clip in fifteen is one of those;
 // for any other name the crew says "Captain". Videos are found by a code made from the name, so the game's files hold no list of names.
-// NAMED_LINES and NAMED are written by crew-call/names/names.py.
-const NAMED_LINES = {"hello": [["marsh", "Captain {name}, welcome aboard. The station is yours."], ["tam", "Hey, {name}! Good to see you. Towers are warmed up and ready."], ["pip", "{name} is here! {name} is here! Pip is so happy!"]], "wave": [["marsh", "Here they come, {name}. Make every shot count."]], "clear": [["tam", "That's all of them, {name}. Nice work out there."]], "praise": [["pip", "Did you see that? {name} is the best captain ever!"], ["marsh", "Outstanding shooting, {name}. The whole fleet will hear about this."]], "corehit": [["tam", "{name}, the core's been hit! We need more towers, quickly!"]], "needupgrade": [["tam", "{name}, we've got credits to spare. How about an upgrade?"]], "bossdown": [["marsh", "You did it, {name}! That mothership is finished!"]], "win": [["marsh", "The station is safe because of you, {name}. Thank you."]], "lose": [["tam", "We lost this one, {name}. Dust yourself off, we'll try again."]]};
-const NAMED = {"46vhzy": {"id": "46vhzy", "has": ["hello", "hello-2", "hello-3", "wave", "clear", "praise", "praise-2", "corehit", "needupgrade", "bossdown", "win", "lose"]}};
+// Each person is a pack (packs/name-<code>), so names can be added without changing the game.
+const NAMED = {}; for (const p of PACKS) for (const c of p.names?.codes || []) NAMED[c] = p.names;
 const nameKey = n => n.normalize('NFKD').replace(/[^\p{L}]/gu, '').toLowerCase(), nameCode = n => lineId('', nameKey(n));   // Zoë, zoe and ZOE are the same name
 const players = { list: store.get('players', []), now: store.get('player', ''), met: '', adding: false, open: false };
 if (!players.list.includes(players.now)) players.now = players.list[0] || '';
 const namedSet = () => players.now && nameKey(players.now) ? NAMED[nameCode(players.now)] : undefined;
+const EVERY = 15, sinceName = store.get('since', {});      // about one crew clip in fifteen says the name: how many others each player has heard since the last one
+const nameDue = () => (sinceName[nameCode(players.now)] ?? EVERY) >= EVERY - 1;
+function countClip(clip) { if (!namedSet()) return; const k = nameCode(players.now); sinceName[k] = clip.includes('-for-') ? 0 : (sinceName[k] ?? EVERY) + 1; store.set('since', sinceName); }
 function named(cue) {                                    // the versions of a comment that say this player's name
-  const set = namedSet(); if (!set) return []; const say = NAMED_LINES[cue] || [];
-  return say.map(([who, words], i) => ({ n: i ? `${cue}-${i + 1}` : cue, clip: `${cue}-for-${set.id}${i ? `-${i + 1}` : ''}`, who, words: words.replaceAll('{name}', players.now) })).filter(v => set.has.includes(v.n));
+  const set = namedSet(); if (!set || !nameDue()) return [];
+  const fresh = ([id, all]) => all.filter(v => !heard[id]?.includes(v.clip)), rest = Object.entries(set.lines).filter(([id]) => id !== 'hello').some(l => fresh(l).length);
+  const all = set.lines[cue] || [], pick = cue === 'hello' || !rest ? all : fresh([cue, all]);      // no named clip comes back before the others were heard
+  return pick.map(v => ({ ...v, words: v.words.replaceAll('{name}', players.now) }));
 }
-function greet() { if (players.met !== players.now && !g.foes.length && !tale.radio.length && named('hello').length) cue('hello'); }   // once a visit for each player, in a quiet moment; markHeard() notes that it played
+function greet() { if (players.met !== players.now && !g.foes.length && !tale.radio.length && named('hello').length) cue('hello'); }   // at most once a visit for each player, in a quiet moment and when a name is due; markHeard() notes that it played
 function playAs(n) { players.now = n; store.set('player', n); store.set('players', players.list); players.adding = false; roll(); }
 function roll(note = '') {                               // the "Who's playing?" part of the menu: one line, which opens to choose, add or remove a name
   const box = $('who'); box.replaceChildren(); const add = (tag, text, cls, on, to = box) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; if (on) e.onclick = on; to.append(e); return e; };

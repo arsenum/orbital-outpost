@@ -1,8 +1,8 @@
 // The game on screen: battlefield, effects, camera, controls and interface.
 let g, mode = 'menu', mapId = store.get('map', 0), sel = null, holding = null, cur = -1, keyCursor = false, paused = false, speed = 1, mute = store.get('mute', false), auto = store.get('auto', false), rest = 0;
-let bits = [], shake = 0, tall = false, following = false, saved = store.get('save', null), savedTale = store.get('tsave', null), progress = store.get('tale', { done: 0, stars: [] }), tab = store.get('tab', 'story'), quest = 0, best = store.get('best', {});
+let bits = [], shake = 0, tall = false, following = false, saved = store.get('save', null), tab = store.get('tab', 'story'), quest = 0, best = store.get('best', {});
 if (!MAPS[mapId]) mapId = 0;
-if (saved && !MAPS[saved.m]) saved = null; if (savedTale && !STORY[savedTale.q]) savedTale = null; quest = Math.min(progress.done, STORY.length - 1);
+if (saved && !MAPS[saved.m]) saved = null; if (!STORY.length) tab = 'free'; quest = Math.max(0, Math.min(progress.done, STORY.length - 1));
 const V = (x, y, z) => new T.Vector3(x, y, z), up3 = V(0, 1, 0), fwd = V(1, 0, 0), dir = V(), from = V(), probe = V(), tint = new T.Color(), dummy = new T.Object3D(), base = new T.Matrix4(), limb = new T.Matrix4();
 sun.position.copy(starlight).multiplyScalar(24);
 const CAP = 160;
@@ -414,7 +414,7 @@ function events() {
 // ---------- Saving: the state between waves ----------
 const pack = () => ({ q: g.q, oi: g.oi || 0, m: g.m, coins: g.coins, lives: g.lives, wave: g.wave, won: g.won, towers: g.towers.map(t => [t.k, t.rock, t.l, t.aim, t.spent, t.earned || 0, t.sp || 0]) });
 function keep(now) { if (mode === 'play' && (now || !busy(g)) && !g.over) store3(pack()); }
-function store3(s) { if (g.q === undefined) store.set('save', saved = s); else store.set('tsave', savedTale = s); }   // story and free play each keep their own save
+function store3(s) { if (g.q === undefined) store.set('save', saved = s); else store.set(mine('tsave'), savedTale = s); }   // story and free play each keep their own save
 function load(s) {
   begin(s.m, s.q); Object.assign(g, { oi: s.oi || 0, coins: s.coins, lives: s.lives, wave: s.wave, won: s.won });
   g.towers = s.towers.filter(t => g.rt.rocks[t[1]]).map(([k, i, l, aim, spent, earned, sp]) => makeSeat(g, k, i, { l, aim, spent, earned, sp })); stockMines(g); store3(s); say(`Welcome back. Wave ${s.wave + 1} is next.`);
@@ -436,30 +436,30 @@ function begin(m, q) {
 }
 const allowed = k => g.q === undefined || STORY_TOOLS[g.q].includes(k);
 function deal() { const n = KINDS.filter(k => { const ok = allowed(k); $('c-' + k).hidden = !ok; $('c-' + k).classList.toggle('fresh', g.q !== undefined && g.q > 0 && STORY[g.q].fresh.includes(k)); return ok; }).length; $('cards').style.setProperty('--n', n); $('cards').style.setProperty('--p', Math.min(5, n)); }   // the story hands out towers mission by mission
-function mission(q) { quest = q; store.set('tsave', savedTale = null); begin(STORY[q].m, q); eye.d = fit.d; fetchLines(STORY[q].intro).then(() => fetchLines(ORDERS[q].map(n => [n[1], n[3]]), Object.values(STORY[q].radio), STORY[q].outro)); fetchFilm(`after-${q + 1}`); playOpener(`before-${q + 1}`, () => playScene(STORY[q].intro, () => { const s = STORY[q].fresh.map(k => TOWERS[k].name); say(q ? `Mission ${q + 1}: ${STORY[q].name}.${s.length ? ` New: ${s.join(' and ')}.` : ''}` : HINT); hintT = 9; })); }
+function mission(q) { quest = q; store.set(mine('tsave'), savedTale = null); begin(STORY[q].m, q); eye.d = fit.d; fetchLines(STORY[q].intro).then(() => fetchLines(ORDERS[q].map(n => [n[1], n[3]]), Object.values(STORY[q].radio), STORY[q].outro)); fetchFilm(`after-${q + 1}`); playOpener(`before-${q + 1}`, () => playScene(STORY[q].intro, () => { const s = STORY[q].fresh.map(k => TOWERS[k].name); say(q ? `Mission ${q + 1}: ${STORY[q].name}.${s.length ? ` New: ${s.join(' and ')}.` : ''}` : HINT); hintT = 9; })); }
 function menu() {
-  const story = tab === 'story', lore = tab === 'lore'; if (story) mapId = STORY[quest].m; else mapId = store.get('map', 0); if (!MAPS[mapId]) mapId = 0; hush();
+  const story_ = tab === 'story', lore = tab === 'lore'; if (story_) mapId = STORY[quest].m; else mapId = store.get('map', 0); if (!MAPS[mapId]) mapId = 0; hush();
   action(false);   mode = 'menu'; sel = holding = null; following = false; paused = false; speed = 1; bits = []; $('end').hidden = true; Object.assign(view, { az: 0, tilt: 0, zoom: 1 });
   g = newGame(mapId); g.coins = 1e6;
   for (const k of ['missile', 'blaster', 'cryo', 'laser', 'blaster', 'missile', 'ram', 'bay', 'layer']) { let b = -1, n = -1; g.rt.rocks.forEach((_, i) => { if (free(g, i)) { const r = reach(g, k, i); if (r > n) { n = r; b = i; } } }); place(g, k, b); }   // a battle runs behind the menu
   g.wave = 7; callWave(g); for (let i = 0; i < 700; i++) step(g, 1 / 60); g.ev.length = 0;
   MAPS.forEach((_, i) => $('map' + i).setAttribute('aria-pressed', i === mapId));
-  $('tabs').setAttribute('aria-pressed', story); $('tabf').setAttribute('aria-pressed', !story && !lore); $('tabl').setAttribute('aria-pressed', lore); $('shelf').hidden = $('reels').hidden = !lore; $('start').hidden = lore; shelf(); $('maps').hidden = story || lore; $('quests').hidden = !story;
-  put('blurb', lore ? 'Records from the outpost. Finish missions to open more.' : story ? 'Someone is throwing asteroids and warships at the last outpost. Find out who, and why.' : 'Protect the station for 20 waves on any map, with every tower.');
+  $('tabs').hidden = $('tabl').hidden = !STORY.length; $('tabs').setAttribute('aria-pressed', story_); $('tabf').setAttribute('aria-pressed', !story_ && !lore); $('tabl').setAttribute('aria-pressed', lore); $('shelf').hidden = $('reels').hidden = !lore; $('start').hidden = lore; shelf(); $('maps').hidden = story_ || lore; $('quests').hidden = !story_; $('stories').hidden = STORIES.length < 2 || !(story_ || lore); for (const b of $('stories').children) b.setAttribute('aria-pressed', b.dataset.id === story.id);
+  put('blurb', lore ? 'Records from the outpost. Finish missions to open more.' : story_ ? story.about : 'Protect the station for 20 waves on any map, with every tower.');
   STORY.forEach((q, i) => { const b = $('q' + i), n = progress.stars[i] || 0; b.disabled = i > progress.done; b.setAttribute('aria-pressed', i === quest); put('qs' + i, i > progress.done ? 'Locked' : n ? '★'.repeat(n) + '☆'.repeat(3 - n) : 'New'); });
-  put('start', story ? `Play mission ${quest + 1}` : 'Launch'); const s = story ? savedTale : saved;
-  $('resume').hidden = !s || lore; if (s) $('resume').textContent = `Resume ${story ? STORY[s.q].name : MAPS[s.m].name}, wave ${s.wave + 1}`;
+  put('start', story_ ? `Play mission ${quest + 1}` : 'Launch'); const s = story_ ? savedTale : saved;
+  $('resume').hidden = !s || lore; if (s) $('resume').textContent = `Resume ${story_ ? STORY[s.q].name : MAPS[s.m].name}, wave ${s.wave + 1}`;
   show(); setField();
 }
 function finish(win) {
   action(false); hush(); const q = g.q, tale3 = STORY[q];
   if (tale3 && win && !tale.done && !g.told) {            // the closing scene plays first, then the score
-    g.told = true; progress.done = Math.max(progress.done, q + 1); progress.stars[q] = Math.max(progress.stars[q] || 0, starsFor(g.lives)); store.set('tale', progress); store.set('tsave', savedTale = null);
-    return playScene(tale3.outro, () => playFilm(q === STORY.length - 1 ? `ending-${store.get('fate', 0)}` : `after-${q + 1}`, () => finish(true)));
+    g.told = true; progress.done = Math.max(progress.done, q + 1); progress.stars[q] = Math.max(progress.stars[q] || 0, starsFor(g.lives)); store.set(mine('tale'), progress); store.set(mine('tsave'), savedTale = null);
+    return playScene(tale3.outro, () => playFilm(q === STORY.length - 1 ? `ending-${store.get(mine('fate'), 0)}` : `after-${q + 1}`, () => finish(true)));
   }
   if (tale3) {
     const fresh3 = win && LORE.some((l, i) => l[0] === q + 1 && !loreRead().includes(i)) ? loreFrom(q + 1) : '';
-    if (!win) store.set('tsave', savedTale = null); holding = null; unpick(); const n = starsFor(g.lives), last = q === STORY.length - 1;
+    if (!win) store.set(mine('tsave'), savedTale = null); holding = null; unpick(); const n = starsFor(g.lives), last = q === STORY.length - 1;
     put('endt', win ? (last ? 'The end' : 'Mission complete') : 'Station lost'); put('ends', win ? '★'.repeat(n) + '☆'.repeat(3 - n) : ''); $('ends').hidden = !win; $('ends').setAttribute('aria-label', `${n} of 3 stars`);
     put('endp', win ? `${tale3.name} finished with ${g.lives} of 20 cells left.${n < 3 ? ' Keep 18 cells for three stars.' : ''}${last ? ' Thank you for playing.' : ''}${fresh3 ? ` New in the archive: ${fresh3}.` : ''}` : `You reached wave ${g.wave} of ${g.total} in ${tale3.name}. Try another mix of towers.`);
     put('again', win ? 'Replay' : 'Try again'); $('again').classList.toggle('go', !win || last); put('more', 'Next mission'); $('more').classList.add('go'); $('more').hidden = !win || last; put('tomenu', 'Missions'); $('end').hidden = false; (win && !last ? $('more') : $('again')).focus(); return;
@@ -477,9 +477,12 @@ $('tomenu').onclick = () => { if (g.q !== undefined) quest = Math.min(g.won ? g.
 $('gfx').textContent = onGPU ? 'Graphics: WebGPU' : navigator.gpu ? 'Graphics: WebGL' : 'Graphics: WebGL (no WebGPU here)'; $('gfx').disabled = !navigator.gpu; $('gfx').onclick = () => { try { localStorage.setItem('orbit-gfx', onGPU ? 'webgl' : 'webgpu'); } catch {} window.name = onGPU ? 'orbit-webgl' : ''; location.reload(); };
 $('start').onclick = () => tab === 'story' ? mission(quest) : begin(mapId); $('resume').onclick = () => load(tab === 'story' ? savedTale : saved);
 for (const [id, t] of [['tabs', 'story'], ['tabf', 'free'], ['tabl', 'lore']]) $(id).onclick = () => { tab = t; store.set('tab', t); menu(); };
-$('quests').innerHTML = STORY.map((q, i) => `<button class="quest" id="q${i}" title="${MAPS[q.m].name}"><i style="background:radial-gradient(circle at 30% 28%,${MAPS[q.m].orb},#05070b 95%);${MAPS[q.m].sky === 'hole' ? 'background:#000;box-shadow:0 0 0 2px #ffb45a inset' : ''}"></i><b>${i + 1}. ${q.name}</b><small id="qs${i}"></small></button>`).join('');
-STORY.forEach((_, i) => $('q' + i).onclick = () => { quest = i; menu(); });
-$('scene').onclick = e => { if (e.target.closest('#sskip')) skip(); else if (e.target.closest('#sa1')) choose2(0); else if (e.target.closest('#sa2')) choose2(1); else forward(); };
+function fillStory() {                   // the mission list and the archive of the chosen story
+  $('quests').replaceChildren(...STORY.map((q, i) => { const m = MAPS[q.m], b = document.createElement('button'), dot = document.createElement('i'), t = document.createElement('b'), note = document.createElement('small'); b.className = 'quest'; b.id = 'q' + i; b.title = m.name; dot.style.background = m.sky === 'hole' ? '#000' : `radial-gradient(circle at 30% 28%,${m.orb},#05070b 95%)`; if (m.sky === 'hole') dot.style.boxShadow = '0 0 0 2px #ffb45a inset'; t.textContent = `${i + 1}. ${q.name}`; note.id = 'qs' + i; b.append(dot, t, note); b.onclick = () => { quest = i; menu(); }; return b; }));
+  fillShelf();
+}
+$('stories').replaceChildren(...STORIES.map(s => { const b = document.createElement('button'); b.textContent = s.title; b.dataset.id = s.id; b.onclick = () => { useStory(s.id); quest = Math.min(progress.done, STORY.length - 1); fillStory(); menu(); }; return b; })); fillStory();
+$('scene').onclick = e => { if (e.target.closest('#sskip')) skip(); else if (e.target.closest('#sa1')) choose2(0); else if (e.target.closest('#sa2')) choose2(1); else if (e.target.closest('#sa3')) choose2(2); else forward(); };
 $('maps').innerHTML = MAP_ORDER.map(i => { const m = MAPS[i]; return `<button class="map" id="map${i}"><i style="background:radial-gradient(circle at 30% 28%,${m.orb},#05070b 95%);${m.sky === 'hole' ? 'background:#000;box-shadow:0 0 0 3px #ffb45a inset,0 0 10px #ff8a3c' : ''}"></i><span><b>${m.name}</b><small>${m.tip}${best[i] ? ` Best: wave ${best[i]}.` : ''}</small></span></button>`; }).join('');
 MAPS.forEach((m, i) => $('map' + i).onclick = () => { store.set('map', i); menu(); });
 const KINDS = Object.keys(TOWERS);
