@@ -65,7 +65,7 @@ button[aria-pressed=true]{background:var(--on);color:#fff}
 #sfull{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .scene #film{display:none}
 #ends{font-size:34px;line-height:1;color:#ffb04a;margin-top:10px}
-#menu .row{display:grid;gap:6px}#gfx{font-size:13px;min-height:36px;background:none;color:var(--dim)}#start{min-height:52px;font-size:20px}
+#menu .row{display:grid;gap:6px}#gfx,#private{font-size:13px;min-height:36px;background:none;color:var(--dim)}#private[hidden],#policy[hidden]{display:none}#policy{position:fixed;inset:0;z-index:16;display:grid;place-items:center;padding:16px;background:rgba(2,4,8,.72)}#pbox{position:relative;inset:auto;width:min(620px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;gap:14px;padding:20px}#ptext{overflow:auto;min-height:0;font-size:16px;line-height:1.5}#ptext h1{font-size:24px;margin:0 0 8px}#ptext h2{font-size:17px;margin:16px 0 4px}#ptext p{margin:0 0 8px}#pclose{align-self:start;min-height:44px;padding:0 20px;flex:none}#start{min-height:52px;font-size:20px}
 #home{bottom:124px;right:10px}
 #end{inset:0;margin:auto;width:min(350px,calc(100% - 32px));height:max-content;padding:24px;text-align:center}
 #end h2{font-size:30px}#end p{margin:8px 0 18px;color:#c3ccd8}
