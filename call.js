@@ -37,7 +37,7 @@ const CrewCall = (() => {
   const FADE = 150, GAP = 260;                            // ms: picture blend between clips, and the breath between two speakers
 
   const make = (host, opts = {}) => {
-    const { base = '', cast = {}, live = [], cutIn = 5, solo = false, lively = false } = opts;   // lively: listeners keep moving while the call is paused
+    const { base = '', cast = {}, live = [], cutIn = 5, solo = false, lively = false, idles = {} } = opts;   // lively: listeners keep moving while the call is paused
     const root = host.shadowRoot || host.attachShadow({ mode: 'open' }); root.innerHTML = `<style>${CSS}</style><div id="row"></div><p id="words" aria-live="polite"></p>`;
     const row = root.getElementById('row'), words = root.getElementById('words'), tiles = new Map(); if (solo) row.className = 'solo';
     let queue = [], now = null, muted = false, paused = false, held = false, stopped = false, quietAt = 0, order = 0, timer = 0;
@@ -52,11 +52,20 @@ const CrewCall = (() => {
 
     function tile(who) {
       if (tiles.has(who)) return tiles.get(who);
-      const c = cast[who] || {}, f = document.createElement('figure'), cap = document.createElement('figcaption'), rest = video(`${base}idle-${who}.mp4`);
+      const c = cast[who] || {}, f = document.createElement('figure'), cap = document.createElement('figcaption'), t = { who, f, noIdle: false };
       f.className = 'off wait'; f.style.setProperty('--hue', c.hue || '#7fb4ff'); cap.textContent = c.name || who;
-      rest.muted = true; rest.loop = true; rest.onerror = () => { if (!rest.src) return; t.noIdle = true; setTimeout(() => { if (stopped) return; reels.delete(`${base}idle-${who}.mp4`); t.noIdle = false; rest.ready = reel(`${base}idle-${who}.mp4`).then(u => { rest.src = u; }); if (!f.classList.contains('off')) begin(t); }, 5000); f.classList.add('wait'); report(`${who}'s loop did not play (${rest.error?.code ?? 0})`); };
-      rest.addEventListener('timeupdate', () => { if (rest.currentTime > 0) f.classList.remove('wait'); });
-      f.append(rest, cap); row.append(f); const t = { who, f, rest, noIdle: false }; tiles.set(who, t); return t;
+      t.rest = loop(t, pickIdle(who)); f.append(t.rest, cap); row.append(f); tiles.set(who, t); return t;
+    }
+    const pickIdle = (who, not) => { const all = idles[who] || [`idle-${who}`], a = all.length > 1 ? all.filter(i => i !== not) : all; return a[Math.floor(Math.random() * a.length)]; };
+    function loop(t, id) {                                 // one listening clip; with several, each one hands over to another when it ends
+      const url = `${base}${id}.mp4`, v = video(url), many = (idles[t.who]?.length || 1) > 1; v.muted = true; v.loop = !many; v.id = id;
+      v.onerror = () => { if (!v.src || t.rest !== v) { if (t.next === v) t.next = null; return; } t.noIdle = true; t.f.classList.add('wait'); report(`${id} did not play (${v.error?.code ?? 0})`); setTimeout(() => { if (stopped) return; reels.delete(url); t.noIdle = false; v.ready = reel(url).then(u => { v.src = u; }); if (!t.f.classList.contains('off')) begin(t); }, 5000); };
+      v.ontimeupdate = () => { if (t.rest !== v || !(v.currentTime > 0)) return; t.f.classList.remove('wait'); if (many && !t.next) t.next = loop(t, pickIdle(t.who, id)); };   // fetched only once this one runs
+      v.onended = async () => {
+        const n = t.next; if (t.rest !== v || (now?.t === t && now.begun)) return; if (!n || n.readyState < 3) { v.currentTime = 0; return begin(t); }
+        t.f.insertBefore(n, v); n.classList.add('up'); t.rest = n; t.next = null; const seen = drawn(n); begin(t); await seen.catch(() => {}); v.remove(); v.removeAttribute('src'); v.load();   // the new one waits underneath until it has drawn a frame
+      };
+      return v;
     }
     const begin = t => rest(t);
     function rest(t, from) {                               // back to listening

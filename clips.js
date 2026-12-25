@@ -11,10 +11,18 @@ const CLIPS = {
   needlaser: ['marsh', 'That armor is shrugging off our blasters. We need a laser.', 80, 1, 'laser'], needmine: ['marsh', "We're running low on credits. A mining rig would pay for itself.", 90, 1, 'mine'], needlayer: ['marsh', 'Nothing is guarding the far end. Drop a mine layer on that path.', 90, 1, 'layer'],
   win: ['marsh', "It's over. The station held. I've never been prouder of a crew.", 5, 7], lose: ['marsh', "We've lost the core. All hands, abandon station. Go, go!", 5, 8],
 };
-const LINES = new Set('wrpar5 qzhvjf 1yo91zl wzxo41 2zjqxz hziou8 135ccu7 191zrx5 rfb09a pcczn1 15n0c67 1tvkmvu 1nmtupb rkbl7m 1g9xeiw 14wnqum 1uohw24 1bs9hmp 3aro7c 1wpgd3i rcy2ir kk6cmp 16riz9x 1sm20vo 1i1ku4v 1ss8kwy 2qxfi9 8m04fe vtvfwh izykfx 1rsojpg wmz2lq 16mv8zr azh95d 1pueszx 7txms8 1lw3e0n j9s0v5 wv3ptu 1cursie tpr5yz 8ixc9c vq3cje dzuti5 nzjz2x too40j bgjquc mlubft 8yxgyh 12ilbw6 1h00m4c 1yl8xix clf7mg 1hc1x85 106k1ba zscznz w8lth8 1q2hd8f 6mfo9w bwq8ez fhwbel 17l1jph 1qp7hwg jypkpz 1e7ad1u 1nv3by0 1hgiygk rdnxnj zk3qoc 1tbx77e 178kthh s2u33m 1v1o4ah my31q3 wqfo7b 4n8t39 ijzaib 1tt3r9c 10i50gl 1d4s5a 1kkyhtf 13v1lnz a8ssty'.split(' '));                               // story and radio lines that have their own talking video, by lineId
+const LINES = new Set('wrpar5 qzhvjf 1yo91zl wzxo41 2zjqxz hziou8 135ccu7 191zrx5 rfb09a pcczn1 15n0c67 1tvkmvu 1nmtupb rkbl7m 1g9xeiw 14wnqum 1uohw24 1bs9hmp 3aro7c 1wpgd3i rcy2ir kk6cmp 16riz9x 1sm20vo 1i1ku4v 1ss8kwy 2qxfi9 8m04fe vtvfwh izykfx 1rsojpg wmz2lq 16mv8zr azh95d 1pueszx 7txms8 1lw3e0n j9s0v5 wv3ptu 1cursie tpr5yz 8ixc9c vq3cje dzuti5 nzjz2x too40j bgjquc mlubft 8yxgyh 12ilbw6 1h00m4c 1yl8xix clf7mg 1hc1x85 106k1ba zscznz w8lth8 1q2hd8f 6mfo9w bwq8ez fhwbel 17l1jph 1qp7hwg jypkpz 1e7ad1u 1nv3by0 1hgiygk rdnxnj zk3qoc 1tbx77e 178kthh s2u33m 1v1o4ah my31q3 wqfo7b 4n8t39 ijzaib 1tt3r9c 10i50gl 1d4s5a 1kkyhtf 13v1lnz a8ssty xfcn80 1mzgmqc 1crjkrc 8pnk3l 1bt1ekx g7vzi3 f6uxxs cr2sor 9nm680 1rj802h 1gjfctm 10bfkxo n2ix7z 14ochvk 5x2ix8 1kp7c0f 2m3gpo ry8a2y cz33t5 ex1g3o 12sp0ak 1szxks0 tqewt8 pgh3i6 1okwb5y 1fat1c9 1vonwnm 17iwpfs h9wl2b 1v3kodw 1402wzk'.split(' '));                               // story and radio lines that have their own talking video, by lineId
 const crew = { next: null, wait: 0, last: {}, quiet: 3, look: 0, seen: new Set(), t: 0, on: false };
 const callCast = Object.fromEntries(Object.entries(CAST).map(([k, c]) => [k, { name: c.name, hue: c.hue  }]));
-const dial = (id, more) => CrewCall(document.getElementById(id), { base: 'clip-', cast: callCast, ...more });
+const IDLES = { marsh: ['idle2-marsh'], tam: ['idle2-tam'], pip: ['idle-pip'], keeper: ['idle-keeper'] };   // listening loops; with several, a random one follows each time
+const MORE = {};                                         // other versions of a comment: { cue or 'line-<id>': [{ clip, who, words }, ...] }, the first one included
+const heard = store.get('heard', {});                    // which versions this player has heard, kept between battles
+function version(id, who, words) {                       // one not heard yet; when all were heard a new round starts, never with the last one again
+  const all = MORE[id]; if (!all || all.length < 2) return { clip: id, who, words }; const h = heard[id] ||= []; let left = all.filter(v => !h.includes(v.clip));
+  if (!left.length) { const last = h.at(-1); heard[id] = []; left = all.filter(v => v.clip !== last); } return left[Math.floor(Math.random() * left.length)];
+}
+const markHeard = clip => { const id = clip.replace(/-\d+$/, ''); if (!MORE[id]) return; const h = heard[id] ||= []; if (!h.includes(clip)) h.push(clip); store.set('heard', heard); };
+const dial = (id, more) => CrewCall(document.getElementById(id), { base: 'clip-', cast: callCast, idles: IDLES, ...more });
 const talkers = { battle: dial('ccall', { live: ['marsh', 'tam', 'pip'], lively: true }), scene: dial('sface', { solo: true }) };   // the crew on a call: everyone listens and moves, one speaks at a time
 talkers.battle.stop();
 CrewCall.ontrouble = why => { document.getElementById('ver').textContent = document.getElementById('ver').textContent.split('. Video')[0] + '. Video problem: ' + why; };   // so a player can say what went wrong
@@ -23,9 +31,9 @@ function cue(...ids) {                                   // ask for a clip; the 
   if (mode !== 'play' || tale.on) return; const id = ids.filter(cooled).sort((a, b) => (crew.last[a] ?? -1e9) - (crew.last[b] ?? -1e9))[0]; if (!id) return;
   const w = CLIPS[id][3]; if (crew.next && CLIPS[crew.next][3] >= w) return; crew.next = id; crew.wait = w > 3 ? 9 : 4;
 }
-function showClip(id) { const [who, words, , w] = CLIPS[id]; crew.last[id] = crew.t; talkers.battle.say(who, id, { weight: w, urgent: w > 3, words }); }
+function showClip(id) { const w = CLIPS[id][3], { clip, who, words } = version(id, ...CLIPS[id]); crew.last[id] = crew.t; talkers.battle.say(who, clip, { weight: w, urgent: w > 3, words }); }
 talkers.battle.onturn = (who, id) => {
-  const c = CLIPS[id], b = document.getElementById('cast'); window.clipOn = !!id; b.classList.toggle('alarm', !!c && c[3] > 3); crew.ask = c?.[4]; $('cask').hidden = !crew.ask;
+  if (id) markHeard(id); const c = CLIPS[id?.replace(/-\d+$/, '')], b = document.getElementById('cast'); window.clipOn = !!id; b.classList.toggle('alarm', !!c && c[3] > 3); crew.ask = c?.[4]; $('cask').hidden = !crew.ask;
   if (!id) { crew.quiet = speed > 1 ? 2.5 : 4; return; } b.style.setProperty('--hue', CAST[who].hue); if (crew.ask) put('cask', `Build: ${TOWERS[crew.ask].name}, ${TOWERS[crew.ask].cost}`);
 };
 document.getElementById('cask').onclick = () => { if (crew.ask && !holding) take(crew.ask); };

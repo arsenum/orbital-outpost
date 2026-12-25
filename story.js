@@ -188,7 +188,7 @@ function voice(who, text, call) {         // every line is spoken by its talking
   hushVoice(); const id = lineId(who, text), solo = call === talkers.scene, box = $('sbox').classList;
   const plain = () => { tale.heard = tale.video = null; if (solo) box.add('plain'); else { call.note(CAST[who].name, text); tale.left = 3.5 + text.length * .06; } };
   if (!LINES.has(id)) return plain(); if (solo) { box.remove('plain'); call.focus(who); }
-  const mine = tale.video = { id }; tale.heard = id; call.say(who, 'line-' + id, { weight: solo ? 9 : 3, ttl: 20, words: solo ? '' : text }).then(how => { if (tale.video !== mine) return; tale.heard = tale.video = null; if (how === 'played') tale.gap = 1.1; else plain(); });
+  const mine = tale.video = { id }; tale.heard = id; const v = solo ? { clip: 'line-' + id, who, words: '' } : version('line-' + id, who, text); call.say(v.who, v.clip, { weight: solo ? 9 : 3, ttl: 20, words: v.words }).then(how => { if (tale.video !== mine) return; tale.heard = tale.video = null; if (how === 'played') tale.gap = 1.1; else plain(); });
 }
 function hushVoice() { if (tale.video) for (const c of [talkers.scene, talkers.battle]) c.cut(); tale.heard = tale.video = null; talkers.battle.note(); }
 async function fetchLines(...lists) { for (const [who, text] of lists.flat()) { const id = lineId(who, text); if (LINES.has(id)) await CrewCall.fetch(`clip-line-${id}.mp4`); } }   // a mission's videos load ahead, one by one
