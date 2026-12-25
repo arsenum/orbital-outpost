@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "far-line",
- "version": 3,
+ "version": 4,
  "title": "The Far Line",
  "about": "Someone is throwing asteroids and warships at the last outpost. Find out who, and why.",
  "missions": [
@@ -919,6 +919,8 @@
   "line-bbg9jz",
   "line-olgf0g",
   "line-qoxo15",
-  "line-s8cqa9"
+  "line-s8cqa9",
+  "line-1yrzour",
+  "line-1bmezm9"
  ]
 }

@@ -91,11 +91,12 @@ const CrewCall = (() => {
       if (solo) spot(t); const v = line.v; v.muted = muted; v.volume = 1; t.f.insertBefore(v, t.f.lastChild); line.t = t;
       let how = 'played';
       try {
-        await v.ready; const seen = drawn(v); seen.catch(() => {}); const gone = new Promise(r => { line.cut = () => r('cut'); });
+        const gone = new Promise(r => { line.cut = () => { line.gone = true; r('cut'); }; });      // a line can be cut while its video is still loading
         const ended = new Promise(r => { v.addEventListener('ended', () => r('played'), { once: true }); v.addEventListener('error', () => r('failed'), { once: true }); });
-        if (!paused) await play(v); await seen; t.f.classList.remove('wait'); words.textContent = line.words || ''; api.onturn?.(line.who, line.id); line.begun = true;
+        const shown = (async () => { await v.ready; if (line.gone) return; const seen = drawn(v); seen.catch(() => {}); if (!paused) await play(v); await seen; })(); shown.catch(() => {}); await Promise.race([shown, gone]);
+        if (line.gone) how = 'cut'; else { t.f.classList.remove('wait'); words.textContent = line.words || ''; api.onturn?.(line.who, line.id); line.begun = true;
         await blend(v, FADE); if (!t.noIdle) { t.rest.pause(); t.rest.currentTime = 0; }                                  // the loop waits on its first frame, under the speech
-        how = await Promise.race([ended, gone]); if (how === 'cut') await fadeOut(v, 90);
+        how = await Promise.race([ended, gone]); if (how === 'cut') await fadeOut(v, 90); }
       } catch (e) { how = 'failed'; report(`${line.id} did not play (${e.name} ${e.message})`); }
       words.textContent = ''; if (t.noIdle) t.f.classList.add('wait'); else { rest(t, 0); const a = v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE * 1.4, fill: 'forwards' }); await Promise.race([a.finished.catch(() => {}), wait(FADE * 2)]); }
       v.pause(); v.remove(); v.removeAttribute('src'); v.load(); if (!solo) t.f.classList.remove('on'); if (guest && !t.stay && !solo) { t.f.classList.add('off'); t.rest.pause(); }
@@ -122,7 +123,7 @@ const CrewCall = (() => {
     api.idle = who => { const t = tile(who); t.stay = true; t.f.classList.remove('off'); rest(t); };
     api.leave = who => { const t = tiles.get(who); if (!t) return; t.stay = false; if (now?.who !== who) { t.f.classList.add('off'); t.rest.pause(); } };
     api.note = (name, text) => { words.textContent = name ? `${name}: ${text}` : ''; };      // a line without a video is written, never shown over a still face
-    api.cut = () => now?.cut?.();
+    api.cut = () => { if (solo) { for (const l of queue) l.done('dropped'); queue = []; } now?.cut?.(); };      // in a scene the next line replaces everything that was waiting
     Object.defineProperty(api, 'length', { get: () => now?.begun && isFinite(now.v.duration) ? now.v.duration : 0 });
     api.hold = on => { held = !!on; next(); };
     api.mute = on => { muted = !!on; if (now) now.v.muted = muted; };
