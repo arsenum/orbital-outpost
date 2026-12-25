@@ -1,0 +1,3 @@
+# The oldest iPadOS the app runs on: the game's WebGPU graphics need 26. finish-app.sh writes the same number into the app.
+[env]
+IPHONEOS_DEPLOYMENT_TARGET = "26.0"

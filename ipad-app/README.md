@@ -6,7 +6,9 @@ A Dioxus 0.7 shell around the game in `../orbit-defense`. The game's page runs u
 2. Set your own `identifier` in `Dioxus.toml`.
 3. Run `./sync-game.sh` to copy the game in.
 4. Build with `dx build --ios --release --target aarch64-apple-ios`.
-5. Run `./add-icon.sh <path to the built .app>` for the icon and the name.
+5. Run `./finish-app.sh <path to the built .app>` for the icon, the name, the launch screen and the oldest iPadOS (26, for WebGPU).
 6. Sign the .app with a development profile that includes the iPad, then install it with `xcrun devicectl device install app`. The signing in `dx` picks the wrong certificate when two share a name.
 
 Runs on an iPad Air 13-inch (M4) with iPadOS 27.2.
+
+For TestFlight or the App Store, copy the finished .app and run `store/prepare-store.sh <copy> VERSION BUILD` before signing.
