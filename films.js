@@ -14,6 +14,12 @@ const FILMS = {   // slot: before-<mission>, after-<mission> or ending-<choice>;
   "the-crossing": { slot: "before-8", title: "The crossing", record: "The ten thousand", captions: [[0.5, "The Keeper", "My makers crossed the dark in ten thousand ships. They lit me first, so that none would be lost."], [9.0, "The Keeper", "None were lost. The last ship told me: wait here. Someone will come for you. So I kept the light."]] },
   "two-lights": { slot: "ending-0", title: "Two lights", record: "The last entry", captions: [[9.4, "The Keeper", "All ships. Too close. Turn back. You are not alone out here."]] },
   "the-watch": { slot: "ending-1", title: "The watch", record: "The last entry", captions: [[1.0, "The Keeper", "To the one who sang to me, in the dark. I kept the song."], [9.6, "Marsh", "All ships. Too close. Turn back. You are not alone out here."]] },
+  "tale-stars": { slot: "tale", from: 0, title: "Counting the stars", captions: [[0.8, "Pip", "Pip tried to count all the stars. Pip got to nine thousand, and then one moved. Pip will start again."]] },
+  "tale-tomato": { slot: "tale", from: 0, title: "The bravest crew member", captions: [[0.8, "Marsh", "Meet the bravest member of my crew. One tomato plant. Three meteor storms, and she has never once complained."]] },
+  "tale-whales": { slot: "tale", from: 1, title: "Whales in the clouds", captions: [[0.8, "Pip", "There are whales in the clouds, as big as cities. Pip waved. One waved back. It took all day."]] },
+  "tale-blanket": { slot: "tale", from: 4, title: "The blanket", captions: [[0.8, "Pip", "Tam says ships do not need blankets. Pip asked the ship. The ship did not say no. So, blanket."]] },
+  "tale-mines": { slot: "tale", from: 5, title: "Breakfast with the mines", captions: [[0.8, "Tam", "I built forty mines with tiny jetpacks. Now they follow me to breakfast. I may have made them too friendly."]] },
+  "tale-lamps": { slot: "tale", from: 7, title: "The lamps", captions: [[0.8, "The Keeper", "The children waved their lamps at me. I had no hands to wave. So I blinked."]] },
 };
 let filmOn = false, endFilm = null;
 const filmFor = slot => Object.keys(FILMS).find(k => FILMS[k].slot === slot), fetchFilm = slot => { const n = filmFor(slot); if (n) CrewCall.fetch(`film-${n}.mp4`).catch(() => {}); };
