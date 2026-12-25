@@ -135,6 +135,7 @@ function shoot(dt) {                     // moves the camera smoothly to where i
 
 // ---------- Film look: glow, wide lens streaks, grain ----------
 const half = { type: T.HalfFloatType, depthBuffer: false }, film = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 }), chain = [2, 4, 8, 16, 32].map(div => ({ div, a: new T.WebGLRenderTarget(4, 4, half), b: new T.WebGLRenderTarget(4, 4, half) })), streak = [0, 1].map(() => new T.WebGLRenderTarget(4, 4, half));
+const shock = [0, 1, 2].map(() => ({ value: new T.Vector4(0, 0, 0, 0) })), rays = { value: new T.Vector3() }, asp = { value: 1 };   // shockwaves that bend the picture, and the sun's place on screen
 const pass = (name, uniforms, body) => shader(name, { depthTest: false, depthWrite: false, uniforms, vertexShader: QUAD, fragmentShader: 'varying vec2 vUv;' + body }), tex = t => ({ value: t.texture });
 const bright = pass('bright', { t: { value: null }, px: { value: new T.Vector2() }, cut: { value: 1 } }, 'uniform sampler2D t;uniform vec2 px;uniform float cut;void main(){vec3 c=vec3(0.);for(int i=-1;i<2;i+=2)for(int j=-1;j<2;j+=2)c+=min(texture2D(t,vUv+vec2(i,j)*px).rgb,vec3(14.));c*=.25;float m=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*max(0.,m-cut)/max(m,.001),1.);}');
 const blur = pass('blur', { t: { value: null }, px: { value: new T.Vector2() } }, 'uniform sampler2D t;uniform vec2 px;void main(){vec3 c=texture2D(t,vUv).rgb*.227;c+=(texture2D(t,vUv+px*1.385).rgb+texture2D(t,vUv-px*1.385).rgb)*.316;c+=(texture2D(t,vUv+px*3.231).rgb+texture2D(t,vUv-px*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}');
@@ -145,13 +146,16 @@ function focusPass() {                   // depth of field, only while the actio
   gl.setClearColor('#ffffff', 1); gl.setRenderTarget(deepT); gl.render(scene, cam); gl.setRenderTarget(null); gl.setClearColor('#000000', 1); scene.background = was; scene.overrideMaterial = null; cam.layers.set(0); gl.shadowMap.autoUpdate = sh;
   const w = 1 / soft[0].width, h = 1 / soft[0].height; smear(film, soft[0], w * 1.4, 0); smear(soft[0], soft[1], 0, h * 1.4); smear(soft[1], soft[0], w * .8, h * .8); smear(soft[0], soft[1], w * .8, -h * .8);
 }
-const lens = pass('lens', { deep: tex(deepT), blurred: tex(soft[1]), focus: { value: 5 }, dof: { value: 0 }, t: tex(film), a: tex(chain[0].a), b: tex(chain[1].a), c: tex(chain[2].a), d: tex(chain[3].a), e: tex(chain[4].a), s: tex(streak[0]), time: { value: 0 } }, `uniform sampler2D t,a,b,c,d,e,s,deep,blurred;uniform float time,focus,dof;
+const lens = pass('lens', { deep: tex(deepT), blurred: tex(soft[1]), focus: { value: 5 }, dof: { value: 0 }, t: tex(film), a: tex(chain[0].a), b: tex(chain[1].a), c: tex(chain[2].a), d: tex(chain[3].a), e: tex(chain[4].a), s: tex(streak[0]), time: { value: 0 }, w0: shock[0], w1: shock[1], w2: shock[2], rays, asp }, `uniform sampler2D t,a,b,c,d,e,s,deep,blurred;uniform float time,focus,dof,asp;uniform vec4 w0,w1,w2;uniform vec3 rays;
+  vec2 push(vec4 w){vec2 q=(vUv-w.xy)*vec2(asp,1.);float l=length(q),d=(l-w.z)/(.012+w.z*.16);return -q/max(l,.001)*exp(-d*d)*w.w/vec2(asp,1.);}
   float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-  void main(){ vec2 v=vUv-.5; float r=dot(v,v); vec2 o=v*r*.0045;
-    vec3 k=vec3(texture2D(t,vUv+o).r,texture2D(t,vUv).g,texture2D(t,vUv-o).b);
+  void main(){ vec2 v=vUv-.5; float r=dot(v,v); vec2 bend=push(w0)+push(w1)+push(w2),at=vUv+bend,o=v*r*.0045+bend*.05;
+    vec3 k=vec3(texture2D(t,at+o).r,texture2D(t,at).g,texture2D(t,at-o).b);
     if(dof>.01){ float z=texture2D(deep,vUv).r*100.; k=mix(k,texture2D(blurred,vUv).rgb,dof*smoothstep(.22,.8,abs(z-focus)/focus)); }
     k+=texture2D(a,vUv).rgb*.22+texture2D(b,vUv).rgb*.26+texture2D(c,vUv).rgb*.26+texture2D(d,vUv).rgb*.24+texture2D(e,vUv).rgb*.2+texture2D(s,vUv).rgb*vec3(.35,.55,1.)*.22;
-    k*=1.-r*.85; gl_FragColor=vec4(k,1.);
+    if(rays.z>.001){ vec3 g=vec3(0.); vec2 st=(rays.xy-vUv)/18.,p=vUv,z=(rays.xy-vUv)*vec2(asp,1.); float f=1.; for(int i=0;i<16;i++){p+=st;g+=texture2D(c,p).rgb*f;f*=.93;} k+=g*vec3(1.,.8,.58)*rays.z*exp(-dot(z,z)*2.6); }
+    float y=dot(k,vec3(.3,.59,.11)); k=max(vec3(0.),mix(vec3(y),k,1.14))*mix(vec3(.84,1.02,1.2),vec3(1.05,1.,.94),smoothstep(0.,.5,y));   // film colours: teal shadows, warm light
+    k*=1.-r*.95; gl_FragColor=vec4(k,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     gl_FragColor.rgb+=(h(gl_FragCoord.xy+fract(time)*91.)-.5)*.022; }`);
@@ -162,7 +166,8 @@ function present() {
   chain.forEach((l, i) => { bright.uniforms.t.value = src.texture; bright.uniforms.px.value.set(1 / src.width, 1 / src.height); bright.uniforms.cut.value = i ? 0 : 1.1; blit(bright, l.a); smear(l.a, l.b, 1 / l.a.width, 0); smear(l.b, l.a, 0, 1 / l.a.height); src = l.a; });
   const w = 1 / streak[0].width; smear(chain[2].a, streak[0], w * 2, 0); smear(streak[0], streak[1], w * 5, 0); smear(streak[1], streak[0], w * 12, 0); smear(streak[0], streak[1], w * 3, 0); smear(streak[1], streak[0], w, 0);
   const deep = film3.k > .02 && (!onGPU || quality > .7); if (deep) focusPass(); lens.uniforms.dof.value = deep ? film3.k * .85 : 0; lens.uniforms.focus.value = eye.d;
-  lens.uniforms.time.value = calm ? 0 : clock; blit(lens, null);
+  lens.uniforms.time.value = calm ? 0 : clock; asp.value = cam.aspect; probe.copy(starlight).multiplyScalar(210).project(cam); const ahead = dir.copy(starlight).dot(cam.getWorldDirection(from)) > 0, off = Math.max(Math.abs(probe.x), Math.abs(probe.y));
+  rays.value.set((probe.x + 1) / 2, onGPU ? (1 - probe.y) / 2 : (probe.y + 1) / 2, ahead ? .05 * Math.max(0, Math.min(1, (1.7 - off) / .7)) : 0); blit(lens, null);
 }
 
 // ---------- Drawing a frame ----------
@@ -170,12 +175,33 @@ const props = new Map();                 // tower -> its 3D object
 const pool = make => { const a = []; let n = 0; return { next() { if (!a[n]) { a[n] = make(); scene.add(a[n]); } a[n].visible = true; return a[n++]; }, done() { for (let i = n; i < a.length; i++) a[i].visible = false; n = 0; } }; };
 const hdr = (c, k, extra) => new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), transparent: true, depthWrite: false, blending: T.AdditiveBlending, ...extra });
 const missiles = pool(() => mesh(bake([cyl('#f1eee4', 0, 0, 0, .05, .05, .24, [0, 0, Math.PI / 2], 12), part(new T.ConeGeometry(.05, .11, 12), '#e2531f', [.17, 0, 0], [1, 1, 1], [0, 0, -Math.PI / 2]), block('#4a5160', -.1, 0, 0, .08, .18, .015, .007), block('#4a5160', -.1, 0, 0, .08, .015, .18, .007)])));
-const iceMat = hdr('#8fdcff', 3), iceBalls = pool(() => new T.Mesh(new T.SphereGeometry(.09, 16, 12), iceMat)), boltGeo = new T.CapsuleGeometry(.024, .34, 3, 8).rotateZ(Math.PI / 2), boltMat = [hdr('#ff7a2a', 9), hdr('#4aa8ff', 9)], bolts = pool(() => new T.Mesh(boltGeo, boltMat[0]));
+const iceMat = hdr('#8fdcff', 3), iceBalls = pool(() => new T.Mesh(new T.SphereGeometry(.09, 16, 12), iceMat)), boltGeo = new T.CapsuleGeometry(.024, .34, 3, 8).rotateZ(Math.PI / 2), boltMat = [hdr('#ff7a2a', 9), hdr('#4aa8ff', 9)], coreGeo = new T.CapsuleGeometry(.013, .5, 3, 8).rotateZ(Math.PI / 2), sheath = new T.CapsuleGeometry(.05, .5, 4, 10).rotateZ(Math.PI / 2), coreMat = hdr('#ffeedd', 5), thin = new Map(), bolts = pool(() => { const m = new T.Mesh(coreGeo, coreMat), s = new T.Mesh(sheath, boltMat[0]); m.add(s, new T.Mesh(boltGeo, boltMat[0])); m.paint = c => { if (!thin.has(c)) { const q = c.clone(); q.opacity = .3; thin.set(c, q); } s.material = thin.get(c); m.children[1].material = c; }; return m; });
 const beamGeo = new T.CylinderGeometry(1, .7, 1, 10, 1, true).translate(0, .5, 0), beams = pool(() => { const o = new T.Group(); for (const [c, a, k] of [['#ff5a1c', .4, 3], ['#ffd2a0', .95, 8]]) o.add(new T.Mesh(beamGeo, hdr(c, k, { opacity: a }))); return o; });
 const spot2 = stops => paint(128, 128, q => { const a = q.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [s, c] of stops) a.addColorStop(s, c); q.fillStyle = a; q.fillRect(0, 0, 128, 128); });
 const flare = spot2([[0, '#fff'], [.18, 'rgba(255,220,170,.65)'], [.5, 'rgba(255,120,40,.14)'], [1, 'rgba(255,90,20,0)']]), wave3 = spot2([[0, 'rgba(255,170,90,0)'], [.72, 'rgba(255,170,90,.02)'], [.9, 'rgba(255,190,130,.55)'], [.95, '#fff'], [1, 'rgba(255,200,150,0)']]);
 const glow = map => pool(() => new T.Sprite(new T.SpriteMaterial({ map, transparent: true, depthWrite: false, blending: T.AdditiveBlending }))), comas = glow(spot2([[0, '#fff'], [.12, 'rgba(255,255,255,.5)'], [.4, 'rgba(255,255,255,.12)'], [1, 'rgba(255,255,255,0)']])), flashes = glow(flare), rings = glow(wave3);
 { const s = new T.Sprite(new T.SpriteMaterial({ map: flare, color: new T.Color(14, 13, 12), transparent: true, depthWrite: false, blending: T.AdditiveBlending })); s.position.copy(starlight).multiplyScalar(210); s.scale.setScalar(34); s.renderOrder = -7.5; world.add(s); }   // the star that lights everything
+// Explosions: each is a small cloud of burning gas worked out inside its square, which cools into smoke. A big one also throws out a flat ring.
+const FIRES = 48, fireInfo = new T.InstancedBufferAttribute(new Float32Array(FIRES * 4), 4).setUsage(T.DynamicDrawUsage), fires = new T.InstancedMesh(new T.PlaneGeometry(2, 2).setAttribute('info', fireInfo), shader('fire', { transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+  vertexShader: 'attribute vec4 info; varying vec2 vUv; varying vec4 k4; void main(){vUv=uv;k4=info;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 vUv; varying vec4 k4;
+  float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));} float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+  void main(){ vec2 u=vUv*2.-1.; float r=length(u), age=k4.y; if(r>=1.) discard;
+    if(k4.w>.5){ float e=.12+.8*(1.-pow(1.-age,2.6)), a=atan(u.y,u.x), n=ns(vec3(cos(a)*5.,sin(a)*5.,k4.x))*.6+ns(vec3(cos(a)*17.,sin(a)*17.,k4.x+age))*.4, d=(r-e)/(.014+.03*age), b=exp(-d*d)+step(r,e)*exp((r-e)*9.)*.1*n; vec3 c=mix(mix(vec3(1.,.42,.12),vec3(.2,.55,1.),k4.z),vec3(1.),exp(-d*d)*.6); gl_FragColor=vec4(c*b*(.4+n*1.3)*pow(1.-age,1.6)*2.6,0.); return; }
+    float R=.3+.5*(1.-pow(1.-age,3.)), top=sqrt(1.-r*r), T=1.; vec3 C=vec3(0.);
+    for(int i=0;i<10;i++){ vec3 q=vec3(u,top*(.92-float(i)*.2)); float l=length(q); vec3 o=q/max(l,.01), s=q*(2.6/R)-o*age*1.6+k4.x; float n=ns(s)*.55+ns(s*2.3+4.)*.29+ns(s*5.1+9.)*.16;
+      float d=clamp((R*(.42+1.05*n)-l)*7.,0.,1.)*(1.-smoothstep(.35,1.,age+(1.-n)*.35-.12)); if(d<.01) continue;
+      float t=clamp(1.5-age*2.3+(n-.5)*1.7-l/R*.45,0.,1.6); vec3 hot=mix(vec3(.9,.09,.01),vec3(1.,.42,.08),smoothstep(.15,.6,t))*t*t*3.2+vec3(1.,.8,.5)*smoothstep(.75,1.5,t)*5.; hot=mix(hot,vec3(.15,.55,1.)*t*t*3.+vec3(.7,.9,1.)*smoothstep(.7,1.4,t)*5.,k4.z);
+      hot+=vec3(.05,.042,.04)*(.5+.8*max(0.,dot(o,normalize(vec3(-.6,.7,.5))))); C+=T*d*.5*hot; T*=1.-d*.5; }
+    gl_FragColor=vec4(C,1.-T); }` }), FIRES);
+fires.count = 0; fires.frustumCulled = false; fires.renderOrder = 4.5; scene.add(fires);
+const boom = (o, r, life, ice = 0) => { if (!calm) bits.push({ k: 'fire', free: true, x: o.x, y: o.y, z: o.z, vx: (o.dx || 0) * .4, vy: (o.dy || 0) * .4, vz: (o.dz || 0) * .4, r, ice, life, t: life, seed: R() * 50 }); };
+const ringOut = (o, r, life, ice = 0) => { if (!calm) bits.push({ k: 'fire', free: true, flat: new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2 + (R() - .5) * .9, (R() - .5) * .9, 0)), x: o.x, y: o.y, z: o.z, vx: 0, vy: 0, vz: 0, r, ice, life, t: life, seed: R() * 50 }); };
+const warp = (o, r, life, s) => { if (!calm) bits.push({ k: 'warp', x: o.x, y: o.y, z: o.z, r, life, t: life, s }); };
+function drawFires() {
+  const F = bits.filter(b => b.k === 'fire'); for (const b of F) b.far = cam.position.distanceToSquared(probe.set(b.x, b.y, b.z)); F.sort((a, b) => b.far - a.far); if (F.length > FIRES) F.splice(0, F.length - FIRES);
+  F.forEach((b, i) => { dummy.position.set(b.x, b.y, b.z); dummy.quaternion.copy(b.flat || cam.quaternion); dummy.scale.setScalar(b.r); dummy.updateMatrix(); fires.setMatrixAt(i, dummy.matrix); fireInfo.setXYZW(i, b.seed, 1 - b.t / b.life, b.ice, b.flat ? 1 : 0); }); fires.count = F.length; fires.instanceMatrix.needsUpdate = fireInfo.needsUpdate = true;
+  const W = bits.filter(b => b.k === 'warp').sort((a, b) => b.s * b.t / b.life - a.s * a.t / a.life); shock.forEach(({ value: v }, i) => { const b = W[i]; if (!b) return v.set(0, 0, 0, 0); const p = b.t / b.life; probe.set(b.x, b.y, b.z); const l = cam.position.distanceTo(probe); probe.project(cam); if (probe.z > 1) return v.set(0, 0, 0, 0); v.set((probe.x + 1) / 2, onGPU ? (1 - probe.y) / 2 : (probe.y + 1) / 2, b.r * (1 - p * p) / (2 * l * Math.tan(cam.fov * Math.PI / 360)), b.s * p * p); });
+}
 const blasts = [0, 1, 2].map(() => { const l = new T.PointLight('#ff9a4a', 0, 7, 1.5); scene.add(l); return l; });
 const chips = inst(bake([rock(1, 31)]), 300, stone); chips.setColorAt(0, tint);
 const dome = new T.Mesh(new T.SphereGeometry(1, 48, 32), shader('dome', { transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { col: { value: new T.Color() } }, vertexShader: 'varying float e; void main(){vec4 q=modelMatrix*vec4(position,1.);vec3 n=normalize(mat3(modelMatrix)*normal);e=1.-abs(dot(n,normalize(cameraPosition-q.xyz)));gl_Position=projectionMatrix*viewMatrix*q;}', fragmentShader: 'uniform vec3 col;varying float e;void main(){gl_FragColor=vec4(col*(pow(e,7.)*.8+pow(e,2.)*.07+.012),1.);}' })); dome.renderOrder = 4; scene.add(dome);
@@ -275,7 +301,7 @@ function draw(dt) {
     const m = (b.k === 'blaster' ? bolts : b.k === 'cryo' ? iceBalls : missiles).next(); m.position.set(b.x, b.y, b.z);
     if (b.k === 'cryo') { if (run) { burst(b, 2, .5, rgb.ice, .5, .12); } continue; }
     m.quaternion.setFromUnitVectors(fwd, dir.set(b.vx, b.vy, b.vz).normalize());
-    if (b.k === 'blaster') m.material = boltMat[b.ours ? 1 : 0];
+    if (b.k === 'blaster') m.paint(boltMat[b.ours ? 1 : 0]);
     else if (run) for (let j = 0; j < (calm ? 1 : 4); j++) { const k = R() * run, w = j ? rgb.fire : rgb.smoke; emit(b.x - dir.x * .15 - b.vx * k, b.y - dir.y * .15 - b.vy * k, b.z - dir.z * .15 - b.vz * k, -dir.x * .8 + (R() - .5) * .4, -dir.y * .8 + (R() - .5) * .4, -dir.z * .8 + (R() - .5) * .4, ...w, j ? .22 + R() * .2 : 1.3, j ? .1 : .3); }
   }
   missiles.done(); iceBalls.done(); drawDebris();
@@ -284,12 +310,12 @@ function draw(dt) {
   for (const b of bits) {
     const p = b.t / b.life;
     if (b.k === 'chip' && d < 300) { dummy.position.set(b.x, b.y, b.z); dummy.rotation.set(b.t * 7 + b.r * 90, b.t * 5, 0); dummy.scale.setScalar(b.r * Math.min(1, p * 3)); dummy.updateMatrix(); chips.setMatrixAt(d, dummy.matrix); chips.setColorAt(d++, tint.set(b.c)); }
-    if (b.k === 'bolt') { const m = bolts.next(); m.position.set(b.x, b.y, b.z); m.quaternion.setFromUnitVectors(fwd, dir.set(b.vx, b.vy, b.vz).normalize()); m.material = redBolt; }
+    if (b.k === 'bolt') { const m = bolts.next(); m.position.set(b.x, b.y, b.z); m.quaternion.setFromUnitVectors(fwd, dir.set(b.vx, b.vy, b.vz).normalize()); m.paint(redBolt); }
     if (b.k === 'flash') { const m = flashes.next(); m.position.set(b.x, b.y, b.z); m.scale.setScalar(b.r * (1.5 - p * .6)); m.material.color.setScalar(p * p * 5); if (b.r > 1.4 && lamps < 3) { const l = blasts[lamps++]; l.position.set(b.x, b.y + .3, b.z); l.intensity = 22 * p * Math.min(3, b.r / 2); } }
     if (b.k === 'ring') { const m = rings.next(), e = 1 - (p ** 2.5); m.position.set(b.x, b.y, b.z); m.scale.setScalar(b.r * 2 * (.15 + .85 * e)); m.material.color.set(b.c || '#ffffff').multiplyScalar(p * p * 1.6); }
     if (b.k === 'text') { const [x, y] = tag(b.x, b.y + .3 + (1 - p) * .6, b.z); tx.globalAlpha = Math.min(1, p * 2.5); tx.font = '600 16px "Barlow Semi Condensed",sans-serif'; tx.textAlign = 'center'; tx.shadowColor = '#000'; tx.shadowBlur = 5; tx.fillStyle = '#ffd08a'; tx.fillText(b.s, x, y); tx.shadowBlur = 0; tx.globalAlpha = 1; }
   }
-  chips.count = d; chips.instanceMatrix.needsUpdate = true; chips.instanceColor.needsUpdate = true; bolts.done(); comas.done(); flashes.done(); rings.done();
+  drawFires(); chips.count = d; chips.instanceMatrix.needsUpdate = true; chips.instanceColor.needsUpdate = true; bolts.done(); comas.done(); flashes.done(); rings.done();
 
   badges.length = 0; stars3.length = 0; if (mode === 'play' && !holding && !film3.on && !g.over) for (const t of g.towers) {   // an arrow over each tower the player can afford to upgrade
     const c = upCost(t), arrow = c && g.coins >= c, sc = specialCost(t), star = sc && g.coins >= sc; if (!arrow && !star) continue; const [x9, y0, ok] = tag(t.x, t.y + .75 + t.l * .05, t.z); if (!ok) continue; const y = y0 + (calm ? 0 : Math.sin(clock * 3 + t.rock) * 2);
@@ -347,7 +373,7 @@ function events() {
     if (e.e === 'fire') { if (e.t && e.k !== 'bay') { const t = e.t, o = { x: t.x + t.ax * .45, y: t.y + t.ay * .45, z: t.z + t.az * .45 }; flash(o, e.k === 'missile' ? .9 : .55, .09); burst(o, 3, 1.5, e.k === 'cryo' ? rgb.ice : rgb.fire, .2, .07, t.ax * 2, t.ay * 2, t.az * 2); } fx({ blaster: 'blaster', missile: 'missile', bay: 'zap', cryo: 'cryo' }[e.k] || 'zap', e.t || e); }
     if (e.e === 'strafe') { const l = dist(e.t, e), o = { x: e.t.x + (R() - .5) * .5, y: e.t.y + .2 + R() * .4, z: e.t.z + (R() - .5) * .5 }; bits.push({ k: 'bolt', x: e.x, y: e.y, z: e.z, vx: (o.x - e.x) / l * 15, vy: (o.y - e.y) / l * 15, vz: (o.z - e.z) / l * 15, life: l / 15, t: l / 15, free: true, end: o }); fx('zap', e, .8, .75); continue; }
     if (e.e === 'spark') { fx('spark', e); burst(e, 5, 2.2, e.ours ? rgb.blue : rgb.gold, .3, .06); flash(e, .4, .08); }
-    if (e.e === 'splat') { if (e.k === 'cryo') { burst(e, 46, 2.4, rgb.ice, .9, .12); ring3(e, e.r, .5, '#7fd4ff'); flash(e, .9, .15); } else { burst(e, 34, 3.2, rgb.fire, .55, .13); burst(e, 14, 1.2, rgb.ember, .9, .3); ring3(e, e.r * 1.1, .4); flash(e, 1.9, .25); fx('boomS', e, 1.1); shove(e, 1.6, .9); } }
+    if (e.e === 'splat') { if (e.k === 'cryo') { burst(e, 46, 2.4, rgb.ice, .9, .12); ring3(e, e.r, .5, '#7fd4ff'); flash(e, .9, .15); } else { burst(e, 34, 3.2, rgb.fire, .55, .13); burst(e, 14, 1.2, rgb.ember, .9, .3); ring3(e, e.r * 1.1, .4); flash(e, 1.9, .25); fx('boomS', e, 1.1); shove(e, 1.6, .9); boom(e, e.r * 1.15, .95); warp(e, e.r * 1.6, .4, .012); } }
     if (e.x !== undefined) note(e, e.e === 'pop' ? (e.k === 'boss' ? 14 : FOES[e.k].r > .4 ? 5 : 1.4) : e.e === 'bite' ? 5 : e.e === 'splat' ? 1.2 : e.e === 'freeze' ? 2.5 : .25);
     if (e.e === 'pop' && e.k === 'boss') { film3.rest = 0; slowdown(e, 2.6, .16); } else if (e.e === 'pop' && FOES[e.k].r > .4 && Math.hypot(e.x - eye.look.x, e.y - eye.look.y, e.z - eye.look.z) < 5) slowdown(e, 1.1, .3);
     if (e.e === 'scramble') { ring3(e, .9, .45, '#58b4ff'); burst(e, 20, 2, rgb.blue, .5, .1); flash(e, .9, .15); fx('launch', e); }
@@ -362,13 +388,14 @@ function events() {
     if (e.e === 'pop') {
       const b = FOES[e.k], boss = e.k === 'boss', big = b.r > .4, s = boss ? 5 : big ? 2 : b.r > .3 ? 1.4 : 1, v = [e.dx * .8, e.dy * .8, e.dz * .8];
       flash(e, boss ? 6 : big ? 3 : 1.6, boss ? 1 : .32); burst(e, 26 * s, 2.6 * Math.sqrt(s), b.icy ? rgb.ice : b.rock ? rgb.ember : rgb.fire, .6 * Math.sqrt(s), .1, ...v); burst(e, 10 * s, .9 * Math.sqrt(s), b.icy ? rgb.ice : rgb.ember, .8 * Math.sqrt(s), .3 * Math.sqrt(s), ...v); burst(e, 6 * s, .7, rgb.smoke, 2, .5, ...v);
-      if (big || b.r > .3) ring3(e, b.r * (boss ? 5 : 3.2), boss ? 1.1 : .5); if (boss) { ring3(e, 7, 1.6); shake = 1; }
+      const cold = b.icy ? 1 : 0; if (boss) { boom(e, 4.6, 3.2); for (let i = 0; i < 6; i++) boom({ x: e.x + (R() - .5) * 2.4, y: e.y + (R() - .5) * 1.6, z: e.z + (R() - .5) * 2.4 }, 1.4 + R(), 1.6 + R() * 1.6); ringOut(e, 7.5, 2.2, 1); ringOut(e, 5, 1.7); warp(e, 9, 1.5, .05); } else { boom(e, b.r * (b.rock && !b.icy ? 3 : 4.2), .8 + b.r * 1.6, cold); if (big) { ringOut(e, b.r * 6, 1, cold); warp(e, b.r * 7, .7, .026); boom({ x: e.x + (R() - .5) * b.r * 1.5, y: e.y + (R() - .5) * b.r, z: e.z + (R() - .5) * b.r * 1.5, dx: e.dx, dy: e.dy, dz: e.dz }, b.r * 2.6, 1.2, cold); } }
+      if (!big && b.r > .3) ring3(e, b.r * 3.2, .5); if (boss) shake = 1;
       shove(e, boss ? 7 : big ? 3 : 1.6, boss ? 3 : big ? 1.4 : .7);
       shatter(e, b.rock ? 10 * s : 4 * s, 1.4, b.r * (b.rock ? .32 : .2), HULL[e.k]); bits.push({ k: 'text', x: e.x, y: e.y, z: e.z, s: '+' + e.pay, life: 1, t: 1 }); fx(b.icy ? 'ice' : boss ? 'boomL' : big ? 'boomM' : 'boomS', e, 1, b.k === 'mini' ? 1.25 : 1); if (b.icy && big) fx('boomM', e, .7); if (boss) { fx('hit', e, .6, .7); cue('bossdown'); } else if (big) cue('praise');
       if (sel && sel.hp <= 0) unpick();
     }
     if (mode !== 'play') continue;
-    if (e.e === 'bite') { shake = 1; flash(e, 4, .5); burst(e, 90, 4, rgb.fire, .8, .14); ring3(e, 2.4, .6); fx('hit', null, g.lives < 6 ? 1 : .7); g.lives > 0 && cue(g.lives < 6 ? 'corelow' : 'corehit'); if (sel && sel.hp <= 0) unpick(); }
+    if (e.e === 'bite') { shake = 1; flash(e, 4, .5); burst(e, 90, 4, rgb.fire, .8, .14); ring3(e, 2.4, .6); boom(e, 2.2, 1.4); warp(e, 5, .7, .035); fx('hit', null, g.lives < 6 ? 1 : .7); g.lives > 0 && cue(g.lives < 6 ? 'corelow' : 'corehit'); if (sel && sel.hp <= 0) unpick(); }
     if (e.e === 'clear') { say(`Wave ${g.wave} cleared. You earned ${e.pay} credits.`); fx('clear'); cue('clear'); keep(); if (g.q === undefined && g.wave > (best[g.m] || 0)) { best[g.m] = g.wave; store.set('best', best); } }
     if (e.e === 'win') { fx('win'); if (g.q === undefined) cue('win'); finish(true); }
     if (e.e === 'lose') { fx('lose'); cue('lose'); finish(false); }

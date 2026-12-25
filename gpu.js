@@ -27,11 +27,21 @@ fn dirOf(u:vec2f)->vec3f{let a=u.x*6.28318;let b=(u.y-.5)*3.14159;return vec3f(c
     view: `return textureSampleLevel(t,t_s,suv,0.);`,
     line: `let d=vUv.x*len;let f=fract(d*.8-time*.7);let dash=ss(0.,.75,f)*(1.-ss(.93,1.,f));var hit=0.;if(spot.w>0.){hit=1.-ss(spot.w-.06,spot.w+.06,distance(o,spot.xyz));}var k=col*(.22+dash*1.5)*pw;k=mix(k,(col*.4+vec3f(.35,.6,.9))*(1.2+dash*2.2),hit);return vec4f(k*ss(0.,.05,vUv.x),1.);`,
     grid: `let r=length(o.xz);let a=atan2(o.z,o.x)/6.28318*24.;let p=vec2f(r*.5,a);let f=abs(fract(p-.5)-.5)/fwidth(p);let q=(1.-min(f,vec2f(1.)))*vec2f(.5,.35*step(2.,r));return vec4f(vec3f(.22,.42,.7)*max(q.x,q.y)*.32*(1.-ss(5.,16.,r)),1.);`,
+    fire: `let u=vUv*2.-1.;let r=length(u);let age=info.y;if(r>=1.){discard;}
+      if(info.w>.5){let e=.12+.8*(1.-pow(1.-age,2.6));let a=atan2(u.y,u.x);let n=ns(vec3f(cos(a)*5.,sin(a)*5.,info.x))*.6+ns(vec3f(cos(a)*17.,sin(a)*17.,info.x+age))*.4;let d=(r-e)/(.014+.03*age);let b=exp(-d*d)+step(r,e)*exp((r-e)*9.)*.1*n;let c=mix(mix(vec3f(1.,.42,.12),vec3f(.2,.55,1.),info.z),vec3f(1.),exp(-d*d)*.6);return vec4f(c*b*(.4+n*1.3)*pow(1.-age,1.6)*2.6,0.);}
+      let R=.3+.5*(1.-pow(1.-age,3.));let top=sqrt(max(0.,1.-r*r));var T=1.;var C=vec3f(0.);
+      for(var i=0;i<10;i++){let q=vec3f(u,top*(.92-f32(i)*.2));let l=length(q);let o=q/max(l,.01);let s=q*(2.6/R)-o*age*1.6+info.x;let n=ns(s)*.55+ns(s*2.3+4.)*.29+ns(s*5.1+9.)*.16;
+        let d=clamp((R*(.42+1.05*n)-l)*7.,0.,1.)*(1.-ss(.35,1.,age+(1.-n)*.35-.12));if(d<.01){continue;}
+        let t=clamp(1.5-age*2.3+(n-.5)*1.7-l/R*.45,0.,1.6);var hot=mix(vec3f(.9,.09,.01),vec3f(1.,.42,.08),ss(.15,.6,t))*t*t*3.2+vec3f(1.,.8,.5)*ss(.75,1.5,t)*5.;hot=mix(hot,vec3f(.15,.55,1.)*t*t*3.+vec3f(.7,.9,1.)*ss(.7,1.4,t)*5.,info.z);
+        hot+=vec3f(.05,.042,.04)*(.5+.8*max(0.,dot(o,normalize(vec3f(-.6,.7,.5)))));C+=T*d*.5*hot;T*=1.-d*.5;}
+      return vec4f(C,1.-T);`,
     dome: `let e=1.-abs(dot(normalize(n),normalize(eye-w)));return vec4f(col*(pow(e,7.)*.8+pow(e,2.)*.07+.012),1.);`,
     bright: `var c=vec3f(0.);for(var i=-1;i<2;i+=2){for(var j=-1;j<2;j+=2){c+=min(textureSampleLevel(t,t_s,suv+vec2f(f32(i),f32(j))*px,0.).rgb,vec3f(14.));}}c*=.25;let m=max(c.r,max(c.g,c.b));return vec4f(c*max(0.,m-cut)/max(m,.001),1.);`,
     blur: `var c=textureSampleLevel(t,t_s,suv,0.).rgb*.227;c+=(textureSampleLevel(t,t_s,suv+px*1.385,0.).rgb+textureSampleLevel(t,t_s,suv-px*1.385,0.).rgb)*.316;c+=(textureSampleLevel(t,t_s,suv+px*3.231,0.).rgb+textureSampleLevel(t,t_s,suv-px*3.231,0.).rgb)*.0703;return vec4f(c,1.);`,
-    lens: `let v=suv-.5;let r=dot(v,v);let o=v*r*.0045;var k=vec3f(textureSample(t,t_s,suv+o).r,textureSample(t,t_s,suv).g,textureSample(t,t_s,suv-o).b);let z=textureSample(deep,deep_s,suv).r*100.;k=mix(k,textureSample(blurred,blurred_s,suv).rgb,dof*ss(.22,.8,abs(z-focus)/focus));
-      k+=textureSample(a,a_s,suv).rgb*.22+textureSample(b,b_s,suv).rgb*.26+textureSample(c,c_s,suv).rgb*.26+textureSample(d,d_s,suv).rgb*.24+textureSample(e,e_s,suv).rgb*.2+textureSample(s,s_s,suv).rgb*vec3f(.35,.55,1.)*.22;k*=1.-r*.85;
+    lens: `let v=suv-.5;let r=dot(v,v);var bend=vec2f(0.);let W=array<vec4f,3>(w0,w1,w2);for(var i=0;i<3;i++){let q=(suv-W[i].xy)*vec2f(asp,1.);let l=length(q);let d=(l-W[i].z)/(.012+W[i].z*.16);bend-=q/max(l,.001)*exp(-d*d)*W[i].w/vec2f(asp,1.);}let at=suv+bend;let o=v*r*.0045+bend*.05;var k=vec3f(textureSample(t,t_s,at+o).r,textureSample(t,t_s,at).g,textureSample(t,t_s,at-o).b);let z=textureSample(deep,deep_s,suv).r*100.;k=mix(k,textureSample(blurred,blurred_s,suv).rgb,dof*ss(.22,.8,abs(z-focus)/focus));
+      k+=textureSample(a,a_s,suv).rgb*.22+textureSample(b,b_s,suv).rgb*.26+textureSample(c,c_s,suv).rgb*.26+textureSample(d,d_s,suv).rgb*.24+textureSample(e,e_s,suv).rgb*.2+textureSample(s,s_s,suv).rgb*vec3f(.35,.55,1.)*.22;
+      if(rays.z>.001){var g=vec3f(0.);let st=(rays.xy-suv)/18.;var p2=suv;var f=1.;for(var i=0;i<16;i++){p2+=st;g+=textureSampleLevel(c,c_s,p2,0.).rgb*f;f*=.93;}k+=g*vec3f(1.,.8,.58)*rays.z*exp(-dot((rays.xy-suv)*vec2f(asp,1.),(rays.xy-suv)*vec2f(asp,1.))*2.6);}
+      let y=dot(k,vec3f(.3,.59,.11));k=max(vec3f(0.),mix(vec3f(y),k,1.14))*mix(vec3f(.84,1.02,1.2),vec3f(1.05,1.,.94),ss(0.,.5,y));k*=1.-r*.95;
       k/=.6;k=vec3f(dot(k,vec3f(.59719,.35458,.04823)),dot(k,vec3f(.076,.90834,.01566)),dot(k,vec3f(.0284,.13383,.83777)));k=(k*(k+.0245786)-.000090537)/(k*(.983729*k+.432951)+.238081);
       k=clamp(vec3f(dot(k,vec3f(1.60475,-.53108,-.07367)),dot(k,vec3f(-.10208,1.10813,-.00605)),dot(k,vec3f(-.00327,-.07276,1.07602))),vec3f(0.),vec3f(1.));
       k=select(1.055*pow(k,vec3f(.41666))-.055,k*12.92,k<=vec3f(.0031308));
@@ -54,7 +64,7 @@ fn gas(a:f32,r:f32,t:f32)->f32{let s=a-t*2.6/pow(r,1.5);return fbm(vec3f(cos(s)*
   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
   const turn = q => varying(L.modelWorldMatrix.mul(vec4(q, 0)).xyz), GIVEN = {   // values every shader may ask for
     vUv: ['vec2f', () => L.uv()], suv: ['vec2f', () => L.screenUV], frag: ['vec2f', () => L.screenCoordinate.xy], w: ['vec3f', () => L.positionWorld], o: ['vec3f', () => L.positionGeometry], eye: ['vec3f', () => L.cameraPosition],
-    n: ['vec3f', () => turn(L.normalGeometry)], tu: ['vec3f', () => turn(vec3(L.normalGeometry.z, 0, L.normalGeometry.x.negate()))] };
+    info: ['vec4f', () => varying(L.attribute('info', 'vec4'))], n: ['vec3f', () => turn(L.normalGeometry)], tu: ['vec3f', () => turn(vec3(L.normalGeometry.z, 0, L.normalGeometry.x.negate()))] };
   const has = (body, k) => new RegExp('\\b' + k + '\\b').test(body);
   const own = t => { if (t.image?.width !== 1) return t; const c = t.clone(); c.minFilter = c.magFilter = THREE.LinearFilter; c.needsUpdate = true; return c; };   // empty slots must not share one texture
   function build(name, body, p, libs, given) {
