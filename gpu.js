@@ -28,11 +28,14 @@ fn dirOf(u:vec2f)->vec3f{let a=u.x*6.28318;let b=(u.y-.5)*3.14159;return vec3f(c
     line: `let d=vUv.x*len;let f=fract(d*.8-time*.7);let dash=ss(0.,.75,f)*(1.-ss(.93,1.,f));var hit=0.;if(spot.w>0.){hit=1.-ss(spot.w-.06,spot.w+.06,distance(o,spot.xyz));}var k=col*(.22+dash*1.5)*pw;k=mix(k,(col*.4+vec3f(.35,.6,.9))*(1.2+dash*2.2),hit);return vec4f(k*ss(0.,.05,vUv.x),1.);`,
     grid: `let r=length(o.xz);let a=atan2(o.z,o.x)/6.28318*24.;let p=vec2f(r*.5,a);let f=abs(fract(p-.5)-.5)/fwidth(p);let q=(1.-min(f,vec2f(1.)))*vec2f(.5,.35*step(2.,r));return vec4f(vec3f(.22,.42,.7)*max(q.x,q.y)*.32*(1.-ss(5.,16.,r)),1.);`,
     fire: `let u=vUv*2.-1.;let r=length(u);let age=info.y;if(r>=1.){discard;}
-      if(info.w>.5){let e=.12+.8*(1.-pow(1.-age,2.6));let a=atan2(u.y,u.x);let n=ns(vec3f(cos(a)*5.,sin(a)*5.,info.x))*.6+ns(vec3f(cos(a)*17.,sin(a)*17.,info.x+age))*.4;let d=(r-e)/(.014+.03*age);let b=exp(-d*d)+step(r,e)*exp((r-e)*9.)*.1*n;let c=mix(mix(vec3f(1.,.42,.12),vec3f(.2,.55,1.),info.z),vec3f(1.),exp(-d*d)*.6);return vec4f(c*b*(.4+n*1.3)*pow(1.-age,1.6)*2.6,0.);}
+      if(info.w>.5&&info.w<1.5){let e=.12+.8*(1.-pow(1.-age,2.6));let a=atan2(u.y,u.x);let n=ns(vec3f(cos(a)*5.,sin(a)*5.,info.x))*.6+ns(vec3f(cos(a)*17.,sin(a)*17.,info.x+age))*.4;let d=(r-e)/(.014+.03*age);let b=exp(-d*d)+step(r,e)*exp((r-e)*9.)*.1*n;let c=mix(mix(vec3f(1.,.42,.12),vec3f(.2,.55,1.),info.z),vec3f(1.),exp(-d*d)*.6);return vec4f(c*b*(.4+n*1.3)*pow(1.-age,1.6)*2.6,0.);}
+      if(info.w<.5){let pick=select(floor(fract(info.x*7.13)*2.),2.,info.z>.5);let turn=info.x*2.7;let cs=cos(turn);let sn=sin(turn);let at=min(age,.999)*31.;let f0=floor(at);var v=vec2f(cs*u.x-sn*u.y,sn*u.x+cs*u.y);if(fract(info.x*3.7)>.5){v.x=-v.x;}v=clamp(v*.5+.5,vec2f(.004),vec2f(.996));let f1=min(f0+1.,31.);
+        let A=textureSampleLevel(sheet,sheet_s,(vec2f(f0%8.,floor(f0/8.)+pick*4.)+v)/vec2f(8.,12.),0.).rgb;let B=textureSampleLevel(sheet,sheet_s,(vec2f(f1%8.,floor(f1/8.)+pick*4.)+v)/vec2f(8.,12.),0.).rgb;let c=mix(A,B,at-f0);let m=max(c.r,max(c.g,c.b));var l=pow(c,vec3f(2.2));
+        if(info.z>.5){l=select(l*1.5,vec3f(dot(l,vec3f(.3,.5,.2)))*vec3f(.62,1.1,1.75)*1.7,info.z<1.5);}return vec4f(l*(.75+1.5*m*m*m*m*exp(-age*5.)),select(ss(.2,.95,m)*.85,ss(.03,.5,m)*.9,info.z>.5));}
       let R=.3+.5*(1.-pow(1.-age,3.));let top=sqrt(max(0.,1.-r*r));var T=1.;var C=vec3f(0.);
       for(var i=0;i<10;i++){let q=vec3f(u,top*(.92-f32(i)*.2));let l=length(q);let o=q/max(l,.01);let s=q*(2.6/R)-o*age*1.6+info.x;let n=ns(s)*.55+ns(s*2.3+4.)*.29+ns(s*5.1+9.)*.16;
-        let d=clamp((R*(.42+1.05*n)-l)*7.,0.,1.)*(1.-ss(.35,1.,age+(1.-n)*.35-.12));if(d<.01){continue;}
-        let t=clamp(1.5-age*2.3+(n-.5)*1.7-l/R*.45,0.,1.6);var hot=mix(vec3f(.9,.09,.01),vec3f(1.,.42,.08),ss(.15,.6,t))*t*t*3.2+vec3f(1.,.8,.5)*ss(.75,1.5,t)*5.;hot=mix(hot,vec3f(.15,.55,1.)*t*t*3.+vec3f(.7,.9,1.)*ss(.7,1.4,t)*5.,info.z);
+        let d=clamp((R*(.42+1.05*n)-l)*7.,0.,1.)*(1.-ss(.2,1.,age+(1.-n)*.35-.12))*.3;if(d<.01){continue;}
+        let t=clamp(.55-age*2.6+(n-.5)*1.2-l/R*.3,0.,1.6);var hot=mix(vec3f(.9,.09,.01),vec3f(1.,.42,.08),ss(.15,.6,t))*t*t*3.2+vec3f(1.,.8,.5)*ss(.75,1.5,t)*5.;hot=mix(hot,vec3f(.15,.55,1.)*t*t*3.+vec3f(.7,.9,1.)*ss(.7,1.4,t)*5.,info.z);
         hot+=vec3f(.05,.042,.04)*(.5+.8*max(0.,dot(o,normalize(vec3f(-.6,.7,.5)))));C+=T*d*.5*hot;T*=1.-d*.5;}
       return vec4f(C,1.-T);`,
     dome: `let e=1.-abs(dot(normalize(n),normalize(eye-w)));return vec4f(col*(pow(e,7.)*.8+pow(e,2.)*.07+.012),1.);`,
