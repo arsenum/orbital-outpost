@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "far-line",
- "version": 2,
+ "version": 3,
  "title": "The Far Line",
  "about": "Someone is throwing asteroids and warships at the last outpost. Find out who, and why.",
  "missions": [
@@ -40,6 +40,42 @@
     [1, "marsh", "cryo", "Now a cryo pod. It slows them down, so the blaster gets more shots."],
     [3, "tam", "blaster", "Meteors are next, and there are a lot of them. I want a second blaster on that marked rock."],
     [5, "marsh", "blaster", "Two big asteroids are coming. Upgrade a blaster so it hits harder.", "up"]
+   ],
+   "lessons": [
+    {
+     "wave": 4,
+     "replaces": [3],
+     "plans": [
+      {
+       "who": "tam",
+       "tower": "blaster",
+       "why": "More shots, more hits.",
+       "say": ["tam", "Lots of meteors next, Captain. I say another blaster. More shots, more hits!"],
+       "picked": ["tam", "My plan it is! Now you find the rock. Where do they fly closest?"]
+      },
+      {
+       "who": "marsh",
+       "tower": "cryo",
+       "why": "Slow them down, so every tower gets more time.",
+       "say": ["marsh", "I would take a cryo pod. Slow them down, and every tower gets more time."],
+       "picked": ["marsh", "My plan, then. Look at their path, Captain, and choose a rock beside it."]
+      }
+     ],
+     "ask": ["pip", "The shuttle can carry only one tower. Whose plan do you like better, Captain?"],
+     "hint": ["marsh", "Look for a rock close to their path, where a tower can see a long stretch of it."],
+     "guess": {
+      "of": ["shard", "scout"],
+      "ask": ["pip", "Guessing time! Who will get closest to us, the meteors or the scouts?"],
+      "right": ["pip", "You called it! Pip checked the map, and your guess was right."],
+      "wrong": ["pip", "Surprise! It was the other ones. Pip did not see that coming either."],
+      "tie": ["pip", "It was a tie! Both came just as close. Pip did not expect that."]
+     },
+     "safe": ["marsh", "Nothing touched us. Would the other plan have worked too? We can find out."],
+     "hurt": ["tam", "Some of them got through. That happens. Let's change one thing and run it again."],
+     "better": ["pip", "You changed something, and it went better! Pip is writing that down."],
+     "same": ["pip", "That did not help. Now we know! Pip likes knowing things."],
+     "both": ["pip", "Two plans, and both of them worked! Sometimes there is more than one good answer."]
+    }
    ]
   },
   {
@@ -870,6 +906,19 @@
   "line-1t0iuif",
   "line-1k45pti",
   "line-9jk6ne",
-  "line-rzvjj5"
+  "line-rzvjj5",
+  "line-11urcjs",
+  "line-142cuw1",
+  "line-1exb9no",
+  "line-1jpikum",
+  "line-1u9c3dw",
+  "line-51ha3p",
+  "line-62getw",
+  "line-6bjuwv",
+  "line-b4jet5",
+  "line-bbg9jz",
+  "line-olgf0g",
+  "line-qoxo15",
+  "line-s8cqa9"
  ]
 }

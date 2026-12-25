@@ -161,9 +161,10 @@ const upCost = t => t.l >= TOP ? 0 : Math.round(TOWERS[t.k].cost * [.9, 1.8, 3, 
 const sellFor = t => Math.floor(t.spent * .7);
 const seat = r => ({ x: r.x, y: r.y + r.r * .82 + .5, z: r.z });   // where a tower's guns are
 function makeSeat(g, k, i, more) { return { k, rock: i, ...seat(g.rt.rocks[i]), l: 0, aim: 0, spent: TOWERS[k].cost, cd: 0, heat: 0, kick: 0, tgt: null, ax: 1, ay: 0, az: 0, ...more }; }
+const costOf = (g, k) => g.gift === k ? 0 : TOWERS[k].cost;   // a lesson can hand out one free tower
 function place(g, k, i) {
-  if (g.coins < TOWERS[k].cost || !free(g, i)) return null;
-  g.coins -= TOWERS[k].cost;
+  if (g.coins < costOf(g, k) || !free(g, i)) return null;
+  g.coins -= costOf(g, k); if (g.gift === k) g.gift = null;
   const t = makeSeat(g, k, i); g.towers.push(t); return t;
 }
 function upgrade(g, t) { const c = upCost(t); if (!c || g.coins < c) return false; g.coins -= c; t.spent += c; t.l++; return true; }
@@ -189,7 +190,7 @@ function hurt(g, f, dmg, pierce) {
   if (f.hp > 0) return;
   if (b.split) for (let i = 0; i < b.split[1]; i++) g.born.push(spawn(g, b.split[0], FOES[b.split[0]].hp * f.max / b.hp, f.d + (i - 1) * .45, f));
   if (b.crew) b.crew.forEach((k, i) => g.born.push(spawn(g, k, FOES[k].hp * f.max / b.hp, f.d + (i - 1.5) * .4, f)));
-  g.coins += b.pay; g.ev.push({ e: 'pop', x: f.x, y: f.y, z: f.z, dx: f.dx, dy: f.dy, dz: f.dz, k: f.k, pay: b.pay });
+  g.coins += b.pay; g.ev.push({ e: 'pop', x: f.x, y: f.y, z: f.z, dx: f.dx, dy: f.dy, dz: f.dz, d: f.d, k: f.k, pay: b.pay });
 }
 function choose(g, t, s) {
   let best = null, score = -Infinity;
@@ -242,7 +243,7 @@ function step(g, dt) {
       let t = null, s = z.range; for (const o of g.towers) { const r = dist(o, f); if (r < s && !(o.frozen > -2.5) && !(o.k === 'mine' && o.sp === 2)) { s = r; t = o; } }
       if (t) { f.chill = z.every; t.frozen = z.last; t.heat = 0; t.tgt = null; g.ev.push({ e: 'freeze', x: f.x, y: f.y, z: f.z, t }); } else f.chill = .3;
     }
-    if (f.d >= g.len - .35) { f.hp = 0; g.lives = Math.max(0, g.lives - FOES[f.k].bite); g.ev.push({ e: 'bite', x: f.x, y: f.y, z: f.z }); }
+    if (f.d >= g.len - .35) { f.hp = 0; g.lives = Math.max(0, g.lives - FOES[f.k].bite); g.ev.push({ e: 'bite', k: f.k, x: f.x, y: f.y, z: f.z }); }
   }
   for (const t of g.towers) {
     const s = stats(t.k, t.l, t.sp); t.cd -= dt; t.kick = Math.max(0, t.kick - dt * 5);

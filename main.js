@@ -378,6 +378,7 @@ const flash = (o, r, life) => { if (!calm) bits.push({ k: 'flash', x: o.x, y: o.
 function shatter(e, n, v, size, c) { if (calm) return; for (let i = 0; i < n; i++) { const u = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - u * u), s = v * (.3 + R()), life = .9 + R() * 1.2; bits.push({ k: 'chip', x: e.x, y: e.y, z: e.z, vx: q * Math.cos(a) * s + (e.dx || 0), vy: u * s + (e.dy || 0), vz: q * Math.sin(a) * s + (e.dz || 0), r: size * (.3 + R() * R()), c, life, t: life }); } }
 function events() {
   for (const e of g.ev) {
+    learn.see(e);
     if (e.e === 'fire') { if (e.t && e.k !== 'bay') { const t = e.t, o = { x: t.x + t.ax * .45, y: t.y + t.ay * .45, z: t.z + t.az * .45 }; flash(o, e.k === 'missile' ? .9 : .55, .09); burst(o, 3, 1.5, e.k === 'cryo' ? rgb.ice : rgb.fire, .2, .07, t.ax * 2, t.ay * 2, t.az * 2); } fx({ blaster: 'blaster', missile: 'missile', bay: 'zap', cryo: 'cryo' }[e.k] || 'zap', e.t || e); }
     if (e.e === 'strafe') { const l = dist(e.t, e), o = { x: e.t.x + (R() - .5) * .5, y: e.t.y + .2 + R() * .4, z: e.t.z + (R() - .5) * .5 }; bits.push({ k: 'bolt', x: e.x, y: e.y, z: e.z, vx: (o.x - e.x) / l * 15, vy: (o.y - e.y) / l * 15, vz: (o.z - e.z) / l * 15, life: l / 15, t: l / 15, free: true, end: o }); fx('zap', e, .8, .75); continue; }
     if (e.e === 'spark') { fx('spark', e); burst(e, 5, 2.2, e.ours ? rgb.blue : rgb.gold, .3, .06); flash(e, .4, .08); }
@@ -412,11 +413,11 @@ function events() {
 }
 
 // ---------- Saving: the state between waves ----------
-const pack = () => ({ q: g.q, oi: g.oi || 0, m: g.m, coins: g.coins, lives: g.lives, wave: g.wave, won: g.won, towers: g.towers.map(t => [t.k, t.rock, t.l, t.aim, t.spent, t.earned || 0, t.sp || 0]) });
+const pack = () => ({ q: g.q, oi: g.oi || 0, m: g.m, coins: g.coins, lives: g.lives, wave: g.wave, won: g.won, l: g.L, towers: g.towers.map(t => [t.k, t.rock, t.l, t.aim, t.spent, t.earned || 0, t.sp || 0]) });
 function keep(now) { if (mode === 'play' && (now || !busy(g)) && !g.over) store3(pack()); }
 function store3(s) { if (g.q === undefined) store.set('save', saved = s); else store.set(mine('tsave'), savedTale = s); }   // story and free play each keep their own save
 function load(s) {
-  begin(s.m, s.q); Object.assign(g, { oi: s.oi || 0, coins: s.coins, lives: s.lives, wave: s.wave, won: s.won });
+  begin(s.m, s.q); Object.assign(g, { oi: s.oi || 0, coins: s.coins, lives: s.lives, wave: s.wave, won: s.won, L: s.l });
   g.towers = s.towers.filter(t => g.rt.rocks[t[1]]).map(([k, i, l, aim, spent, earned, sp]) => makeSeat(g, k, i, { l, aim, spent, earned, sp })); stockMines(g); store3(s); say(`Welcome back. Wave ${s.wave + 1} is next.`);
 }
 
@@ -449,9 +450,10 @@ function menu() {
   STORY.forEach((q, i) => { const b = $('q' + i), n = progress.stars[i] || 0; b.disabled = i > progress.done; b.setAttribute('aria-pressed', i === quest); put('qs' + i, i > progress.done ? 'Locked' : n ? '★'.repeat(n) + '☆'.repeat(3 - n) : 'New'); });
   put('start', story_ ? `Play mission ${quest + 1}` : 'Launch'); const s = story_ ? savedTale : saved;
   $('resume').hidden = !s || lore; if (s) $('resume').textContent = `Resume ${story_ ? STORY[s.q].name : MAPS[s.m].name}, wave ${s.wave + 1}`;
-  show(); setField();
+  learn.menu(); show(); setField();
 }
 function finish(win) {
+  if (!win && learn.lost()) return;
   action(false); hush(); const q = g.q, tale3 = STORY[q];
   if (tale3 && win && !tale.done && !g.told) {            // the closing scene plays first, then the score
     g.told = true; progress.done = Math.max(progress.done, q + 1); progress.stars[q] = Math.max(progress.stars[q] || 0, starsFor(g.lives)); store.set(mine('tale'), progress); store.set(mine('tsave'), savedTale = null);
@@ -503,7 +505,7 @@ function badgeAt(x, y, list = badges) { let b = null, s = 18; for (const q of li
 function foeAt(x, y) { let b = null, s = 26; for (const f of g.foes) { const [a, c, ok] = tag(f.x, f.y, f.z), q = Math.hypot(a - x, c - y); if (ok && q < s) { s = q; b = f; } } return b; }
 function take(k) {
   if (mode !== 'play' || g.over) return false;
-  const need = TOWERS[k].cost - g.coins; if (need > 0) { say(`${TOWERS[k].name} needs ${need} more credits.`); return false; }
+  const need = costOf(g, k) - g.coins; if (need > 0) { say(`${TOWERS[k].name} needs ${need} more credits.`); return false; }
   action(false); holding = k; sel = null; following = false; cur = -1; show(); say(`${TOWERS[k].name}: ${TOWERS[k].tip.toLowerCase()}. Tap a lit asteroid to build it.`); return true;
 }
 function drop() { holding = null; cur = -1; }
@@ -545,7 +547,7 @@ for (const n of [1, 2]) $('sp' + n).onclick = () => { if (!isTower(sel) || !spec
 $('sell').onclick = () => { if (!isTower(sel)) return; sell(g, sel); unpick(); keep(); };
 $('aim').onclick = () => { if (isTower(sel)) { sel.aim = (sel.aim + 1) % 4; sel.tgt = null; keep(); } };
 $('follow').onclick = () => { if (!sel) return; following = !following; view.zoom = 1; show(); };
-$('next').onclick = () => { if (mode !== 'play' || !$('end').hidden) return; const e = earlyBonus(g); keep(true); if (callWave(g)) { paused = false; fx('braam', null, g.wave % 5 ? .5 : 1, g.wave % 5 ? 1.12 : .9); cue(g.wave === g.total ? 'lastwave' : 'wave'); say(e ? `Early call. ${e} bonus credits.` : `Wave ${g.wave} is coming.`); } };
+$('next').onclick = ev => { if (mode !== 'play' || !$('end').hidden || learn.hold(ev)) return; const e = earlyBonus(g); keep(true); if (callWave(g)) { paused = false; fx('braam', null, g.wave % 5 ? .5 : 1, g.wave % 5 ? 1.12 : .9); cue(g.wave === g.total ? 'lastwave' : 'wave'); say(e ? `Early call. ${e} bonus credits.` : `Wave ${g.wave} is coming.`); } };
 $('pause').onclick = () => { if (mode === 'play') paused = !paused; };
 const speeds = [...document.querySelectorAll('[data-s]')]; for (const b of speeds) b.onclick = () => { speed = +b.dataset.s; paused = false; };
 $('auto').onclick = () => { auto = !auto; rest = 0; store.set('auto', auto); say(auto ? (g.wave ? 'Auto skip is on. The next wave starts as soon as this one has launched.' : 'Auto skip is on. Start wave 1 when you are ready.') : 'Auto skip is off.'); };
@@ -571,7 +573,7 @@ function labels() {
   $('home').hidden = mode !== 'play' || film3.on || !moved() || (innerWidth <= 780 && !!sel); orderCard(); if (mode !== 'play') return;
   put('place', g.q !== undefined ? `${g.q + 1}. ${STORY[g.q].name}` : MAPS[g.m].name); put('lives', g.lives + ''); put('coins', g.coins + ''); put('wave', g.wave + (g.won ? '' : ' / ' + g.total));
   put('pause', paused ? 'Play' : 'Pause'); for (const b of speeds) b.setAttribute('aria-pressed', +b.dataset.s === speed); $('auto').setAttribute('aria-pressed', auto); put('sound', mute ? 'Sound off' : 'Sound on');
-  for (const k of KINDS) { const b = $('c-' + k); b.classList.toggle('on', holding === k); b.classList.toggle('poor', g.coins < TOWERS[k].cost); }
+  for (const k of KINDS) { const b = $('c-' + k); b.classList.toggle('on', holding === k); b.classList.toggle('poor', g.coins < costOf(g, k)); }
   const n = g.wave + 1, last3 = g.q !== undefined && g.wave >= g.total, wait = g.queue.length > 0 || last3; $('next').disabled = wait || g.over;
   put('nextt', last3 ? 'Last wave' : wait ? `Wave ${g.wave}` : busy(g) ? `Call wave ${n}` : `Start wave ${n}`);
   put('next2', wait ? `Wave ${g.wave} incoming` : busy(g) ? `Call wave ${n}` : `Start wave ${n}`); $('next2').disabled = wait || g.over; put('mini', `Wave ${g.wave}${g.won ? '' : ' / ' + g.total}, core ${g.lives}, ${g.coins} credits`);
