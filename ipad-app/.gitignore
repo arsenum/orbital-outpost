@@ -5,3 +5,6 @@ assets/game/
 *.p12
 *.cer
 *.certSigningRequest
+
+# Holds a personal email address; copy it here by hand for a store build.
+store/privacy.html

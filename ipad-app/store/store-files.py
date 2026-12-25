@@ -17,6 +17,11 @@ for name in ("clear-6", "win-2"):
     text = re.sub(r'\{ clip: "%s"[^}]*\}(, )?' % name, "", text)
     (game / f"clip-{name}.mp4").unlink(missing_ok=True)
 clips.write_text(text)
+policy = pathlib.Path(__file__).with_name("privacy.html")      # the game shows its Privacy button only when this file is there
+if policy.exists():
+    shutil.copy(policy, game / "privacy.html")
+else:
+    print("WARNING: privacy.html is not next to this script, so the app has no privacy policy", file=sys.stderr)
 style = game / "style.css"
 hide = "\n#ver{display:none}\n"
 if hide not in style.read_text():
