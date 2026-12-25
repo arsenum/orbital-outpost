@@ -11,5 +11,6 @@ fi
 [ -f "$from/index.html" ] || { echo "No game found in $from" >&2; exit 1; }
 rm -rf assets/game
 mkdir -p assets/game
-# Only the game's own files: no folders, so the app and its tools stay out.
+# Only the game's own files and its packs: no other folders, so the app and its tools stay out.
 find "$from" -maxdepth 1 -type f ! -name '.*' ! -name '*.md' -exec cp {} assets/game/ \;
+if [ -d "$from/packs" ]; then cp -R "$from/packs" assets/game/; fi
