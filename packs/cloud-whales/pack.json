@@ -1,0 +1,1056 @@
+{
+ "format": 1,
+ "id": "cloud-whales",
+ "title": "The song in the clouds",
+ "about": "Whales as big as cities live in the clouds of a ringed planet, and one of them has stopped singing.",
+ "cast": {
+  "dora": {
+   "name": "Big Dora",
+   "role": "Cloud harvester",
+   "hue": "#ffb03a",
+   "idles": [
+    "idle-dora"
+   ]
+  }
+ },
+ "missions": [
+  {
+   "name": "The missing note",
+   "map": "Ringed giant",
+   "coins": 260,
+   "hp": 0.9,
+   "fresh": [
+    "blaster",
+    "cryo",
+    "mine"
+   ],
+   "waves": [
+    [
+     [
+      "scout",
+      5,
+      1
+     ]
+    ],
+    [
+     [
+      "scout",
+      8,
+      0.8
+     ]
+    ],
+    [
+     [
+      "shard",
+      10,
+      0.5
+     ],
+     [
+      "scout",
+      4,
+      0.8
+     ]
+    ],
+    [
+     [
+      "scout",
+      10,
+      0.6
+     ],
+     [
+      "rock",
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      "fighter",
+      4,
+      0.8
+     ],
+     [
+      "scout",
+      10,
+      0.5
+     ]
+    ]
+   ],
+   "intro": [
+    [
+     "pip",
+     "Captain, listen! The clouds are singing. Pip counts seven voices.",
+     "world"
+    ],
+    [
+     "marsh",
+     "Cloud whales. Seven of them, every spring, for as long as anyone has kept a list.",
+     "world"
+    ],
+    [
+     "pip",
+     "Now Pip counts six.",
+     "station"
+    ],
+    [
+     "tam",
+     "And I count a lot of little machines, coming this way in a hurry.",
+     "gate",
+     [
+      "scout",
+      4
+     ]
+    ],
+    [
+     "marsh",
+     "First we keep the station safe. Then we find out who stopped singing.",
+     "station"
+    ]
+   ],
+   "radio": {
+    "1": [
+     "tam",
+     "They are not shooting at us. They are flying straight at our lights."
+    ],
+    "3": [
+     "pip",
+     "Six voices. Pip is still counting."
+    ],
+    "5": [
+     "marsh",
+     "Fast ones behind the slow ones. Keep an eye on both."
+    ]
+   },
+   "outro": [
+    [
+     "tam",
+     "I opened one up. It has a big empty tank, and a label that says \"cloud harvester, small\".",
+     "gate"
+    ],
+    [
+     "pip",
+     "If that is small, Pip would like to not meet large.",
+     "station"
+    ]
+   ],
+   "orders": [
+    [
+     1,
+     "tam",
+     "blaster",
+     "A blaster first, Captain, on the asteroid I marked. It sees most of their path."
+    ],
+    [
+     2,
+     "marsh",
+     "cryo",
+     "Now a cryo pod. Slow visitors are polite visitors."
+    ],
+    [
+     4,
+     "tam",
+     "mine",
+     "We could use more credits. A mining rig, somewhere out of the way."
+    ]
+   ]
+  },
+  {
+   "name": "The visitor",
+   "map": "Ringed giant",
+   "coins": 360,
+   "hp": 1.6,
+   "fresh": [
+    "missile",
+    "repair"
+   ],
+   "waves": [
+    [
+     [
+      "scout",
+      10,
+      0.6
+     ]
+    ],
+    [
+     [
+      "fighter",
+      6,
+      0.7
+     ]
+    ],
+    [
+     [
+      "rock",
+      3,
+      2
+     ],
+     [
+      "scout",
+      6,
+      0.6
+     ]
+    ],
+    [
+     [
+      "ice",
+      2,
+      2
+     ],
+     [
+      "fighter",
+      6,
+      0.6
+     ]
+    ],
+    [
+     [
+      "tank",
+      4,
+      1.2
+     ],
+     [
+      "scout",
+      10,
+      0.5
+     ]
+    ],
+    [
+     [
+      "rock",
+      4,
+      1.6
+     ],
+     [
+      "fighter",
+      8,
+      0.5
+     ]
+    ]
+   ],
+   "intro": [
+    [
+     "tam",
+     "Do not turn around quickly, but there is a baby whale behind our station.",
+     "station"
+    ],
+    [
+     "pip",
+     "It is hiding! It is the size of a mountain, and it is hiding behind us.",
+     "station"
+    ],
+    [
+     "marsh",
+     "Then that is our seventh voice. Too frightened to sing.",
+     "world"
+    ],
+    [
+     "tam",
+     "More harvesters. They follow noise, and we are the noisiest thing out here.",
+     "gate",
+     [
+      "fighter",
+      3
+     ]
+    ],
+    [
+     "marsh",
+     "Nobody frightens a guest of mine, Captain.",
+     "station"
+    ]
+   ],
+   "radio": {
+    "1": [
+     "pip",
+     "Pip told the whale a joke. It did not laugh, but it moved closer."
+    ],
+    "4": [
+     "tam",
+     "Ice from the high clouds. Watch your towers."
+    ],
+    "6": [
+     "marsh",
+     "Last push. Our guest is counting on you."
+    ]
+   },
+   "outro": [
+    [
+     "pip",
+     "It hummed! Only one note, and very small. But Pip heard it.",
+     "station"
+    ],
+    [
+     "marsh",
+     "A small note is still a note.",
+     "world"
+    ],
+    [
+     "tam",
+     "The harvesters all come from one place, deep in the storm. Shall we go and knock?",
+     "gate"
+    ]
+   ],
+   "orders": [
+    [
+     1,
+     "marsh",
+     "blaster",
+     "They are heading for our guest. Put a blaster on that rock."
+    ],
+    [
+     3,
+     "tam",
+     "missile",
+     "Big rocks coming. Missiles crack them best."
+    ],
+    [
+     4,
+     "pip",
+     "repair",
+     "Pip asks for a repair bay, please. Ice is coming, and Pip marked a cozy spot."
+    ]
+   ]
+  },
+  {
+   "name": "The noise",
+   "map": "Ringed giant",
+   "coins": 460,
+   "hp": 1.9,
+   "fresh": [
+    "laser",
+    "bay"
+   ],
+   "waves": [
+    [
+     [
+      "scout",
+      14,
+      0.4
+     ]
+    ],
+    [
+     [
+      "tank",
+      5,
+      1
+     ]
+    ],
+    [
+     [
+      "carrier",
+      1,
+      1
+     ],
+     [
+      "scout",
+      8,
+      0.5
+     ]
+    ],
+    [
+     [
+      "fighter",
+      12,
+      0.5
+     ]
+    ],
+    [
+     [
+      "tank",
+      6,
+      0.9
+     ],
+     [
+      "ice",
+      3,
+      1.6
+     ]
+    ],
+    [
+     [
+      "carrier",
+      2,
+      3
+     ],
+     [
+      "fighter",
+      8,
+      0.5
+     ]
+    ]
+   ],
+   "intro": [
+    [
+     "tam",
+     "Do you hear that? No? Neither do I. I cannot hear anything. IT IS TOO LOUD.",
+     "world"
+    ],
+    [
+     "pip",
+     "WHAT?",
+     "station"
+    ],
+    [
+     "marsh",
+     "So that is why the whales are leaving. In here, nobody could find their own mother.",
+     "world"
+    ],
+    [
+     "dora",
+     "GOOD MORNING! LOVELY DAY! MIND THE HOSES!",
+     "gate",
+     [
+      "carrier",
+      1
+     ]
+    ],
+    [
+     "marsh",
+     "Who said that?",
+     "station"
+    ]
+   ],
+   "radio": {
+    "2": [
+     "tam",
+     "I tried to call her. She said \"thank you, two sugars\"."
+    ],
+    "4": [
+     "pip",
+     "Pip put cushions over the microphones. It helped a little."
+    ],
+    "6": [
+     "dora",
+     "BUSY BUSY BUSY! TANKS TO FILL!"
+    ]
+   },
+   "outro": [
+    [
+     "tam",
+     "She is a harvester. The big one. She collects cloud gas, and the little ones are her helpers.",
+     "gate"
+    ],
+    [
+     "tam",
+     "Here is the thing. Her tanks are full. They have been full for thirty years.",
+     "world"
+    ],
+    [
+     "marsh",
+     "Has anybody told her?",
+     "station"
+    ],
+    [
+     "pip",
+     "Everybody has told her. She cannot hear.",
+     "station"
+    ]
+   ],
+   "orders": [
+    [
+     1,
+     "tam",
+     "blaster",
+     "A SWARM! BLASTER! THAT ROCK! Sorry. It is very loud in here."
+    ],
+    [
+     3,
+     "marsh",
+     "laser",
+     "Carriers have thick armor. A laser dish will get through it."
+    ],
+    [
+     4,
+     "tam",
+     "bay",
+     "Fighters are too quick for most guns. A drone bay can chase them."
+    ]
+   ]
+  },
+  {
+   "name": "How to talk to a storm",
+   "map": "Ringed giant",
+   "coins": 580,
+   "hp": 2.4,
+   "fresh": [
+    "layer"
+   ],
+   "waves": [
+    [
+     [
+      "scout",
+      16,
+      0.4
+     ]
+    ],
+    [
+     [
+      "fighter",
+      12,
+      0.45
+     ]
+    ],
+    [
+     [
+      "tank",
+      8,
+      0.9
+     ]
+    ],
+    [
+     [
+      "comet",
+      3,
+      1.6
+     ],
+     [
+      "ice",
+      3,
+      1.6
+     ]
+    ],
+    [
+     [
+      "carrier",
+      2,
+      2.6
+     ],
+     [
+      "scout",
+      10,
+      0.4
+     ]
+    ],
+    [
+     [
+      "rock",
+      6,
+      1.2
+     ],
+     [
+      "fighter",
+      10,
+      0.5
+     ]
+    ],
+    [
+     [
+      "tank",
+      10,
+      0.7
+     ],
+     [
+      "carrier",
+      2,
+      2.6
+     ]
+    ]
+   ],
+   "intro": [
+    [
+     "marsh",
+     "We need to get a message to someone who cannot hear. Ideas?",
+     "station",
+     null,
+     [
+      [
+       "Use lights",
+       [
+        [
+         "pip",
+         "Pip will blink! Pip is an excellent blinker.",
+         "station"
+        ],
+        [
+         "tam",
+         "Lights it is. I will wire up every lamp we have.",
+         "station"
+        ]
+       ]
+      ],
+      [
+       "Ask the whales",
+       [
+        [
+         "tam",
+         "A whale song goes right through a storm. She might feel it, even if she cannot hear it.",
+         "world"
+        ],
+        [
+         "pip",
+         "Pip will ask very politely.",
+         "station"
+        ]
+       ]
+      ],
+      [
+       "Shout louder",
+       [
+        [
+         "tam",
+         "WE CAN TRY THAT.",
+         "station"
+        ],
+        [
+         "pip",
+         "It did not work, and now Pip is dizzy. Good to know. Lights next?",
+         "station"
+        ]
+       ]
+      ]
+     ]
+    ],
+    [
+     "marsh",
+     "Good. Hold off the helpers while we set it up, Captain.",
+     "gate",
+     [
+      "scout",
+      4
+     ]
+    ]
+   ],
+   "radio": {
+    "2": [
+     "tam",
+     "Half the lamps are up. Buy me a little more time."
+    ],
+    "5": [
+     "dora",
+     "OOH, WHAT A PRETTY LIGHT! IS IT SOMEBODY'S BIRTHDAY?"
+    ],
+    "7": [
+     "marsh",
+     "She noticed us. Keep going!"
+    ]
+   },
+   "outro": [
+    [
+     "dora",
+     "HELLO, SMALL STATION! ARE YOU TALKING TO ME? HOLD ON. I WILL TURN DOWN THE BIG FAN.",
+     "gate"
+    ],
+    [
+     "pip",
+     "It is getting quieter. Captain, it is getting quieter!",
+     "world"
+    ],
+    [
+     "tam",
+     "Bad news. The helpers do not have a fan to turn down. All of them are still coming.",
+     "gate"
+    ]
+   ],
+   "orders": [
+    [
+     1,
+     "marsh",
+     "blaster",
+     "Keep them off the lamps, Captain. A blaster on the marked rock."
+    ],
+    [
+     3,
+     "tam",
+     "layer",
+     "Heavy ones next. My mines will wait for them right on the path."
+    ],
+    [
+     4,
+     "pip",
+     "laser",
+     "Comets and ice! Pip would like a laser dish there, please."
+    ]
+   ]
+  },
+  {
+   "name": "Seven voices",
+   "map": "Ringed giant",
+   "coins": 760,
+   "hp": 2.2,
+   "fresh": [
+    "ram"
+   ],
+   "waves": [
+    [
+     [
+      "fighter",
+      16,
+      0.4
+     ]
+    ],
+    [
+     [
+      "tank",
+      10,
+      0.8
+     ],
+     [
+      "shard",
+      12,
+      0.3
+     ]
+    ],
+    [
+     [
+      "ice",
+      4,
+      1.4
+     ],
+     [
+      "comet",
+      3,
+      1.5
+     ]
+    ],
+    [
+     [
+      "carrier",
+      3,
+      2.4
+     ]
+    ],
+    [
+     [
+      "rock",
+      7,
+      1.1
+     ],
+     [
+      "scout",
+      12,
+      0.4
+     ]
+    ],
+    [
+     [
+      "tank",
+      12,
+      0.7
+     ],
+     [
+      "fighter",
+      10,
+      0.5
+     ]
+    ],
+    [
+     [
+      "scout",
+      14,
+      0.4
+     ],
+     [
+      "boss",
+      1,
+      1
+     ]
+    ]
+   ],
+   "intro": [
+    [
+     "dora",
+     "Oh dear. I can hear myself think. I have not done that in years.",
+     "gate"
+    ],
+    [
+     "dora",
+     "Was I being loud? Nobody said.",
+     "gate"
+    ],
+    [
+     "tam",
+     "Your helpers are still running, Dora. How do we stop them?",
+     "station"
+    ],
+    [
+     "dora",
+     "You cannot, my love. They only stop when they are out of puff. The largest one is very keen.",
+     "gate",
+     [
+      "boss",
+      1
+     ]
+    ],
+    [
+     "marsh",
+     "Then we stand here until they are done. Ready, Captain?",
+     "station"
+    ]
+   ],
+   "radio": {
+    "1": [
+     "dora",
+     "Mind that one, it bites. Sorry about that."
+    ],
+    "4": [
+     "pip",
+     "Two notes! The little whale sang two notes!"
+    ],
+    "7": [
+     "marsh",
+     "Here comes the keen one. Everything you have, Captain."
+    ]
+   },
+   "outro": [
+    [
+     "tam",
+     "That was the last helper. Listen.",
+     "world"
+    ],
+    [
+     "pip",
+     "One. Two. Three. Four. Five. Six.",
+     "world"
+    ],
+    [
+     "pip",
+     "Seven.",
+     "world"
+    ],
+    [
+     "dora",
+     "All those years, and I never knew there was music. What should I do now, Captain? My tanks are full.",
+     "gate",
+     null,
+     [
+      [
+       "Rest and listen",
+       [
+        [
+         "dora",
+         "Rest! I had forgotten that was a thing one could do. I shall sit here, and be very, very quiet.",
+         "gate"
+        ],
+        [
+         "pip",
+         "She is humming. She is terrible at it. The whales do not seem to mind.",
+         "world"
+        ]
+       ]
+      ],
+      [
+       "Guard the whales",
+       [
+        [
+         "dora",
+         "A new job! I am good at being large. Nobody will get past me.",
+         "gate"
+        ],
+        [
+         "marsh",
+         "Quietly, Dora.",
+         "station"
+        ],
+        [
+         "dora",
+         "Quietly! Yes! Sorry! Yes.",
+         "gate"
+        ]
+       ]
+      ]
+     ]
+    ],
+    [
+     "marsh",
+     "Put it on the list, Pip. Seven voices, this spring.",
+     "station"
+    ]
+   ],
+   "orders": [
+    [
+     1,
+     "tam",
+     "bay",
+     "Quick ones first. A drone bay, right there."
+    ],
+    [
+     3,
+     "pip",
+     "laser",
+     "More ice. Pip marked a rock for a laser dish."
+    ],
+    [
+     5,
+     "tam",
+     "ram",
+     "Big rocks. Ram ships will meet them early, before they reach us."
+    ],
+    [
+     7,
+     "marsh",
+     "laser",
+     "The keen one is next. Upgrade a laser and burn through that armor.",
+     "up"
+    ]
+   ]
+  }
+ ],
+ "records": [
+  [
+   1,
+   "marsh",
+   "The list",
+   "Station record",
+   [
+    "Every spring since the station was built, somebody has counted the whales. The first line says \"nine, I think, it was foggy\". The handwriting changes every few years. The counting does not.",
+    "Nobody ordered it. It is just what you do when you live next to somebody."
+   ]
+  ],
+  [
+   2,
+   "pip",
+   "Things that make a whale move closer",
+   "Repair drone notes",
+   [
+    "Jokes: a little. Blinking: a little. Being quiet and staying: a lot.",
+    "Pip finds the last one difficult and is practising."
+   ]
+  ],
+  [
+   3,
+   "tam",
+   "Loud",
+   "Workshop notes",
+   [
+    "Whales call to each other across a whole planet. A mother and calf can be a thousand miles apart and still be, in every way that matters, in the same room.",
+    "Then somebody switches on a fan. Nobody meant any harm by it. That is what bothers me. You can take a whole room away from someone and never notice you did it."
+   ]
+  ],
+  [
+   5,
+   "dora",
+   "Notice to all helpers",
+   "Pinned to a very large door",
+   [
+    "DEAR HELPERS. The tanks are full. They have been full for some time. Well done, everybody.",
+    "From now on we are listening on Mondays, Tuesdays, Wednesdays, Thursdays, Fridays and at weekends. Kind regards, Dora."
+   ]
+  ]
+ ],
+ "films": {
+  "list": {
+   "slot": "before-1",
+   "title": "The list",
+   "captions": [
+    [
+     0.8,
+     "Marsh",
+     "Every spring, the cloud whales come home. Seven voices, for as long as anyone has kept the list."
+    ],
+    [
+     7.6,
+     "Marsh",
+     "This year, one of them went quiet."
+    ]
+   ]
+  },
+  "visitor": {
+   "slot": "after-2",
+   "title": "The visitor",
+   "captions": [
+    [
+     0.7,
+     "Pip",
+     "Someone very big was hiding behind our station. Pip did not say boo."
+    ],
+    [
+     5.2,
+     "Pip",
+     "Pip sat very still, and waited, until it wanted to be found."
+    ]
+   ]
+  },
+  "dora": {
+   "slot": "after-3",
+   "title": "Big Dora",
+   "captions": [
+    [
+     0.9,
+     "Tam",
+     "This is Big Dora. She is the size of a mountain, and louder than one."
+    ],
+    [
+     5.8,
+     "Tam",
+     "Her tanks have been full for thirty years. Nobody could make her hear it."
+    ]
+   ]
+  },
+  "seven": {
+   "slot": "ending-0",
+   "title": "Rest and listen",
+   "captions": [
+    [
+     0.7,
+     "Marsh",
+     "Seven voices, this spring. And one very large friend, humming along, badly."
+    ],
+    [
+     5.4,
+     "Marsh",
+     "We wrote her down as well. It is our list. We can do that."
+    ]
+   ]
+  },
+  "guard": {
+   "slot": "ending-1",
+   "title": "On guard",
+   "captions": [
+    [
+     0.7,
+     "Marsh",
+     "Seven voices, this spring. And at the edge of the storm, somebody very large, keeping very quiet."
+    ],
+    [
+     7.4,
+     "Marsh",
+     "Well. Quiet for her."
+    ]
+   ]
+  }
+ },
+ "clips": [
+  "idle-dora",
+  "line-11jmb7k",
+  "line-12bhg9p",
+  "line-15umis9",
+  "line-16cnui5",
+  "line-183ei2i",
+  "line-19mza6i",
+  "line-1czqm7d",
+  "line-1f7yp2z",
+  "line-1fzvpfl",
+  "line-1hsfenj",
+  "line-1ijjkak",
+  "line-1j6wzd1",
+  "line-1knxxsm",
+  "line-1ljil1h",
+  "line-1lrdpog",
+  "line-1mmj61h",
+  "line-1p3vqav",
+  "line-1p84q6i",
+  "line-1p9hy0b",
+  "line-1rghy1e",
+  "line-1rk5b0c",
+  "line-1tvc34k",
+  "line-1w7n4sb",
+  "line-1xpdebr",
+  "line-9sa8od",
+  "line-abh3fo",
+  "line-b5yv5a",
+  "line-be31nd",
+  "line-c4ov7z",
+  "line-fwne87",
+  "line-g9c74a",
+  "line-hyicrk",
+  "line-mjo29t",
+  "line-oak8l1",
+  "line-p6u3it",
+  "line-sbxiew",
+  "line-vyleav",
+  "line-w7y139",
+  "line-wxozwh",
+  "line-xv3sz5",
+  "line-xwf24e",
+  "line-yke7fd"
+ ]
+}
