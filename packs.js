@@ -1,0 +1,62 @@
+// Packs: stories, films, comments and names that can be added without changing the game. The format is described in packs/README.md.
+const CAST = {
+  marsh:  { name: 'Commander Marsh', role: 'Runs the outpost', hue: '#ff9a4a', pitch: 300 },
+  tam:    { name: 'Tam Reyes', role: 'Engineer', hue: '#ffd04a', pitch: 420 },
+  pip:    { name: 'Pip', role: 'Repair drone', hue: '#7dff9a', pitch: 900 },
+  keeper: { name: 'The Keeper', role: 'Unknown signal', hue: '#ff5a5a', pitch: 110 },
+};
+const PACK_FORMAT = 1, HOME = 'far-line';                // the newest format this game reads, and the story whose saves carry no pack name
+const mapOf = m => MAPS.findIndex(x => x.name === m), lineId = (who, text) => { let h = 5381; for (const c of who + text) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); };   // names the video of a line
+
+function checkPack(p, id) {                              // what is wrong with a pack, in words; an empty list means it can be used
+  const bad = [], no = s => bad.push(s), text = s => typeof s === 'string' && s.length > 0, name = s => /^[a-z0-9-]+$/.test(s), list = a => Array.isArray(a), cast = { ...CAST, ...p?.cast };
+  if (!p || typeof p !== 'object') return ['pack.json is not an object'];
+  if (!(p.format >= 1)) no('format is missing'); else if (p.format > PACK_FORMAT) return [`it needs a newer game (format ${p.format})`];
+  if (!name(p.id) || (id && p.id !== id)) no(`id "${p.id}" is not the name of its folder`); if (!text(p.title)) no('title is missing');
+  for (const [k, c] of Object.entries(p.cast || {})) if (!name(k) || !text(c.name) || !/^#[0-9a-f]{6}$/i.test(c.hue) || !(c.idles || []).every(name)) no(`cast ${k}: needs a name, a hue like #ffb03a, and idles that are clip names`);
+  const line = (l, at) => {
+    if (!list(l) || !cast[l[0]] || !text(l[1])) return no(`${at}: "${l?.[1]}" needs a known speaker and words`);
+    if (l[2] && !['station', 'world', 'gate', 'tower'].includes(l[2])) no(`${at}: unknown camera ${l[2]}`); if (l[3] && (!FOES[l[3][0]] || !(l[3][1] > 0))) no(`${at}: unknown enemy ${l[3]}`);
+    if (l[4]) { if (!list(l[4]) || l[4].length < 2 || l[4].length > 3) return no(`${at}: a choice has two or three buttons`); for (const [s, then] of l[4]) { if (!text(s) || !list(then)) no(`${at}: a choice needs a label and lines`); else then.forEach(x => line(x, `${at}, "${s}"`)); } }
+  };
+  if (p.missions && (!list(p.missions) || !p.missions.length)) no('missions is not a list with missions');
+  else (p.missions || []).forEach((m, i) => {
+    const at = `mission ${i + 1}`; if (!text(m.name)) no(`${at}: name is missing`); if (mapOf(m.map) < 0) no(`${at}: unknown map "${m.map}"`); if (!(m.coins > 0)) no(`${at}: coins is missing`);
+    if (!list(m.waves) || !m.waves.length || !m.waves.every(w => list(w) && w.length && w.every(([k, n, s]) => FOES[k] && n > 0 && s > 0))) no(`${at}: a wave needs [enemy, how many, seconds] with known enemies`);
+    for (const k of m.fresh || []) if (!TOWERS[k]) no(`${at}: unknown tower ${k}`);
+    (m.intro || []).forEach(l => line(l, `${at} intro`)); (m.outro || []).forEach(l => line(l, `${at} outro`)); Object.values(m.radio || {}).forEach(l => line(l, `${at} radio`));
+    (m.orders || []).forEach(o => { if (!(o[0] > 0) || !cast[o[1]] || !TOWERS[o[2]] || !text(o[3])) no(`${at}: an order needs [wave, who, tower, words]`); else if (!THANKS[o[1]]) no(`${at}: ${o[1]} cannot ask for a tower, because only ${Object.keys(THANKS).join(', ')} say thank you`); });
+  });
+  if (p.missions && !p.missions.concat({ fresh: p.tools }).some(m => m.fresh?.length)) no('no mission gives the player a tower'); for (const k of p.tools || []) if (!TOWERS[k]) no(`tools: unknown tower ${k}`);
+  (p.records || []).forEach(r => { if (!list(r) || !(r[0] >= 0) || !cast[r[1]] || !text(r[2]) || !text(r[3]) || !(r[4] ? list(r[4]) : p.epilogues?.length === 2)) no(`record "${r?.[2]}" needs [missions finished, who, title, kind, [paragraphs]], or two epilogues instead of the paragraphs`); });
+  for (const [k, f] of Object.entries(p.films || {})) if (!name(k) || !text(f.title) || !list(f.captions) || !/^(before-\d+|after-\d+|ending-[01]|tale)$/.test(f.slot)) no(`film ${k}: needs a slot, a title and captions`);
+  for (const c of p.clips || []) if (!name(c)) no(`clip ${c}: only a-z, 0-9 and -`);
+  const versions = (o, at) => { for (const [k, a] of Object.entries(o || {})) if (!name(k) || !list(a) || !a.every(v => name(v.clip) && cast[v.who] && text(v.words))) no(`${at} ${k}: each version needs clip, who and words`); };
+  versions(p.comments, 'comment'); if (p.names) { versions(p.names.lines, 'name line'); if (!list(p.names.codes) || !p.names.codes.every(name)) no('names: codes is missing'); }
+  return bad;
+}
+
+// What is installed, and the story being played. A story's data keeps short names, because the rules read it in every battle.
+const PACKS = [], STORIES = [], CLIP_AT = {}, FILMS = {};
+let story = null, STORY = [], ORDERS = [], STORY_TOOLS = [], LORE = [], FATE = [], progress = { done: 0, stars: [] }, savedTale = null;
+const keyOf = (id, k) => id === HOME ? k : `${id}:${k}`, mine = k => keyOf(story?.id || HOME, k);      // every story keeps its own progress, saved battle, ending and read records
+const clipUrl = id => CLIP_AT[id] || `clip-${id}.mp4`;
+
+function addPack(p) {
+  const at = `packs/${p.id}/`; PACKS.push(p); for (const [k, c] of Object.entries(p.cast || {})) CAST[k] ||= { role: '', pitch: 300, ...c };
+  for (const c of [...(p.clips || []), ...Object.values(p.cast || {}).flatMap(c => c.idles || []), ...Object.values({ ...p.comments, ...p.names?.lines }).flat().map(v => v.clip)]) { const r = p.reels?.[c]; CLIP_AT[c] = r ? `${at}reel-${r[0]}.mp4#${r[1]}-${r[2]}` : `${at}clip-${c}.mp4`; }      // released packs hold many clips in one file
+  for (const [k, f] of Object.entries(p.films || {})) FILMS[keyOf(p.id, k)] = { from: 0, ...f, pack: p.id, url: `${at}film-${k}.mp4` };
+  if (p.missions) STORIES.push({ id: p.id, title: p.title, about: p.about || '', tools: p.tools || [], records: p.records || [], epilogues: p.epilogues || [], missions: p.missions.map(m => ({ hp: 1, fresh: [], intro: [], radio: {}, outro: [], ...m, m: mapOf(m.map) })) });
+}
+function useStory(id) {
+  story = STORIES.find(s => s.id === id) || STORIES[0] || null; if (!story) return; store.set('story', story.id);
+  STORY = story.missions; ORDERS = STORY.map(m => m.orders || []); STORY_TOOLS = STORY.map((_, i) => [...story.tools, ...STORY.slice(0, i + 1).flatMap(m => m.fresh)]); LORE = story.records; FATE = story.epilogues;
+  progress = store.get(mine('tale'), { done: 0, stars: [] }); savedTale = store.get(mine('tsave'), null); if (savedTale && !STORY[savedTale.q]) savedTale = null;
+}
+async function loadPacks() {                             // a pack that is missing or wrong is left out; the game always starts
+  const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json(); };
+  let ids = []; try { ids = (await get('packs/index.json')).packs.filter(p => /^[a-z0-9-]+$/.test(p.id) && !(p.format > PACK_FORMAT)).map(p => p.id); } catch (e) { console.warn('No packs: ' + e.message); }
+  for (const p of await Promise.all(ids.map(id => get(`packs/${id}/pack.json`).then(p => { const bad = checkPack(p, id); if (bad.length) throw new Error(bad.join('; ')); return p; }).catch(e => { console.warn(`Pack ${id} was left out. ${e.message}`); })))) if (p) addPack(p);
+  useStory(store.get('story', HOME));
+}
+if (typeof document !== 'undefined') window.stageReady = Promise.all([window.stageReady, loadPacks()]);   // the loader waits for this

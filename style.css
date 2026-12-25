@@ -52,7 +52,7 @@ button[aria-pressed=true]{background:var(--on);color:#fff}
 .map b{display:block;font-size:17px;font-weight:600}.map small{display:block;color:var(--dim);font-size:13px}
 .map[aria-pressed=true] small{color:#dcebff}
 #tabrow{display:grid;grid-template-columns:auto auto auto;gap:6px;margin-bottom:12px}
-#quests{display:grid;gap:4px;margin-bottom:14px}
+#quests{display:grid;gap:4px;margin-bottom:14px}#quests[hidden],#stories[hidden]{display:none}#stories{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}#stories button{flex:1 1 auto;padding:0 12px;min-height:42px}
 .quest{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:6px 10px}
 .quest i{width:18px;height:18px;border-radius:50%}.quest b{font-size:16px;font-weight:600}.quest small{font-size:13px;color:#ffd089;white-space:nowrap}.quest:disabled{opacity:.42;cursor:default}.quest:disabled small{color:var(--dim)}.quest[aria-pressed=true] small{color:#fff}
 .card.fresh{border-color:#ffb04a}

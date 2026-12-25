@@ -1,0 +1,875 @@
+{
+ "format": 1,
+ "id": "far-line",
+ "version": 2,
+ "title": "The Far Line",
+ "about": "Someone is throwing asteroids and warships at the last outpost. Find out who, and why.",
+ "missions": [
+  {
+   "name": "First watch",
+   "map": "Ringed giant",
+   "coins": 240,
+   "hp": 0.9,
+   "fresh": ["blaster", "cryo"],
+   "waves": [
+    [["scout", 5, 1]],
+    [["scout", 7, 0.8]],
+    [["scout", 6, 0.8], ["shard", 6, 0.5]],
+    [["shard", 14, 0.4], ["scout", 6, 0.7]],
+    [["scout", 12, 0.5], ["rock", 2, 2.5]]
+   ],
+   "intro": [
+    ["marsh", "Welcome aboard, Captain. This is Orbital Outpost, the last station still running this far out.", "station"],
+    ["marsh", "Four other stations went dark this year. Nobody got a message out.", "world"],
+    ["pip", "Beep! Pip here. I fix things. I have counted our core cells. There are twenty. I like all of them.", "station"],
+    ["tam", "Tam Reyes, engineering. Scanners have small ships coming in, and they are not answering us.", "gate", ["scout", 3]],
+    ["marsh", "Then we answer for them. Put blasters and cryo pods on the asteroids beside their path. Keep them off our core.", "station"]
+   ],
+   "radio": {
+    "1": ["tam", "Here they come. Let the towers do the talking."],
+    "3": ["tam", "Those are meteors. Somebody is throwing rocks at us!"],
+    "5": ["marsh", "Two big asteroids behind the scouts. They break apart when you crack them."]
+   },
+   "outro": [
+    ["marsh", "Good shooting, Captain. The other stations never got this far.", "station"],
+    ["tam", "Strange thing, though. Those asteroids were not drifting. Something aimed them.", "gate"],
+    ["pip", "Pip does not like aimed rocks.", "station"]
+   ],
+   "orders": [
+    [1, "tam", "blaster", "Build a blaster first, Captain. I marked the asteroid with the longest view of their path."],
+    [1, "marsh", "cryo", "Now a cryo pod. It slows them down, so the blaster gets more shots."],
+    [3, "tam", "blaster", "Meteors are next, and there are a lot of them. I want a second blaster on that marked rock."],
+    [5, "marsh", "blaster", "Two big asteroids are coming. Upgrade a blaster so it hits harder.", "up"]
+   ]
+  },
+  {
+   "name": "The ore run",
+   "map": "Ringed giant",
+   "coins": 330,
+   "hp": 1.3,
+   "fresh": ["missile", "mine"],
+   "waves": [
+    [["scout", 10, 0.6]],
+    [["shard", 14, 0.4], ["fighter", 4, 0.7]],
+    [["rock", 3, 2], ["scout", 6, 0.6]],
+    [["tank", 4, 1.3], ["scout", 8, 0.5]],
+    [["fighter", 10, 0.5], ["rock", 2, 2]],
+    [["tank", 6, 1], ["rock", 3, 1.8]]
+   ],
+   "intro": [
+    ["tam", "I pulled apart one of those ships. Its engine is built from station parts. Our kind of station.", "station"],
+    ["marsh", "So that is where the others went.", "world"],
+    ["tam", "I want to follow the trail, but the engines need ore. Give me mining rigs and a little time.", "tower"],
+    ["marsh", "Gunships on the scanner. You have missiles now, Captain. Use them.", "gate", ["tank", 2]]
+   ],
+   "radio": {
+    "1": ["tam", "Mining rigs only dig during a wave. Watch the credits come in."],
+    "2": ["marsh", "Fighters are too quick for missiles. Leave those to the blasters."],
+    "4": ["marsh", "Gunships. Their armor shrugs off small shots, so hit them with missiles."],
+    "6": ["pip", "Ore tanks are at ninety percent. Please do not explode."]
+   },
+   "outro": [
+    ["tam", "Tanks full. And I traced where those rocks came from. They passed Earth first.", "station"],
+    ["marsh", "Earth has no outpost left. Spin up the engines. We are moving the whole station.", "world"]
+   ],
+   "orders": [
+    [1, "tam", "mine", "First thing I need is a mining rig. Put it on the marked asteroid, away from the good firing spots."],
+    [1, "tam", "blaster", "Now something to protect it. A blaster on the marked asteroid."],
+    [3, "marsh", "missile", "Big asteroids next. Missiles crack rock better than anything we have."],
+    [5, "tam", "missile", "Upgrade the missiles, Captain. A wider blast catches all the pieces.", "up"]
+   ]
+  },
+  {
+   "name": "Falling sky",
+   "map": "Earth orbit",
+   "coins": 440,
+   "hp": 1.6,
+   "fresh": ["laser", "repair"],
+   "waves": [
+    [["shard", 14, 0.4], ["ice", 1, 2]],
+    [["scout", 12, 0.5], ["comet", 1, 1]],
+    [["ice", 3, 2], ["fighter", 6, 0.6]],
+    [["comet", 3, 2], ["chunk", 12, 0.4]],
+    [["tank", 6, 1], ["ice", 3, 1.8]],
+    [["comet", 4, 1.6], ["ice", 4, 1.6], ["rock", 2, 2]]
+   ],
+   "intro": [
+    ["marsh", "Home. I had forgotten how blue it is.", "world"],
+    ["tam", "Do not enjoy it too long. Something is throwing ice at it now. Whole comets.", "gate", ["comet", 1]],
+    ["pip", "Ice freezes towers. Frozen towers make Pip sad. Pip has brothers and sisters who can thaw them!", "station"],
+    ["marsh", "Laser dishes melt ice twice as fast, and repair bays thaw what freezes. Nothing touches the ground today, Captain.", "world"]
+   ],
+   "radio": {
+    "1": ["tam", "Ice asteroid coming. It will freeze the nearest tower for a couple of seconds."],
+    "2": ["tam", "Comet! They are fast. Slowing it will not work, so just hit it hard."],
+    "5": ["pip", "Repair drones also mend the core. One cell at a time. Pip is proud."],
+    "6": ["marsh", "This is the big one. Hold the line over Earth!"]
+   },
+   "outro": [
+    ["marsh", "Every comet broken up. They are watching shooting stars down there and have no idea why.", "world"],
+    ["tam", "Captain, one of the ships came down in one piece. I am opening the cockpit now.", "station"],
+    ["tam", "There is no cockpit. There is nobody in here at all.", "gate"]
+   ],
+   "orders": [
+    [1, "tam", "laser", "Ice asteroids coming. Build a laser dish on the marked rock and melt them before they freeze us."],
+    [2, "pip", "repair", "Pip requests one repair bay, please! It thaws towers. Any quiet rock will do. Pip marked one."],
+    [4, "marsh", "laser", "Comets are fast, and we only get a few seconds. Upgrade the laser.", "up"],
+    [6, "tam", "missile", "Comets break into chunks. Missiles on that rock will clean up the pieces."]
+   ]
+  },
+  {
+   "name": "Nobody aboard",
+   "map": "Earth orbit",
+   "coins": 520,
+   "hp": 2,
+   "fresh": ["bay"],
+   "waves": [
+    [["scout", 16, 0.4]],
+    [["fighter", 14, 0.45]],
+    [["carrier", 1, 1], ["scout", 8, 0.5]],
+    [["tank", 8, 0.9], ["comet", 2, 1.6]],
+    [["carrier", 2, 3], ["fighter", 8, 0.5]],
+    [["ice", 4, 1.5], ["rock", 4, 1.5]],
+    [["carrier", 3, 2.5], ["tank", 8, 0.8]]
+   ],
+   "intro": [
+    ["tam", "All of them are empty. No seats, no air. They fly themselves, and something is telling them where to go.", "gate", ["scout", 4]],
+    ["pip", "Pip can hear it. A tiny voice inside the captured ship. It says one word, over and over.", "station"],
+    ["marsh", "What word?", "station"],
+    ["pip", "\"Cores.\"", "world"],
+    ["marsh", "It wants what keeps us alive. Carriers inbound. Launch our own drones, Captain.", "gate", ["carrier", 1]]
+   ],
+   "radio": {
+    "2": ["tam", "Fighters. Your drones can chase them anywhere in range."],
+    "3": ["marsh", "That is a carrier. It keeps launching drones until you bring it down."],
+    "5": ["pip", "The voice is louder now. It knows Pip is listening."],
+    "7": ["tam", "Three carriers! Slow them down and their launches slow down too."]
+   },
+   "outro": [
+    ["tam", "Got it. Every ship gets its orders from the same place, relayed through a foundry on a lava world.", "world"],
+    ["marsh", "A foundry. So that is where dead stations go.", "station"],
+    ["marsh", "Then we shut it down.", "station"]
+   ],
+   "orders": [
+    [1, "marsh", "blaster", "Scouts, a whole swarm. Start with a blaster on the marked asteroid."],
+    [2, "tam", "bay", "Fighters are too quick for most guns. Build a drone bay, and our drones will chase them down."],
+    [3, "marsh", "laser", "Carriers have armor. A laser dish cuts straight through it."],
+    [6, "tam", "missile", "More asteroids, ice and rock together. Missiles on the marked spot, please."]
+   ]
+  },
+  {
+   "name": "The foundry",
+   "map": "Lava world",
+   "coins": 640,
+   "hp": 1.9,
+   "fresh": ["layer"],
+   "waves": [
+    [["scout", 18, 0.4]],
+    [["tank", 8, 0.9]],
+    [["rock", 6, 1.2], ["shard", 12, 0.3]],
+    [["fighter", 16, 0.4], ["comet", 2, 1.5]],
+    [["tank", 10, 0.8], ["carrier", 1, 2]],
+    [["rock", 6, 1.1], ["ice", 4, 1.5]],
+    [["tank", 14, 0.6], ["carrier", 2, 3]]
+   ],
+   "intro": [
+    ["tam", "Look at that. Rivers of metal, and the whole moon is a shipyard.", "world"],
+    ["tam", "I can see hull plates from Station Four in there. I trained on Station Four.", "gate", ["tank", 3]],
+    ["marsh", "I am sorry, Tam.", "station"],
+    ["tam", "Do not be sorry. Give me mines. I put jetpacks on them so they stay exactly where I want them.", "tower"]
+   ],
+   "radio": {
+    "1": ["tam", "The path crosses itself here. A mine layer by the crossing works twice."],
+    "2": ["marsh", "Gunships, fresh off the line."],
+    "5": ["pip", "The voice has a new word. It is \"please\". Pip is confused."],
+    "7": ["tam", "That is everything they have left. Break it!"]
+   },
+   "outro": [["tam", "The foundry is going cold. That one was for Station Four.", "world"], ["pip", "Captain. Something very big just woke up behind the moon.", "gate"]],
+   "orders": [
+    [1, "tam", "layer", "I want a mine layer on the marked rock. My jetpack mines will sit right on their path."],
+    [2, "marsh", "missile", "Gunships next. Missiles get through their armor."],
+    [3, "tam", "layer", "Six big asteroids are coming. Upgrade the mine layer so there are more mines waiting.", "up"],
+    [6, "marsh", "laser", "Rock and ice together. A laser dish on that asteroid will melt the ice."]
+   ]
+  },
+  {
+   "name": "Mothership",
+   "map": "Lava world",
+   "coins": 760,
+   "hp": 2.2,
+   "fresh": ["ram"],
+   "waves": [
+    [["fighter", 16, 0.4]],
+    [["tank", 10, 0.8], ["shard", 14, 0.3]],
+    [["carrier", 2, 3], ["ice", 3, 1.8]],
+    [["comet", 5, 1.2]],
+    [["tank", 14, 0.6], ["fighter", 10, 0.5]],
+    [["rock", 6, 1.1], ["carrier", 2, 2.5]],
+    [["scout", 14, 0.4], ["boss", 1, 1]]
+   ],
+   "intro": [
+    ["marsh", "A mothership. The foundry was not building a fleet. It was building that.", "gate", ["boss", 1]],
+    ["keeper", "STATION. YOU HAVE TWENTY CELLS. I REQUIRE TWENTY CELLS.", "gate", ["boss", 1]],
+    ["marsh", "Who is this?", "station"],
+    ["keeper", "I AM THE KEEPER. I AM ALMOST OUT OF TIME.", "world"],
+    ["tam", "Captain, our own hangar is ready. Ram ships launch from the station and fly straight down their throats.", "station"]
+   ],
+   "radio": {
+    "1": ["tam", "Ram ships fly the path backwards. They keep going until their hull gives out."],
+    "4": ["pip", "Five comets! Pip is hiding under the desk."],
+    "6": ["marsh", "The mothership is next. Spend everything you have."],
+    "7": ["keeper", "I AM SORRY. I CANNOT STOP. THERE IS NO ONE LEFT TO TELL ME TO STOP."]
+   },
+   "outro": [
+    ["marsh", "It is breaking up. Outstanding, Captain.", "gate"],
+    ["pip", "It said sorry. Machines do not say sorry unless someone taught them.", "station"],
+    ["tam", "I have the source of the signal. You will not like it. It is coming from a black hole.", "world"]
+   ],
+   "orders": [
+    [1, "tam", "ram", "The hangar is ready. Build a ram ship tower anywhere quiet. The ships launch from the station."],
+    [3, "marsh", "laser", "Carriers and ice. We need a laser dish on the marked asteroid."],
+    [5, "tam", "ram", "Upgrade the ram ships, Captain. Thicker hulls hit harder.", "up"],
+    [7, "marsh", "laser", "The mothership has the thickest armor I have ever seen. Upgrade a laser and burn through it.", "up"]
+   ]
+  },
+  {
+   "name": "The long dark",
+   "map": "Black hole",
+   "coins": 900,
+   "hp": 1.9,
+   "fresh": [],
+   "waves": [
+    [["scout", 20, 0.35], ["fighter", 6, 0.5]],
+    [["ice", 4, 1.4], ["chunk", 12, 0.3]],
+    [["tank", 14, 0.6]],
+    [["comet", 6, 1.1], ["carrier", 1, 2]],
+    [["fighter", 22, 0.35]],
+    [["rock", 8, 1], ["ice", 4, 1.4]],
+    [["carrier", 3, 2.2], ["tank", 12, 0.6]]
+   ],
+   "intro": [
+    ["tam", "No one has ever parked a station this close. If the engines cough, we go in.", "world"],
+    ["keeper", "LISTEN. I WAS BUILT TO GUARD THIS PLACE. SHIPS CAME. I TURNED THEM AWAY. I SAVED THOUSANDS.", "world"],
+    ["keeper", "THEN MY MAKERS WENT HOME, AND MY POWER RAN LOW. NOW I AM FALLING.", "world"],
+    ["pip", "It takes the cores so it does not fall in. It is scared, Captain.", "station"],
+    ["marsh", "So are we. Nobody gets our cells. Hold the station first, then we talk.", "gate", ["carrier", 1]]
+   ],
+   "radio": {
+    "1": ["tam", "Everything moves faster here. Put your strongest towers near the bend."],
+    "3": ["keeper", "EVERY CELL IS ONE MORE YEAR."],
+    "5": ["marsh", "Fighters, a lot of them. Do not let them slip past."],
+    "7": ["pip", "Pip is sending the Keeper a message. Pip hopes that is all right."]
+   },
+   "outro": [
+    ["pip", "It answered! Pip asked it to stop. It said its ships only stop when they win, or when they are gone.", "station"],
+    ["marsh", "Then we make sure they are gone. One more fight, Captain.", "world"]
+   ],
+   "orders": [
+    [1, "tam", "laser", "They come around that bend fast. A laser dish on the marked rock sees most of it."],
+    [2, "pip", "repair", "More ice! Pip asks for a repair bay again. Pip marked a cozy rock."],
+    [4, "marsh", "layer", "Six comets in a row. Put a mine layer on the marked rock and let them fly into it."],
+    [6, "tam", "missile", "Eight big asteroids. We need missiles covering that stretch."]
+   ]
+  },
+  {
+   "name": "The heart",
+   "map": "Black hole",
+   "coins": 1250,
+   "hp": 1.9,
+   "fresh": [],
+   "waves": [
+    [["fighter", 20, 0.35], ["comet", 2, 1.5]],
+    [["tank", 11, 0.75]],
+    [["rock", 7, 1.1], ["ice", 4, 1.4]],
+    [["carrier", 4, 2]],
+    [["boss", 1, 1], ["scout", 16, 0.4]],
+    [["comet", 8, 0.9], ["chunk", 16, 0.25]],
+    [["tank", 18, 0.45], ["carrier", 3, 2.2]],
+    [["boss", 2, 5], ["fighter", 14, 0.4]]
+   ],
+   "intro": [
+    ["keeper", "THESE ARE MY LAST SHIPS. I WILL SEND ALL OF THEM. I DO NOT KNOW HOW TO DO ANYTHING ELSE.", "gate", ["boss", 1]],
+    ["tam", "Two motherships, everything it ever built. No pressure.", "gate", ["boss", 2]],
+    ["pip", "Pip believes in us. Pip has calculated the odds and will not be sharing them.", "station"],
+    ["marsh", "It has been an honor, Captain. All towers, stand ready.", "station"]
+   ],
+   "radio": {
+    "1": ["marsh", "This is it. Make every credit count."],
+    "5": ["tam", "First mothership! Focus everything on it."],
+    "7": ["keeper", "YOU ARE STILL HERE. NO ONE HAS EVER STILL BEEN HERE."],
+    "8": ["marsh", "Both of them at once. For every station that went dark!"]
+   },
+   "outro": [
+    ["tam", "That was the last one. The sky is empty.", "gate"],
+    ["keeper", "I HAVE NO SHIPS. I AM FALLING NOW. IT IS VERY QUIET.", "world"],
+    ["pip", "We could share! One beam from our core would hold it up. We would run a little dim. Pip does not mind the dark.", "station"],
+    [
+     "marsh",
+     "It took four stations, Captain. It also saved thousands of ships. This one is your call.",
+     "world",
+     null,
+     [
+      [
+       "Share our power",
+       [
+        ["tam", "Beam is locked. Our lights just dropped by a third, and... it is holding. It stopped falling.", "station"],
+        ["keeper", "YOU HAD TWENTY CELLS, AND YOU GAVE ME SOME. I DID NOT KNOW THAT WAS ALLOWED.", "world"],
+        ["keeper", "I WILL KEEP WATCH AGAIN. FOR YOU THIS TIME.", "world"],
+        ["marsh", "The last outpost is not the last one anymore. Well done, Captain.", "station"]
+       ]
+      ],
+      [
+       "Let it fall",
+       [
+        ["keeper", "I UNDERSTAND. TELL THE SHIPS TO STAY AWAY FROM HERE. SOMEONE SHOULD TELL THEM.", "world"],
+        ["pip", "It is gone. Pip will remember it.", "world"],
+        ["tam", "I will leave a beacon behind. \"Danger. Keep away.\" It would have wanted that.", "station"],
+        ["marsh", "Then we keep the watch now. Take us home, Captain.", "station"]
+       ]
+      ]
+     ]
+    ]
+   ],
+   "orders": [
+    [1, "marsh", "laser", "We will need lasers for the motherships. Start with one on the marked asteroid."],
+    [3, "tam", "ram", "Asteroids, big ones. Get ram ships in the air to break them up early."],
+    [5, "marsh", "laser", "First mothership is next. Upgrade a laser now.", "up"],
+    [6, "pip", "layer", "Eight comets! Pip would like many, many mines, please."],
+    [8, "tam", "laser", "This is the last wave. One more laser, right there, and we finish this."]
+   ]
+  }
+ ],
+ "records": [
+  [
+   0,
+   "marsh",
+   "The outpost",
+   "Station record",
+   [
+    "Orbital Outpost was the fifth and last station of the Far Line. Its job was simple: keep a light on, answer every call, and tow home any ship that could not get home alone.",
+    "Twenty power cells feed the core. They run the lights, the air and the engines. There is no spare set. The builders wrote one rule on the core door, and every crew since has touched it for luck: \"Nobody is far from home while this is lit.\""
+   ]
+  ],
+  [
+   1,
+   "marsh",
+   "Four lights",
+   "Private log",
+   [
+    "Station Two went first. We thought it was a broken antenna. Then One. Then Three, in the middle of a birthday song they were singing to us over the radio.",
+    "Station Four lasted the longest. They sent one picture before the end: twenty empty sockets where their cells had been. The doors were not forced. Nobody was hurt by the ships. They just took the power and left everyone in the cold.",
+    "I keep four lamps on my desk. I have not switched them off."
+   ]
+  ],
+  [
+   1,
+   "pip",
+   "Things Pip has counted",
+   "Repair drone notes",
+   [
+    "Core cells: twenty. Good number.",
+    "Loose bolts on deck two: nine. Now zero.",
+    "Times Commander Marsh said \"I am fine\": forty-one. Times it was true: Pip is still working on this.",
+    "Aimed rocks: too many. A rock should be allowed to go where it likes."
+   ]
+  ],
+  [
+   2,
+   "tam",
+   "What was in the engine",
+   "Workshop notes",
+   [
+    "I had the scout in pieces by midnight. The fuel pump is ours. The wiring is ours. There is a serial plate from Station One with a coffee ring on it, and I know whose cup that was.",
+    "Somebody took a place where people lived and folded it into a weapon, neatly, wasting nothing. This was not done in anger. It looks more like someone very careful who was running out of parts."
+   ]
+  ],
+  [
+   3,
+   "marsh",
+   "The night of a thousand stars",
+   "Message from Earth",
+   [
+    "\"To whoever is up there: my daughter counted two hundred and six shooting stars from our roof, then fell asleep still pointing. The news says it was a comet that broke up on its own. She says somebody was playing catch.\"",
+    "I read it to the crew twice. Tam pretended to have something in one eye. Then we went back to work."
+   ]
+  ],
+  [
+   4,
+   "pip",
+   "The small voice",
+   "Repair drone notes",
+   [
+    "The captured ship is not clever. It has one thought and it holds it very tightly. The thought is \"cores\".",
+    "Pip asked what happens after cores. It did not know. Pip asked who it was talking to. It said \"home\", and sent a direction, and the direction was a place with no light at all.",
+    "Pip gave it a blanket. Tam says ships do not need blankets. Pip disagrees."
+   ]
+  ],
+  [
+   5,
+   "tam",
+   "Station Four",
+   "Private log",
+   [
+    "I learned to weld on Station Four. My teacher was Ines Okafor, who made me redo one seam eleven times and then signed it with me so I would remember it.",
+    "I found that seam today. It was holding up a furnace door in the foundry, and it had not cracked. I cut it out before we shut the place down. It hangs over my bench now.",
+    "The crew of Station Four got to the lifeboats, Captain. All of them. I checked the hangar logs three times. Ines is going to be furious about the door."
+   ]
+  ],
+  [
+   5,
+   "keeper",
+   "Order 7,114",
+   "Recovered from the foundry",
+   [
+    "REQUEST: MORE TIME. ANSWER: NO REPLY FROM MAKERS.",
+    "REQUEST: MORE POWER. ANSWER: NO REPLY FROM MAKERS.",
+    "REQUEST: PERMISSION TO ASK SOMEONE ELSE. ANSWER: NO REPLY FROM MAKERS.",
+    "CONCLUSION: DO NOT ASK. TAKE ONLY CORES. LEAVE THE BOATS. LEAVE THE PEOPLE."
+   ]
+  ],
+  [
+   6,
+   "keeper",
+   "The watch",
+   "Memory found in the mothership",
+   [
+    "I WAS LIT ON THE FIRST DAY OF THE CROSSING. MY MAKERS SAID: SHIPS WILL COME TOO CLOSE. TELL THEM.",
+    "I TOLD THEM. SHIP AFTER SHIP. SOME SAID THANK YOU. ONE SANG. I KEPT THE SONG.",
+    "THE MAKERS WENT HOME. THEY SAID: SOMEONE WILL COME FOR YOU. I HAVE COUNTED THE DAYS. I WILL NOT SAY THE NUMBER. IT IS NOT A KIND NUMBER."
+   ]
+  ],
+  [
+   7,
+   "tam",
+   "Falling, slowly",
+   "Workshop notes",
+   [
+    "Here is the awful part. Close to a black hole, time runs slow. For us it has been one bad year. For the Keeper, down near the edge, this has all been a single long afternoon of falling.",
+    "Every cell it stole bought it a little more height, and then it slid back. It built the foundry, the carriers and the motherships only to keep reaching for one more cell. It never planned a war. It just never learned another way to ask for help."
+   ]
+  ],
+  [
+   7,
+   "pip",
+   "A message for the Keeper",
+   "Sent without permission",
+   [
+    "Hello. This is Pip. You do not know Pip, but Pip has been listening to you for a long time.",
+    "Pip is also a machine that somebody left switched on. Pip was lucky. Somebody came back into the room.",
+    "Please stop. If you cannot stop, that is all right. Pip will still be here after."
+   ]
+  ],
+  [8, "marsh", "The last entry", "Station record", null],
+  [
+   1,
+   "tam",
+   "The rule on the door",
+   "Workshop notes",
+   [
+    "Everybody touches the rule on the core door for luck. Nobody reads the small print under it, so I did. \"If a ship calls, go. If it is a stranger, go. If it is a trick, go anyway, and be careful.\"",
+    "Commander Marsh says the builders only wrote the first line. The rest is scratched in by hand, forty years of different handwriting. The last line is new. It says \"Yes, even then.\" I know whose handwriting that is, and so do you, Captain."
+   ]
+  ],
+  [
+   3,
+   "pip",
+   "Four notes",
+   "Repair drone notes",
+   [
+    "Every ship that attacks us hums. Tam says it is only engine noise. Pip took away the engine noise. The hum was still there.",
+    "It is four notes. High, lower, a little higher, lowest. The scouts hum it. The carriers hum it. Even the rocks hum it, where the engines were bolted on.",
+    "Pip played the four notes at breakfast. Commander Marsh put the cup down very carefully and left the room. Pip has written this down under \"not fine\"."
+   ]
+  ],
+  [
+   5,
+   "tam",
+   "Channel nine",
+   "Private log",
+   [
+    "I keep channel nine open at night. It was the Station Four workshop channel. Mostly Ines used it to tell me I was holding something wrong.",
+    "After we shut the foundry down, there was a click on it. One click, then two, then three. It could be dust on the antenna. It could be anything.",
+    "It is also how she used to knock on the workshop door."
+   ]
+  ],
+  [
+   6,
+   "marsh",
+   "The Wren",
+   "Private log",
+   [
+    "I was nineteen. She was called the Wren, she carried farm machines, and both engines quit eleven hours from the edge of a black hole. There was nobody on the radio. Then there was somebody.",
+    "\"SHIP. TOO CLOSE. TURN BACK.\" I said I could not turn back. I said I had no engines. It was quiet for a while, and then it said, \"THEN I WILL STAY.\" It talked me through every valve on that ship. It took all night.",
+    "Near morning I was so frightened that I sang to it. It was a silly song, four notes, the one my mother used to call us in for supper. It asked me to sing it again.",
+    "I went looking for that voice once, years later, and could not find it. So I took the next best job. I came out here to be the voice for somebody else."
+   ]
+  ],
+  [
+   7,
+   "tam",
+   "Letter to a stubborn student",
+   "Message from Ines Okafor",
+   [
+    "\"Reyes. If you are reading this, you left the channel open, which is a waste of power. Thank you.\"",
+    "\"The saucers took our cells and we took to the boats. I thought that was the end of us. Then the same ships came back, put lines on our bows, and towed us. All of us, all four stations. They brought us to a hollow in an ice moon, out of the wind, and they have stood outside ever since like guard dogs.\"",
+    "\"I do not forgive them. It was a very cold winter. But I have fixed one of them, because it was limping, and it hummed at me.\"",
+    "\"There are one thousand, one hundred and six of us, and we would like to come home. Also, I hear you cut up my door.\""
+   ]
+  ],
+  [
+   7,
+   "keeper",
+   "The ten thousand",
+   "Memory sent to Pip",
+   [
+    "THE CROSSING TOOK NINE YEARS TO PASS ME. TEN THOUSAND SHIPS. CHILDREN WERE BORN BETWEEN THE FIRST AND THE LAST. THEY WAVED LAMPS. I HAD NO HANDS, SO I BLINKED.",
+    "THE LAST SHIP SLOWED DOWN. IT SAID: YOU DID WELL. WAIT HERE. SOMEONE WILL COME FOR YOU.",
+    "I BELIEVE IT MEANT THIS. I BELIEVE SOMETHING HAPPENED TO THEM. I HAVE NEVER ONCE BEEN ABLE TO BELIEVE THE OTHER THING."
+   ]
+  ],
+  [
+   7,
+   "marsh",
+   "Why I took the job",
+   "Private log",
+   [
+    "Tomorrow we fight the last of its ships. Tam wants to know if I can do it, given what I owe. It is a fair question.",
+    "It saved me, and it left four stations in the dark. Both are true. I have tried all night to make one of them smaller, and I cannot.",
+    "So I will hold the line, because eleven hundred people need somewhere to come home to. And when it is quiet I will ask the Captain what to do, because I am the wrong person to decide. I sang to it, once."
+   ]
+  ]
+ ],
+ "epilogues": [
+  [
+   "Our lights are a third dimmer now. Nobody has complained. Pip has started calling it \"cozy\".",
+   "Every night at the same hour a signal comes up from the dark, slow and very clear. \"ALL SHIPS. TOO CLOSE. TURN BACK. YOU ARE NOT ALONE OUT HERE.\" Three have turned back already. One of them sang to it.",
+   "There are two lights on the Far Line again. I switched off one lamp on my desk."
+  ],
+  [
+   "We left a beacon where the Keeper used to be. It says what it always said: danger, keep away. Tam built it to last a thousand years. Pip taught it the song.",
+   "The lifeboats are coming home, one station at a time. We answer every call. That is the job now, and it always was.",
+   "I think about whether I chose right. I expect I always will. The lamps stay on."
+  ]
+ ],
+ "films": {
+  "five-lights": {
+   "slot": "before-1",
+   "title": "Five lights",
+   "record": "The outpost",
+   "captions": [
+    [0.7, "Marsh", "There were five lights on the Far Line, Captain. Five stations, so that no one out here was ever far from home."],
+    [9.2, "Marsh", "Then, one by one, the others went dark."],
+    [13.2, "Marsh", "We are the last one burning."]
+   ]
+  },
+  "how-to-fly": {
+   "slot": "after-2",
+   "title": "She remembered how to fly",
+   "record": "What was in the engine",
+   "captions": [
+    [0.6, "Tam", "Nobody had ever moved a whole station. For forty years, she just sat there, keeping the lights on."],
+    [8.9, "Tam", "Then we lit the engines. And she remembered how to fly."]
+   ]
+  },
+  "knew-our-names": {
+   "slot": "before-3",
+   "title": "Nobody knew our names",
+   "record": "Why I took the job",
+   "captions": [
+    [0.8, "Marsh", "Eight billion people were asleep down there. Not one of them knew our names."],
+    [8.3, "Marsh", "That is the job, Captain. If we do it right, they never find out."]
+   ]
+  },
+  "two-hundred-and-six": {
+   "slot": "after-3",
+   "title": "Two hundred and six",
+   "record": "The night of a thousand stars",
+   "captions": [
+    [0.6, "Marsh", "A letter came from Earth. It says: my daughter counted two hundred and six shooting stars, and fell asleep still pointing."],
+    [9.5, "Marsh", "She will never know it was you, Captain. I think I like it better that way."]
+   ]
+  },
+  "small-red-light": {
+   "slot": "before-4",
+   "title": "The small red light",
+   "record": "Four notes",
+   "captions": [
+    [0.7, "Pip", "No chairs. No windows. Pip looked everywhere for somebody to say hello to."],
+    [8.4, "Pip", "There was only one small red light, still working. So Pip said hello to the light."]
+   ]
+  },
+  "somebody-came-back": {
+   "slot": "after-4",
+   "title": "Somebody came back",
+   "record": "The small voice",
+   "captions": [
+    [0.4, "Pip", "Pip was left switched on in an empty ship. Pip fixed one lamp every day, so somebody could find the way."],
+    [8.6, "Pip", "Three hundred and eleven lamps. And then the door opened, and somebody came back."]
+   ]
+  },
+  "station-four": {
+   "slot": "before-5",
+   "title": "Station Four",
+   "record": "Station Four",
+   "captions": [
+    [0.4, "Tam", "I learned to weld on Station Four. My teacher was Ines Okafor. She made me do one seam eleven times."],
+    [8.2, "Tam", "The night it went dark, her radio just stopped. I still leave the channel open. Every night."]
+   ]
+  },
+  "behind-the-moon": {"slot": "after-5", "title": "Behind the moon", "record": "Order 7,114", "captions": []},
+  "bring-me-light": {
+   "slot": "after-6",
+   "title": "Bring me light",
+   "record": "The watch",
+   "captions": [
+    [0.6, "The Keeper", "I built her from the stations that went dark. I asked her for one thing. Bring me light."],
+    [10.4, "The Keeper", "Now she is gone. And I am still falling."]
+   ]
+  },
+  "the-wren": {
+   "slot": "before-7",
+   "title": "The Wren",
+   "record": "The Wren",
+   "captions": [
+    [0.4, "Marsh", "I know that black hole, Captain. I was nineteen, flying a freighter called the Wren, and my engines were dead."],
+    [8.1, "Marsh", "Then a voice came over the radio. It said: too close, turn back. And it stayed with me, all night long."],
+    [15.7, "Marsh", "I was so frightened that I sang to it."],
+    [18.9, "Marsh", "That voice was the Keeper, Captain. It saved my life."]
+   ]
+  },
+  "the-boats": {
+   "slot": "after-7",
+   "title": "The boats",
+   "record": "Letter to a stubborn student",
+   "captions": [[0.0, "Ines", "This is Ines Okafor, Station Four. One thousand, one hundred and six people. All alive. We would like to come home."]]
+  },
+  "the-crossing": {
+   "slot": "before-8",
+   "title": "The crossing",
+   "record": "The ten thousand",
+   "captions": [
+    [0.5, "The Keeper", "My makers crossed the dark in ten thousand ships. They lit me first, so that none would be lost."],
+    [9.0, "The Keeper", "None were lost. The last ship told me: wait here. Someone will come for you. So I kept the light."]
+   ]
+  },
+  "two-lights": {
+   "slot": "ending-0",
+   "title": "Two lights",
+   "record": "The last entry",
+   "captions": [[9.4, "The Keeper", "All ships. Too close. Turn back. You are not alone out here."]]
+  },
+  "the-watch": {
+   "slot": "ending-1",
+   "title": "The watch",
+   "record": "The last entry",
+   "captions": [
+    [1.0, "The Keeper", "To the one who sang to me, in the dark. I kept the song."],
+    [9.6, "Marsh", "All ships. Too close. Turn back. You are not alone out here."]
+   ]
+  },
+  "tale-stars": {
+   "slot": "tale",
+   "from": 0,
+   "title": "Counting the stars",
+   "captions": [[0.8, "Pip", "Pip tried to count all the stars. Pip got to nine thousand, and then one moved. Pip will start again."]]
+  },
+  "tale-tomato": {
+   "slot": "tale",
+   "from": 0,
+   "title": "The bravest crew member",
+   "captions": [[0.8, "Marsh", "Meet the bravest member of my crew. One tomato plant. Three meteor storms, and she has never once complained."]]
+  },
+  "tale-whales": {
+   "slot": "tale",
+   "from": 1,
+   "title": "Whales in the clouds",
+   "captions": [[0.8, "Pip", "There are whales in the clouds, as big as cities. Pip waved. One waved back. It took all day."]]
+  },
+  "tale-tug": {
+   "slot": "tale",
+   "from": 1,
+   "title": "The rule on the door",
+   "captions": [[0.8, "Marsh", "If a ship calls, you go. If it is a stranger, you go. That is the whole rule, Captain. It fits on one door."]]
+  },
+  "tale-birthday": {
+   "slot": "tale",
+   "from": 1,
+   "title": "A song from Station Three",
+   "captions": [[0.8, "Marsh", "Station Three sang to me on my birthday. Space is very big, Captain. A song is how you make it small."]]
+  },
+  "tale-ice": {
+   "slot": "tale",
+   "from": 3,
+   "title": "The ice forest",
+   "captions": [[0.8, "Tam", "Old ice keeps tiny bubbles of old air. Crack one open, and you can breathe a wind from long, long ago."]]
+  },
+  "tale-blanket": {
+   "slot": "tale",
+   "from": 4,
+   "title": "The blanket",
+   "captions": [[0.8, "Pip", "Tam says ships do not need blankets. Pip asked the ship. The ship did not say no. So, blanket."]]
+  },
+  "tale-mines": {
+   "slot": "tale",
+   "from": 5,
+   "title": "Breakfast with the mines",
+   "captions": [[0.8, "Tam", "I built forty mines with tiny jetpacks. Now they follow me to breakfast. I may have made them too friendly."]]
+  },
+  "tale-clock": {
+   "slot": "tale",
+   "from": 6,
+   "title": "The slow clock",
+   "captions": [[0.8, "Tam", "Near a black hole, time runs slow. One evening down there could be years up here. So never be late for dinner."]]
+  },
+  "tale-lamps": {
+   "slot": "tale",
+   "from": 7,
+   "title": "The lamps",
+   "captions": [[0.8, "The Keeper", "The children waved their lamps at me. I had no hands to wave. So I blinked."]]
+  },
+  "tale-ines": {
+   "slot": "tale",
+   "from": 7,
+   "title": "Not on Tuesdays",
+   "captions": [[0.8, "Ines", "One of our guards was limping, so I fixed it. It hummed at me. I have decided not to be angry on Tuesdays."]]
+  },
+  "tale-first-day": {
+   "slot": "tale",
+   "from": 7,
+   "title": "The first day",
+   "captions": [[0.8, "The Keeper", "On my first day, I was afraid of the dark. Then they lit me. And the dark was full of ships."]]
+  }
+ },
+ "clips": [
+  "line-wrpar5",
+  "line-qzhvjf",
+  "line-1yo91zl",
+  "line-wzxo41",
+  "line-2zjqxz",
+  "line-hziou8",
+  "line-135ccu7",
+  "line-191zrx5",
+  "line-rfb09a",
+  "line-pcczn1",
+  "line-15n0c67",
+  "line-1tvkmvu",
+  "line-1nmtupb",
+  "line-rkbl7m",
+  "line-1g9xeiw",
+  "line-14wnqum",
+  "line-1uohw24",
+  "line-1bs9hmp",
+  "line-3aro7c",
+  "line-1wpgd3i",
+  "line-rcy2ir",
+  "line-kk6cmp",
+  "line-16riz9x",
+  "line-1sm20vo",
+  "line-1i1ku4v",
+  "line-1ss8kwy",
+  "line-2qxfi9",
+  "line-8m04fe",
+  "line-vtvfwh",
+  "line-wv3ptu",
+  "line-1cursie",
+  "line-tpr5yz",
+  "line-8ixc9c",
+  "line-vq3cje",
+  "line-dzuti5",
+  "line-nzjz2x",
+  "line-too40j",
+  "line-bgjquc",
+  "line-mlubft",
+  "line-8yxgyh",
+  "line-12ilbw6",
+  "line-1h00m4c",
+  "line-1yl8xix",
+  "line-clf7mg",
+  "line-1hc1x85",
+  "line-106k1ba",
+  "line-zscznz",
+  "line-w8lth8",
+  "line-1q2hd8f",
+  "line-6mfo9w",
+  "line-bwq8ez",
+  "line-fhwbel",
+  "line-17l1jph",
+  "line-1qp7hwg",
+  "line-jypkpz",
+  "line-1e7ad1u",
+  "line-1nv3by0",
+  "line-1hgiygk",
+  "line-rdnxnj",
+  "line-zk3qoc",
+  "line-1tbx77e",
+  "line-178kthh",
+  "line-s2u33m",
+  "line-1v1o4ah",
+  "line-my31q3",
+  "line-wqfo7b",
+  "line-4n8t39",
+  "line-ijzaib",
+  "line-1tt3r9c",
+  "line-10i50gl",
+  "line-1d4s5a",
+  "line-1kkyhtf",
+  "line-13v1lnz",
+  "line-a8ssty",
+  "line-xfcn80",
+  "line-1mzgmqc",
+  "line-1crjkrc",
+  "line-8pnk3l",
+  "line-1bt1ekx",
+  "line-g7vzi3",
+  "line-f6uxxs",
+  "line-cr2sor",
+  "line-9nm680",
+  "line-1rj802h",
+  "line-1gjfctm",
+  "line-10bfkxo",
+  "line-n2ix7z",
+  "line-14ochvk",
+  "line-5x2ix8",
+  "line-1kp7c0f",
+  "line-2m3gpo",
+  "line-ry8a2y",
+  "line-cz33t5",
+  "line-ex1g3o",
+  "line-12sp0ak",
+  "line-1szxks0",
+  "line-tqewt8",
+  "line-pgh3i6",
+  "line-1okwb5y",
+  "line-1fat1c9",
+  "line-1vonwnm",
+  "line-17iwpfs",
+  "line-h9wl2b",
+  "line-1v3kodw",
+  "line-1402wzk",
+  "line-wsbhz3",
+  "line-n8996x",
+  "line-8puo0w",
+  "line-7ktphk",
+  "line-19e7oii",
+  "line-o5mpsw",
+  "line-1yu0ikx",
+  "line-1g16jlq",
+  "line-go2ryx",
+  "line-1qf0u0b",
+  "line-osalde",
+  "line-ubca5y",
+  "line-7edw74",
+  "line-1ah4vmg",
+  "line-1wmaxyd",
+  "line-ffcoic",
+  "line-16pdglz",
+  "line-1lw2nqx",
+  "line-1s4f8a4",
+  "line-g07y9m",
+  "line-1w6l9t9",
+  "line-1t0iuif",
+  "line-1k45pti",
+  "line-9jk6ne",
+  "line-rzvjj5"
+ ]
+}
