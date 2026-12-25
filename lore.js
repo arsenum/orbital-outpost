@@ -13,6 +13,35 @@ const LORE = [
   [7, 'tam', 'Falling, slowly', 'Workshop notes', ['Here is the awful part. Close to a black hole, time runs slow. For us it has been one bad year. For the Keeper, down near the edge, this has all been a single long afternoon of falling.', 'Every cell it stole bought it a little more height, and then it slid back. It built the foundry, the carriers and the motherships only to keep reaching for one more cell. It never planned a war. It just never learned another way to ask for help.']],
   [7, 'pip', 'A message for the Keeper', 'Sent without permission', ['Hello. This is Pip. You do not know Pip, but Pip has been listening to you for a long time.', 'Pip is also a machine that somebody left switched on. Pip was lucky. Somebody came back into the room.', 'Please stop. If you cannot stop, that is all right. Pip will still be here after.']],
   [8, 'marsh', 'The last entry', 'Station record', null],
+  [1, 'tam', 'The rule on the door', 'Workshop notes', [
+    'Everybody touches the rule on the core door for luck. Nobody reads the small print under it, so I did. "If a ship calls, go. If it is a stranger, go. If it is a trick, go anyway, and be careful."',
+    'Commander Marsh says the builders only wrote the first line. The rest is scratched in by hand, forty years of different handwriting. The last line is new. It says "Yes, even then." I know whose handwriting that is, and so do you, Captain.']],
+  [3, 'pip', 'Four notes', 'Repair drone notes', [
+    'Every ship that attacks us hums. Tam says it is only engine noise. Pip took away the engine noise. The hum was still there.',
+    'It is four notes. High, lower, a little higher, lowest. The scouts hum it. The carriers hum it. Even the rocks hum it, where the engines were bolted on.',
+    'Pip played the four notes at breakfast. Commander Marsh put the cup down very carefully and left the room. Pip has written this down under "not fine".']],
+  [5, 'tam', 'Channel nine', 'Private log', [
+    'I keep channel nine open at night. It was the Station Four workshop channel. Mostly Ines used it to tell me I was holding something wrong.',
+    'After we shut the foundry down, there was a click on it. One click, then two, then three. It could be dust on the antenna. It could be anything.',
+    'It is also how she used to knock on the workshop door.']],
+  [6, 'marsh', 'The Wren', 'Private log', [
+    'I was nineteen. She was called the Wren, she carried farm machines, and both engines quit eleven hours from the edge of a black hole. There was nobody on the radio. Then there was somebody.',
+    '"SHIP. TOO CLOSE. TURN BACK." I said I could not turn back. I said I had no engines. It was quiet for a while, and then it said, "THEN I WILL STAY." It talked me through every valve on that ship. It took all night.',
+    'Near morning I was so frightened that I sang to it. It was a silly song, four notes, the one my mother used to call us in for supper. It asked me to sing it again.',
+    'I went looking for that voice once, years later, and could not find it. So I took the next best job. I came out here to be the voice for somebody else.']],
+  [7, 'tam', 'Letter to a stubborn student', 'Message from Ines Okafor', [
+    '"Reyes. If you are reading this, you left the channel open, which is a waste of power. Thank you."',
+    '"The saucers took our cells and we took to the boats. I thought that was the end of us. Then the same ships came back, put lines on our bows, and towed us. All of us, all four stations. They brought us to a hollow in an ice moon, out of the wind, and they have stood outside ever since like guard dogs."',
+    '"I do not forgive them. It was a very cold winter. But I have fixed one of them, because it was limping, and it hummed at me."',
+    '"There are one thousand, one hundred and six of us, and we would like to come home. Also, I hear you cut up my door."']],
+  [7, 'keeper', 'The ten thousand', 'Memory sent to Pip', [
+    'THE CROSSING TOOK NINE YEARS TO PASS ME. TEN THOUSAND SHIPS. CHILDREN WERE BORN BETWEEN THE FIRST AND THE LAST. THEY WAVED LAMPS. I HAD NO HANDS, SO I BLINKED.',
+    'THE LAST SHIP SLOWED DOWN. IT SAID: YOU DID WELL. WAIT HERE. SOMEONE WILL COME FOR YOU.',
+    'I BELIEVE IT MEANT THIS. I BELIEVE SOMETHING HAPPENED TO THEM. I HAVE NEVER ONCE BEEN ABLE TO BELIEVE THE OTHER THING.']],
+  [7, 'marsh', 'Why I took the job', 'Private log', [
+    'Tomorrow we fight the last of its ships. Tam wants to know if I can do it, given what I owe. It is a fair question.',
+    'It saved me, and it left four stations in the dark. Both are true. I have tried all night to make one of them smaller, and I cannot.',
+    'So I will hold the line, because eleven hundred people need somewhere to come home to. And when it is quiet I will ask the Captain what to do, because I am the wrong person to decide. I sang to it, once.']],
 ];
 const FATE = [
   ['Our lights are a third dimmer now. Nobody has complained. Pip has started calling it "cozy".', 'Every night at the same hour a signal comes up from the dark, slow and very clear. "ALL SHIPS. TOO CLOSE. TURN BACK. YOU ARE NOT ALONE OUT HERE." Three have turned back already. One of them sang to it.', 'There are two lights on the Far Line again. I switched off one lamp on my desk.'],
@@ -20,17 +49,18 @@ const FATE = [
 ];
 const loreText = i => LORE[i][4] || FATE[store.get('fate', 0)] || FATE[0], loreOpen = i => progress.done >= LORE[i][0], loreRead = () => store.get('lore', []);
 const loreNew = () => LORE.reduce((n, _, i) => n + (loreOpen(i) && !loreRead().includes(i)), 0), loreFrom = done => LORE.filter(l => l[0] === done && done).map(l => `"${l[2]}"`).join(' and ');
+const SHELF = LORE.map((_, i) => i).sort((a, b) => LORE[a][0] - LORE[b][0]);   // the order on the shelf; read records are remembered by their place in LORE, so new ones go at its end
 let record = 0; talkers.lore = dial('lface', { solo: true });
-document.getElementById('shelf').innerHTML = LORE.map(([, who, title], i) => `<button class="quest" id="l${i}" style="--hue:${CAST[who].hue}"><i style="background:var(--hue)"></i><b>${title}</b><small id="ls${i}"></small></button>`).join('');
+document.getElementById('shelf').innerHTML = SHELF.map(i => { const [, who, title] = LORE[i]; return `<button class="quest" id="l${i}" style="--hue:${CAST[who].hue}"><i style="background:var(--hue)"></i><b>${title}</b><small id="ls${i}"></small></button>`; }).join('');
 LORE.forEach((_, i) => document.getElementById('l' + i).onclick = () => openRecord(i));
 function shelf() { const seen = loreRead(); LORE.forEach((l, i) => { const ok = loreOpen(i), b = $('l' + i); b.disabled = !ok; b.querySelector('b').textContent = ok ? l[2] : 'Sealed record'; put('ls' + i, ok ? seen.includes(i) ? '' : 'New' : `Mission ${l[0]}`); }); const n = loreNew(); $('tabl').textContent = n ? `Archive (${n})` : 'Archive'; }
 function openRecord(i) {
   record = i; const [, who, title, kind] = LORE[i], c = CAST[who]; $('lore').style.setProperty('--hue', c.hue); put('ltitle', title); put('lkind', `${kind}. ${c.name}`);
   $('ltext').replaceChildren(...loreText(i).map(t => Object.assign(document.createElement('p'), { textContent: t }))); $('ltext').scrollTop = 0;
-  const seen = loreRead(); if (!seen.includes(i)) store.set('lore', [...seen, i]); shelf(); $('lore').hidden = false; talkers.lore.pause(false); talkers.lore.focus(who); $('lnext').hidden = nextRecord() < 0; $('lclose').focus({ preventScroll: true });
+  const seen = loreRead(); if (!seen.includes(i)) store.set('lore', [...seen, i]); shelf(); $('lore').hidden = false; talkers.lore.pause(false); talkers.lore.focus(who); $('lnext').hidden = nextRecord() < 0; $('lwatch').hidden = !filmOf(i); $('lclose').focus({ preventScroll: true });
 }
-const nextRecord = () => LORE.findIndex((_, i) => i > record && loreOpen(i));
+const nextRecord = () => SHELF.slice(SHELF.indexOf(record) + 1).find(loreOpen) ?? -1;
 function closeRecord() { if ($('lore').hidden) return; $('lore').hidden = true; talkers.lore.pause(true); $('l' + record).focus({ preventScroll: true }); }
 document.getElementById('lnext').onclick = () => openRecord(nextRecord()); document.getElementById('lclose').onclick = closeRecord;
 document.getElementById('lore').onclick = e => { if (e.target.id === 'lore') closeRecord(); };
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('lore').hidden) { e.stopImmediatePropagation(); closeRecord(); } }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !filmOn && !$('lore').hidden) { e.stopImmediatePropagation(); closeRecord(); } }, true);

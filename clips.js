@@ -36,7 +36,7 @@ talkers.battle.stop();
 CrewCall.ontrouble = why => { document.getElementById('ver').textContent = document.getElementById('ver').textContent.split('. Video')[0] + '. Video problem: ' + why; };   // so a player can say what went wrong
 const cooled = id => crew.t - (crew.last[id] ?? -1e9) > CLIPS[id][2];
 function cue(...ids) {                                   // ask for a clip; the one played longest ago wins
-  if (mode !== 'play' || tale.on) return; const id = ids.filter(cooled).sort((a, b) => (crew.last[a] ?? -1e9) - (crew.last[b] ?? -1e9))[0]; if (!id) return;
+  if (mode !== 'play' || tale.on || filmOn) return; const id = ids.filter(cooled).sort((a, b) => (crew.last[a] ?? -1e9) - (crew.last[b] ?? -1e9))[0]; if (!id) return;
   const w = CLIPS[id][3]; if (crew.next && CLIPS[crew.next][3] >= w) return; crew.next = id; crew.wait = w > 3 ? 9 : 4;
 }
 function showClip(id) { const w = CLIPS[id][3], { clip, who, words } = version(id, ...CLIPS[id]); crew.last[id] = crew.t; talkers.battle.say(who, clip, { weight: w, urgent: w > 3, words }); }
@@ -47,7 +47,7 @@ talkers.battle.onturn = (who, id) => {
 document.getElementById('cask').onclick = () => { if (crew.ask && !holding) take(crew.ask); };
 const radioWaits = () => !!talkers.battle.speaker || (tale.left <= 0 && (talkers.battle.busy || (!!crew.next && CLIPS[crew.next][3] > 3)));   // the radio holds its next line meanwhile
 function clipTick(dt) {
-  const on = mode === 'play' && !tale.on, { battle, scene } = talkers;
+  const on = mode === 'play' && !tale.on && !filmOn, { battle, scene } = talkers;
   if (on !== crew.on) { crew.on = on; crew.next = null; if (on) battle.start(); else battle.stop(); $('cast').hidden = !on; }
   battle.mute(mute); scene.mute(mute); battle.pause(on && paused); scene.pause(!tale.on);
   if (!on || paused) return; battle.hold(tale.left > 0 && !tale.video); crew.t += dt;

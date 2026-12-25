@@ -428,7 +428,7 @@ function begin(m, q) {
 }
 const allowed = k => g.q === undefined || STORY_TOOLS[g.q].includes(k);
 function deal() { const n = KINDS.filter(k => { const ok = allowed(k); $('c-' + k).hidden = !ok; $('c-' + k).classList.toggle('fresh', g.q !== undefined && g.q > 0 && STORY[g.q].fresh.includes(k)); return ok; }).length; $('cards').style.setProperty('--n', n); $('cards').style.setProperty('--p', Math.min(5, n)); }   // the story hands out towers mission by mission
-function mission(q) { quest = q; store.set('tsave', savedTale = null); begin(STORY[q].m, q); eye.d = fit.d; fetchLines(STORY[q].intro).then(() => fetchLines(ORDERS[q].map(n => [n[1], n[3]]), Object.values(STORY[q].radio), STORY[q].outro)); playScene(STORY[q].intro, () => { const s = STORY[q].fresh.map(k => TOWERS[k].name); say(q ? `Mission ${q + 1}: ${STORY[q].name}.${s.length ? ` New: ${s.join(' and ')}.` : ''}` : HINT); hintT = 9; }); }
+function mission(q) { quest = q; store.set('tsave', savedTale = null); begin(STORY[q].m, q); eye.d = fit.d; fetchLines(STORY[q].intro).then(() => fetchLines(ORDERS[q].map(n => [n[1], n[3]]), Object.values(STORY[q].radio), STORY[q].outro)); fetchFilm(`after-${q + 1}`); playFilm(`before-${q + 1}`, () => playScene(STORY[q].intro, () => { const s = STORY[q].fresh.map(k => TOWERS[k].name); say(q ? `Mission ${q + 1}: ${STORY[q].name}.${s.length ? ` New: ${s.join(' and ')}.` : ''}` : HINT); hintT = 9; })); }
 function menu() {
   const story = tab === 'story', lore = tab === 'lore'; if (story) mapId = STORY[quest].m; else mapId = store.get('map', 0); if (!MAPS[mapId]) mapId = 0; hush();
   action(false);   mode = 'menu'; sel = holding = null; following = false; paused = false; speed = 1; bits = []; $('end').hidden = true; Object.assign(view, { az: 0, tilt: 0, zoom: 1 });
@@ -447,7 +447,7 @@ function finish(win) {
   action(false); hush(); const q = g.q, tale3 = STORY[q];
   if (tale3 && win && !tale.done && !g.told) {            // the closing scene plays first, then the score
     g.told = true; progress.done = Math.max(progress.done, q + 1); progress.stars[q] = Math.max(progress.stars[q] || 0, starsFor(g.lives)); store.set('tale', progress); store.set('tsave', savedTale = null);
-    return playScene(tale3.outro, () => finish(true));
+    return playScene(tale3.outro, () => playFilm(q === STORY.length - 1 ? `ending-${store.get('fate', 0)}` : `after-${q + 1}`, () => finish(true)));
   }
   if (tale3) {
     const fresh3 = win && LORE.some((l, i) => l[0] === q + 1 && !loreRead().includes(i)) ? loreFrom(q + 1) : '';
@@ -581,6 +581,7 @@ function labels() {
 let last = 0, acc = 0;
 function tick(dt) {
   if (hintT > 0 && (hintT -= dt) <= 0 && mode === 'play') $('hint').textContent = g.wave < 3 ? HINT : '';
+  if (filmOn) return;
   if (tale.on) { sceneTick(dt); clock += dt; for (const b of bits) b.t -= dt; bits = bits.filter(b => b.t > 0); return; }
   if (paused) return;
   if (mode === 'play') { if (!radioWaits()) radioTick(dt); orders(); if (g.q !== undefined && g.wave !== g.heard) { if (g.heard !== undefined || g.wave) radio(STORY[g.q].radio[g.wave]); g.heard = g.wave; } }
@@ -598,12 +599,12 @@ function tick(dt) {
 }
 let slow = 0, seen = 0, drawn = 0;                   // drops resolution, then shadow detail, then the film look, on slow devices
 function frame(n) {
-  const dt = Math.min(.1, (n - last) / 1000); last = n; tick(dt); clipTick(dt); mixTick(dt); labels(); draw(dt); if (++drawn === 120) window.gfxOK = true; requestAnimationFrame(frame);
+  const dt = Math.min(.1, (n - last) / 1000); last = n; tick(dt); clipTick(dt); mixTick(dt); if (!filmOn) { labels(); draw(dt); } if (++drawn === 120) window.gfxOK = true; requestAnimationFrame(frame);
   if (dt < .1) slow += dt; if (++seen < 90) return;
   if (slow / seen > .037) { if (quality > 1) { quality = 1; resize(); } else if (onGPU) { if (quality > .6) { quality -= .2; resize(); } } else if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } else bloom = false; }
   slow = seen = 0;
 }
-const hot = window.claude?.hot; hot?.snapshot(() => mode === 'play' && !g.over ? { orbit: tale.on || busy(g) ? (g.q === undefined ? saved : savedTale) : pack(), speed } : {});
+const hot = window.claude?.hot; hot?.snapshot(() => mode === 'play' && !g.over ? { orbit: tale.on || filmOn || busy(g) ? (g.q === undefined ? saved : savedTale) : pack(), speed } : {});
 addEventListener('resize', () => { show(); resize(); });
 function boot(d) { d?.orbit && MAPS[d.orbit.m] ? (load(d.orbit), speed = d.speed || 1) : menu(); eye.d = fit.d * 1.7; eye.look.copy(fit.look); requestAnimationFrame(n => { last = n; frame(n); }); }
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});

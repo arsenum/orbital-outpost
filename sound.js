@@ -23,7 +23,7 @@ function fx(k, o, vol = 1, rate = 1) {
 }
 const slide = (p, to, t = .15) => p.setTargetAtTime(to, ac.currentTime, t);
 function mixTick(dt) {                                  // called every frame
-  scoreTick(dt); if (!MIX.out) return; const play = mode === 'play' && !document.hidden, talk = play && (!!tale.heard || !!window.clipOn), still = paused || tale.on;
+  scoreTick(dt); if (!MIX.out) return; const play = mode === 'play' && !filmOn && !document.hidden, talk = play && (!!tale.heard || !!window.clipOn), still = paused || tale.on;
   slide(MIX.out.gain, mute || !play ? 0 : .9, .08); slide(MIX.fx.gain, talk ? .42 : 1, talk ? .06 : .35); slide(MIX.bed.gain, play ? (talk ? .16 : .26) : 0, .5);
   let beams = 0; if (play && !still) for (const t of g.towers) if (t.k === 'laser' && t.tgt && t.tgt.hp > 0) beams++; slide(MIX.hum.gain, beams ? .035 + .018 * Math.min(3, beams) : 0, .05);
   if (!play || still) return; MIX.on -= dt;             // ships roar by when they come near the camera
@@ -32,6 +32,6 @@ function mixTick(dt) {                                  // called every frame
 // The score: a calm track between waves and a battle track during them, crossfaded, and lower while somebody speaks.
 const SCORE = typeof Audio === 'undefined' ? [] : ['calm', 'battle'].map(n => Object.assign(new Audio(`music-${n}.mp3`), { loop: true, preload: 'none', volume: 0 }));
 function scoreTick(dt) {
-  const play = mode === 'play' && !mute && !document.hidden && !!ac, hot3 = play && !tale.on && busy(g) && !g.over, talk = !!tale.heard || !!window.clipOn;
+  const play = mode === 'play' && !filmOn && !mute && !document.hidden && !!ac, hot3 = play && !tale.on && busy(g) && !g.over, talk = !!tale.heard || !!window.clipOn;
   SCORE.forEach((a, i) => { const to = play && (i === 1) === hot3 ? (i ? .3 : .26) * (talk ? .45 : 1) * (paused ? .5 : 1) : 0, v = a.volume + (to - a.volume) * Math.min(1, dt * (talk ? 5 : 1.4)); a.volume = v < .004 ? 0 : v; if (to && a.paused) a.play().catch(() => {}); else if (!to && a.volume === 0 && !a.paused) a.pause(); });
 }

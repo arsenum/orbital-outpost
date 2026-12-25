@@ -18,7 +18,7 @@ const world = new T.Group(); scene.add(world); const starlight = new T.Vector3(-
   // the noise repeats in mirror image around the origin, so the dust is taken from a place away from it
   const dust = (a, b) => { const m = new T.Mesh(new T.SphereGeometry(260, 32, 20), new T.MeshBasicMaterial({ side: T.BackSide, depthWrite: false, map: cook(2048, 1024, `vec3 e=d+vec3(3.1,17.3,9.7);float n=fbm(e*2.2+fbm(e*3.)*1.6),m=fbm(e*4.+9.);c=vec3(.0045,.006,.011)+vec3(${a})*pow(smoothstep(.45,.95,n),2.)+vec3(${b})*pow(smoothstep(.42,.9,m*.6+n*.45),2.);
     float o=dot(d,vec3(.6,.48,-.64)), band=exp(-o*o*16.), core=exp(-o*o*90.), lane=smoothstep(.38,.62,fbm(e*vec3(5.)+n*2.)), speck=pow(ns(e*260.),14.)*2.2+pow(ns(e*420.),18.)*2.;
-    c+=band*(.35+n)*vec3(.05,.047,.055)*(1.-lane*.75)+core*vec3(.13,.095,.065)*(1.-lane*.9)*(.5+m)+speck*(band*.2+.02)*vec3(.9,.93,1.)*(1.-lane*.6*band);`) })); m.renderOrder = -9; return m; };
+    c+=band*(.35+n)*vec3(.05,.047,.055)*(1.-lane*.75)+core*vec3(.13,.095,.065)*(1.-lane*.9)*(.5+m)+speck*(band*.07+.004)*vec3(.9,.93,1.)*(1.-lane*.6*band);`) })); m.renderOrder = -9; return m; };
   // planets have their own sunlight, so they show a day side, a dusk line and a night side
   const blank = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
   const WORLD = 'varying vec2 vUv; varying vec3 n,w,tu; void main(){vUv=uv;n=normalize(mat3(modelMatrix)*normal);tu=mat3(modelMatrix)*vec3(normal.z,0.,-normal.x);vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}';
