@@ -1,6 +1,6 @@
-"""Takes the personal name packs and the version line out of the game files inside a built .app.
+"""Takes the personal name packs, two lines about drinks (for the age rating) and the version line out of the game files inside a built .app.
 Usage: python3 store-files.py path/to/App.app"""
-import json, pathlib, shutil, sys
+import json, pathlib, re, shutil, sys
 
 game = next((p.parent for p in pathlib.Path(sys.argv[1]).rglob("sim.js")), None)
 if not game:
@@ -11,6 +11,12 @@ data["packs"] = [p for p in data["packs"] if not p["id"].startswith("name-")]
 index.write_text(json.dumps(data, indent=1) + "\n")
 for folder in (game / "packs").glob("name-*"):
     shutil.rmtree(folder)
+clips = game / "clips.js"
+text = clips.read_text()
+for name in ("clear-6", "win-2"):
+    text = re.sub(r'\{ clip: "%s"[^}]*\}(, )?' % name, "", text)
+    (game / f"clip-{name}.mp4").unlink(missing_ok=True)
+clips.write_text(text)
 style = game / "style.css"
 hide = "\n#ver{display:none}\n"
 if hide not in style.read_text():

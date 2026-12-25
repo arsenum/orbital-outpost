@@ -1,6 +1,6 @@
 #!/bin/sh
 # Makes a built .app ready for App Store signing. It does not sign or upload anything.
-# Run it on a Mac with Xcode 26 or later, on a copy of the .app, after add-icon.sh.
+# Run it on a Mac with Xcode 26 or later, on a copy of the .app, after finish-app.sh.
 # Usage: ./prepare-store.sh path/to/App.app VERSION BUILD     for example: ./prepare-store.sh App.app 1.0.0 1
 set -e
 [ -f "$1/Info.plist" ] && [ -n "$3" ] || { echo "Usage: $0 path/to/App.app VERSION BUILD" >&2; exit 1; }
