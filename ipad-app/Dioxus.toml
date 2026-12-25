@@ -1,0 +1,10 @@
+[application]
+name = "orbital-outpost"
+
+[bundle]
+identifier = "com.arsenum.orbitaloutpost"
+publisher = "Orbital Outpost"
+
+[ios.plist]
+UIStatusBarHidden = true
+UIViewControllerBasedStatusBarAppearance = false

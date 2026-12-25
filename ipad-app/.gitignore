@@ -1,0 +1,7 @@
+target/
+.tools/
+assets/game/
+*.mobileprovision
+*.p12
+*.cer
+*.certSigningRequest

@@ -1,0 +1,66 @@
+//! Orbital Outpost in a Dioxus shell. The game's own page runs, unchanged, in a full-screen
+//! frame, and Dioxus provides the app around it.
+//!
+//! The frame gets the page as text (`srcdoc`) because Dioxus lets its web view load only one
+//! page. A frame also lets the game reload itself, which it does to switch graphics modes.
+use dioxus::prelude::*;
+
+// Fixed folder names, so that the game's relative links work.
+static GAME: Asset = asset!("/assets/game", AssetOptions::folder().with_hash_suffix(false));
+static FONTS: Asset = asset!("/assets/fonts", AssetOptions::folder().with_hash_suffix(false));
+
+/// Dioxus's own index page, plus `viewport-fit=cover` so that the game also fills the strips
+/// that iPadOS keeps for the status bar and the home indicator.
+const INDEX: &str = r#"<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Orbital Outpost</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+</head>
+<body><div id="main"></div></body>
+</html>"#;
+
+const SHELL_CSS: &str = "html,body,#main{margin:0;height:100%;background:#03050c;overflow:hidden}\
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0}";
+
+/// The game's page, with its links pointed at the app's own files.
+fn game_page() -> String {
+    let head = format!(
+        "<head>\n<base href=\"{GAME}/\">\n<link rel=\"stylesheet\" href=\"{FONTS}/fonts.css\">\n<script>{}</script>",
+        include_str!("../assets/shell.js")
+    );
+    include_str!("../assets/game/index.html")
+        .lines()
+        .filter(|line| !line.contains("fonts.googleapis.com"))
+        .collect::<Vec<_>>()
+        .join("\n")
+        .replacen("<head>", &head, 1)
+}
+
+fn main() {
+    #[cfg(feature = "desktop")]
+    use dioxus::desktop::Config;
+    #[cfg(all(feature = "mobile", not(feature = "desktop")))]
+    use dioxus::mobile::Config;
+
+    dioxus::LaunchBuilder::new()
+        .with_cfg(
+            Config::new()
+                .with_custom_index(INDEX.to_string())
+                .with_background_color((3, 5, 12, 255)),
+        )
+        .launch(App);
+}
+
+#[component]
+fn App() -> Element {
+    let page = use_hook(game_page);
+    rsx! {
+        style { {SHELL_CSS} }
+        iframe {
+            title: "Orbital Outpost",
+            allow: "autoplay; fullscreen",
+            srcdoc: page,
+        }
+    }
+}
