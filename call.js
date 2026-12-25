@@ -3,10 +3,11 @@
 //   call.say(who, clipId, { urgent, weight, words, ttl, still }) -> promise: 'played', 'cut', 'late', 'dropped' or 'failed'
 //   call.idle(who)    bring someone onto the call          call.leave(who)   and take them off
 //   call.focus(who)  solo only: show this person listening, for a line that has no video yet
-//   call.floor(who, words)  someone speaks with a recorded voice, no video; call.floor() when done.  call.cut()  stop the current clip
+//   call.note(name, text)   a line that has no video: written under the tiles. call.note() clears it.  call.cut()  stop the current clip
 //   call.hold(on)     someone else has the floor (a radio line, a scene): nobody new starts
 //   call.mute(on) / call.pause(on) / call.stop() / call.busy / call.onturn = (who, clipId) => {}   (who is null when it goes quiet)
 // With { solo: true } only the current speaker is shown, filling the element's width: for story scenes.
+// A face is only ever on screen while its video moves: no posters, and a tile stays away until its loop has drawn a frame.
 // Files: <base><clipId>.mp4 for lines and <base>idle-<who>.mp4 for loops. All of a character's clips begin on the frame their idle loop begins and ends on.
 const CrewCall = (() => {
   const CSS = `
@@ -14,6 +15,7 @@ const CrewCall = (() => {
     #row{display:flex;gap:6px;align-items:flex-start}
     figure{position:relative;margin:0;flex:none;width:var(--small,72px);aspect-ratio:1;border-radius:6px;overflow:hidden;background:#0a0d12 center/cover;outline:1px solid color-mix(in srgb,var(--hue) 45%,transparent);transition:width .28s cubic-bezier(.2,.8,.2,1),opacity .28s,filter .28s;filter:brightness(.72)}
     figure.on{width:var(--big,168px);outline:2px solid var(--hue);filter:none}
+    figure.wait{display:none}
     figure.off{width:0;opacity:0;outline:0;margin-left:-6px}
     #row.solo{display:block}#row.solo figure{width:100%;margin:0;transition:none;filter:none}#row.solo figure:not(.on){display:none}#row.solo figcaption{display:none}
     video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
@@ -23,32 +25,43 @@ const CrewCall = (() => {
     #words:empty{display:none}
     @media (prefers-reduced-motion:reduce){figure{transition:none}}`;
   const wait = ms => new Promise(r => setTimeout(r, ms));
+  const reels = new Map(), report = why => { CrewCall.trouble = why; CrewCall.ontrouble?.(why); };
+  function reel(url) {                                     // the whole clip is fetched first, so it starts at once and plays where a page may not stream video
+    if (location.protocol === 'file:') return Promise.resolve(url);
+    if (!reels.has(url)) reels.set(url, (async () => {
+      for (let i = 0; i < 3; i++) try { const r = await fetch(url); if (!r.ok) throw new Error(r.status); const b = await r.blob(); return URL.createObjectURL(b.type.startsWith('video/') ? b : new Blob([b], { type: 'video/mp4' })); } catch (e) { if (i === 2) report(`${url} did not load (${e.message})`); await wait(400 * (i + 1)); }
+      reels.delete(url); return url;
+    })());
+    return reels.get(url);
+  }
   const FADE = 150, GAP = 260;                            // ms: picture blend between clips, and the breath between two speakers
 
-  return (host, opts = {}) => {
-    const { base = '', cast = {}, live = [], cutIn = 5, solo = false } = opts, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const make = (host, opts = {}) => {
+    const { base = '', cast = {}, live = [], cutIn = 5, solo = false, lively = false } = opts;   // lively: listeners keep moving while the call is paused
     const root = host.shadowRoot || host.attachShadow({ mode: 'open' }); root.innerHTML = `<style>${CSS}</style><div id="row"></div><p id="words" aria-live="polite"></p>`;
     const row = root.getElementById('row'), words = root.getElementById('words'), tiles = new Map(); if (solo) row.className = 'solo';
     let queue = [], now = null, muted = false, paused = false, held = false, stopped = false, quietAt = 0, order = 0, timer = 0;
     const api = { onturn: null, get busy() { return !!now || queue.length > 0; }, get speaker() { return now?.who ?? null; } };
 
-    const video = src => { const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true; v.src = src; return v; };
+    const video = src => { const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true; v.ready = reel(src).then(u => { v.src = u; }); return v; };
     const play = v => v.play().catch(e => { if (e.name === 'NotAllowedError' && !v.muted) { v.muted = true; return v.play(); } throw e; });   // no tap on the page yet: show the picture, silent
     const drawn = v => new Promise((ok, no) => {          // resolves when the video's first new frame is really on screen
-      const t = setTimeout(ok, 1500); v.addEventListener('error', () => { clearTimeout(t); no(new Error('video')); }, { once: true });
+      const t = setTimeout(() => v.readyState > 1 ? ok() : no(new Error('slow')), 7000); v.addEventListener('error', () => { clearTimeout(t); no(new Error('video')); }, { once: true });
       if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => { clearTimeout(t); ok(); }); else v.addEventListener('timeupdate', () => { clearTimeout(t); ok(); }, { once: true });
     });
 
     function tile(who) {
       if (tiles.has(who)) return tiles.get(who);
       const c = cast[who] || {}, f = document.createElement('figure'), cap = document.createElement('figcaption'), rest = video(`${base}idle-${who}.mp4`);
-      f.className = 'off'; f.style.setProperty('--hue', c.hue || '#7fb4ff'); if (c.poster) f.style.backgroundImage = `url("${c.poster}")`; cap.textContent = c.name || who;
-      rest.muted = true; rest.loop = true; rest.onerror = () => { t.noIdle = true; rest.classList.remove('up'); };      // no loop for this one: the portrait stands in
+      f.className = 'off wait'; f.style.setProperty('--hue', c.hue || '#7fb4ff'); cap.textContent = c.name || who;
+      rest.muted = true; rest.loop = true; rest.onerror = () => { if (!rest.src) return; t.noIdle = true; setTimeout(() => { if (stopped) return; reels.delete(`${base}idle-${who}.mp4`); t.noIdle = false; rest.ready = reel(`${base}idle-${who}.mp4`).then(u => { rest.src = u; }); if (!f.classList.contains('off')) begin(t); }, 5000); f.classList.add('wait'); report(`${who}'s loop did not play (${rest.error?.code ?? 0})`); };
+      rest.addEventListener('timeupdate', () => { if (rest.currentTime > 0) f.classList.remove('wait'); });
       f.append(rest, cap); row.append(f); const t = { who, f, rest, noIdle: false }; tiles.set(who, t); return t;
     }
+    const begin = t => rest(t);
     function rest(t, from) {                               // back to listening
       if (t.noIdle) return; if (from !== undefined) t.rest.currentTime = from;
-      t.rest.classList.add('up'); if (!paused && !calm && !stopped) play(t.rest).catch(() => {});
+      t.rest.classList.add('up'); if ((!paused || lively) && !stopped) t.rest.ready.then(() => { if ((!paused || lively) && !stopped && !(now?.t === t && now.begun)) return play(t.rest); }).catch(e => { if (e.name !== 'AbortError') report(`${t.who}'s loop was stopped (${e.name})`); });
     }
     async function blend(top, ms) {                        // fades a video in over whatever is under it; the first frames match, so there is nothing to see
       const a = top.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'linear' }); if (paused) a.finish(); await a.finished.catch(() => {}); top.classList.add('up');
@@ -60,13 +73,13 @@ const CrewCall = (() => {
       if (solo) spot(t); const v = line.v; v.muted = muted; v.volume = 1; t.f.insertBefore(v, t.f.lastChild); line.t = t;
       let how = 'played';
       try {
-        const seen = drawn(v); const gone = new Promise(r => { line.cut = () => r('cut'); });
+        await v.ready; const seen = drawn(v); seen.catch(() => {}); const gone = new Promise(r => { line.cut = () => r('cut'); });
         const ended = new Promise(r => { v.addEventListener('ended', () => r('played'), { once: true }); v.addEventListener('error', () => r('failed'), { once: true }); });
-        if (!paused) await play(v); await seen; words.textContent = line.words || ''; api.onturn?.(line.who, line.id); line.begun = true;
+        if (!paused) await play(v); await seen; t.f.classList.remove('wait'); words.textContent = line.words || ''; api.onturn?.(line.who, line.id); line.begun = true;
         await blend(v, FADE); if (!t.noIdle) { t.rest.pause(); t.rest.currentTime = 0; }                                  // the loop waits on its first frame, under the speech
         how = await Promise.race([ended, gone]); if (how === 'cut') await fadeOut(v, 90);
-      } catch { how = 'failed'; }
-      words.textContent = ''; if (!t.noIdle) { rest(t, 0); const a = v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE * 1.4, fill: 'forwards' }); await Promise.race([a.finished.catch(() => {}), wait(FADE * 2)]); }
+      } catch (e) { how = 'failed'; report(`${line.id} did not play (${e.name} ${e.message})`); }
+      words.textContent = ''; if (t.noIdle) t.f.classList.add('wait'); else { rest(t, 0); const a = v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE * 1.4, fill: 'forwards' }); await Promise.race([a.finished.catch(() => {}), wait(FADE * 2)]); }
       v.pause(); v.remove(); v.removeAttribute('src'); v.load(); if (!solo) t.f.classList.remove('on'); if (guest && !t.stay && !solo) { t.f.classList.add('off'); t.rest.pause(); }
       now = null; quietAt = performance.now() + (how === 'cut' ? 60 : GAP); line.done(how);
       if (!queue.length) api.onturn?.(null, null); next();
@@ -90,22 +103,22 @@ const CrewCall = (() => {
     api.focus = who => { const t = tile(who); spot(t); rest(t); };
     api.idle = who => { const t = tile(who); t.stay = true; t.f.classList.remove('off'); rest(t); };
     api.leave = who => { const t = tiles.get(who); if (!t) return; t.stay = false; if (now?.who !== who) { t.f.classList.add('off'); t.rest.pause(); } };
-    api.floor = (who, text = '') => {                      // this person speaks with a recorded voice: their tile grows and shows the words. No name: done
-      if (api.on3) { const o = api.on3; api.on3 = null; o.f.classList.remove('on'); if (!o.stay) { o.f.classList.add('off'); o.rest.pause(); } words.textContent = ''; }
-      if (!who) return; const t = api.on3 = tile(who); t.f.classList.remove('off'); t.f.classList.add('on'); rest(t); words.textContent = text;
-    };
+    api.note = (name, text) => { words.textContent = name ? `${name}: ${text}` : ''; };      // a line without a video is written, never shown over a still face
     api.cut = () => now?.cut?.();
+    Object.defineProperty(api, 'length', { get: () => now?.begun && isFinite(now.v.duration) ? now.v.duration : 0 });
     api.hold = on => { held = !!on; next(); };
     api.mute = on => { muted = !!on; if (now) now.v.muted = muted; };
     api.pause = on => {
       on = !!on; if (on === paused) return; paused = on; const shift = performance.now();
-      if (on) { api.frozen = shift; now?.v.pause(); for (const t of tiles.values()) t.rest.pause(); return; }
+      if (on) { api.frozen = shift; now?.v.pause(); if (!lively) for (const t of tiles.values()) t.rest.pause(); return; }
       for (const l of queue) l.until += shift - api.frozen; if (now && !now.v.ended) play(now.v).catch(() => now?.cut?.());
       for (const t of tiles.values()) if (t.f.classList.contains(solo ? 'on' : 'off') === solo && !(now?.t === t && now.begun)) rest(t); next();
     };
     api.stop = () => { stopped = true; clearTimeout(timer); for (const l of queue) l.done('dropped'); queue = []; now?.cut?.(); for (const t of tiles.values()) t.rest.pause(); host.hidden = true; };
     api.start = () => { stopped = false; host.hidden = false; for (const t of tiles.values()) if (t.stay) rest(t); };
+    addEventListener('pointerdown', () => { for (const t of tiles.values()) if (t.rest.paused && t.f.classList.contains(solo ? 'on' : 'off') === solo && !(now?.t === t && now.begun)) rest(t); });   // a tap lets a blocked loop start
     for (const who of live) api.idle(who);
     return api;
   };
+  make.fetch = reel; return make;
 })();

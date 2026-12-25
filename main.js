@@ -428,7 +428,7 @@ function begin(m, q) {
 }
 const allowed = k => g.q === undefined || STORY_TOOLS[g.q].includes(k);
 function deal() { const n = KINDS.filter(k => { const ok = allowed(k); $('c-' + k).hidden = !ok; $('c-' + k).classList.toggle('fresh', g.q !== undefined && g.q > 0 && STORY[g.q].fresh.includes(k)); return ok; }).length; $('cards').style.setProperty('--n', n); $('cards').style.setProperty('--p', Math.min(5, n)); }   // the story hands out towers mission by mission
-function mission(q) { quest = q; store.set('tsave', savedTale = null); begin(STORY[q].m, q); eye.d = fit.d; playScene(STORY[q].intro, () => { const s = STORY[q].fresh.map(k => TOWERS[k].name); say(q ? `Mission ${q + 1}: ${STORY[q].name}.${s.length ? ` New: ${s.join(' and ')}.` : ''}` : HINT); hintT = 9; }); }
+function mission(q) { quest = q; store.set('tsave', savedTale = null); begin(STORY[q].m, q); eye.d = fit.d; fetchLines(STORY[q].intro).then(() => fetchLines(ORDERS[q].map(n => [n[1], n[3]]), Object.values(STORY[q].radio), STORY[q].outro)); playScene(STORY[q].intro, () => { const s = STORY[q].fresh.map(k => TOWERS[k].name); say(q ? `Mission ${q + 1}: ${STORY[q].name}.${s.length ? ` New: ${s.join(' and ')}.` : ''}` : HINT); hintT = 9; }); }
 function menu() {
   const story = tab === 'story', lore = tab === 'lore'; if (story) mapId = STORY[quest].m; else mapId = store.get('map', 0); if (!MAPS[mapId]) mapId = 0; hush();
   action(false);   mode = 'menu'; sel = holding = null; following = false; paused = false; speed = 1; bits = []; $('end').hidden = true; Object.assign(view, { az: 0, tilt: 0, zoom: 1 });

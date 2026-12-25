@@ -184,27 +184,22 @@ const starsFor = lives => lives >= 18 ? 3 : lives >= 10 ? 2 : 1;
 // ---------- Scenes: the camera cuts around the real map while someone talks ----------
 const tale = { on: false, lines: [], i: 0, t: 0, done: null, was: '', radio: [], said: 0, left: 0 };
 const lineId = (who, text) => { let h = 5381; for (const c of who + text) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); };   // names the voice file of a line
-const spoken = typeof Audio === 'undefined' ? {} : new Audio(); spoken.preload = 'auto'; const VOICES = {}, clips = {};
-if (typeof document !== 'undefined') for (const w in CAST) { const t = document.createElement('script'); t.src = `voice-${w}.js`; t.async = true; document.body.append(t); }   // about 1 MB each, loaded while the menu shows
-function clip(who, id) { if (clips[id]) return clips[id]; const b = VOICES[who]?.[id]; if (!b) return null; const u = Uint8Array.from(atob(b), c => c.charCodeAt(0)); return clips[id] = URL.createObjectURL(new Blob([u], { type: 'audio/mpeg' })); }
-function voice(who, text, call) {         // the talking video of a line when there is one, otherwise the person on the call with the recorded voice
-  hushVoice(); const id = lineId(who, text), solo = call === talkers.scene; if (solo) call.focus(who);
-  const plain = () => { if (!solo) call.floor(who, text); read(who, id); }; if (!LINES.has(id)) return plain();
-  const mine = tale.video = { id }; tale.heard = id; call.say(who, 'line-' + id, { weight: solo ? 9 : 3, ttl: 20, words: solo ? '' : text }).then(how => { if (tale.video !== mine) return; tale.heard = tale.video = null; if (how === 'played') tale.gap = 1.1; else if (how === 'failed') plain(); });
+function voice(who, text, call) {         // every line is spoken by its talking video; a line that has none yet, or whose video cannot play, is written only
+  hushVoice(); const id = lineId(who, text), solo = call === talkers.scene, box = $('sbox').classList;
+  const plain = () => { tale.heard = tale.video = null; if (solo) box.add('plain'); else { call.note(CAST[who].name, text); tale.left = 3.5 + text.length * .06; } };
+  if (!LINES.has(id)) return plain(); if (solo) { box.remove('plain'); call.focus(who); }
+  const mine = tale.video = { id }; tale.heard = id; call.say(who, 'line-' + id, { weight: solo ? 9 : 3, ttl: 20, words: solo ? '' : text }).then(how => { if (tale.video !== mine) return; tale.heard = tale.video = null; if (how === 'played') tale.gap = 1.1; else plain(); });
 }
-function read(who, id) { if (mute) return; const src = clip(who, id); if (!src) return; tale.heard = id; spoken.src = src; spoken.volume = .95; spoken.play().catch(() => { if (tale.heard === id) tale.heard = null; }); }
-function hushVoice() { spoken.pause(); if (tale.video) for (const c of [talkers.scene, talkers.battle]) c.cut(); tale.heard = tale.video = null; talkers.battle.floor(); }
-spoken.onended = () => { tale.heard = null; tale.gap = 1.1; };
-const secs = () => tale.heard && !tale.video && spoken.duration > 0 && isFinite(spoken.duration) ? spoken.duration : 0;
-const face = who => `face-${who}.webp`;
+function hushVoice() { if (tale.video) for (const c of [talkers.scene, talkers.battle]) c.cut(); tale.heard = tale.video = null; talkers.battle.note(); }
+async function fetchLines(...lists) { for (const [who, text] of lists.flat()) { const id = lineId(who, text); if (LINES.has(id)) await CrewCall.fetch(`clip-line-${id}.mp4`); } }   // a mission's videos load ahead, one by one
+const secs = () => talkers.scene.length;
 function playScene(lines, done) {
   if (!lines?.length) return done();
   action(false); Object.assign(tale, { on: true, lines, i: 0, done, was: '' }); hush(); g.foes = []; g.shots = [];
-  document.body.classList.add('film', 'scene'); film3.on = true; film3.slow = 0; film3.who = null; film3.acts.length = 0; holding = null; cur = -1; unpick(); $('scene').hidden = false; cut(); $('snext').focus({ preventScroll: true });
+  document.body.classList.add('film', 'scene'); film3.on = true; film3.slow = 0; film3.who = null; film3.acts.length = 0; holding = null; cur = -1; unpick(); $('scene').hidden = false; fetchLines(lines); cut(); $('snext').focus({ preventScroll: true });
 }
 function cut() {                         // one line: who speaks, what they say, and a camera move if the subject changes
-  const [who, text, at3, show3, ask] = tale.lines[tale.i], c = CAST[who]; tale.t = 0; tale.gap = 0; voice(who, text, talkers.scene); tale.cps = 0; const [w2, t2] = tale.lines[tale.i + 1] || [], id2 = w2 && lineId(w2, t2); if (LINES.has(id2)) { const v = tale.ahead = document.createElement('video'); v.preload = 'auto'; v.src = `clip-line-${id2}.mp4`; }   // fetches the next video early
- 
+  const [who, text, at3, show3, ask] = tale.lines[tale.i], c = CAST[who]; tale.t = 0; tale.gap = 0; voice(who, text, talkers.scene); tale.cps = 0;
   $('scene').style.setProperty('--hue', c.hue); put('sname', c.name); put('srole', c.role); $('stext').textContent = ''; $('sfull').textContent = `${c.name}: ${text}`;
   $('snext').hidden = !!ask; $('sskip').hidden = !!ask; $('sask').hidden = !ask; if (ask) ask.forEach(([s], i) => put('sa' + (i + 1), s));
   put('snext', tale.i === tale.lines.length - 1 ? (g.won ? 'Finish' : 'Begin') : 'Next');
@@ -232,9 +227,9 @@ function radio(line) { if (line) tale.radio.push(line); }
 function hush() { tale.radio.length = 0; tale.left = 0; hushVoice(); }
 function radioTick(dt) {
   if (tale.heard && tale.left > 0) tale.left = Math.max(tale.left, .9);   // stays up until the voice is done
-  if (tale.left > 0 && (tale.left -= dt) <= 0) talkers.battle.floor();
+  if (tale.left > 0 && (tale.left -= dt) <= 0) talkers.battle.note();
   if (tale.left > 0 || !tale.radio.length) return; const [who, text] = tale.radio.shift();
-  voice(who, text, talkers.battle); tale.left = tale.video ? 1 : 3.5 + text.length * .06;
+  voice(who, text, talkers.battle); if (tale.video) tale.left = 1;
 }
 
 // ---------- Orders: the crew asks for a tower and marks an asteroid for it ----------
@@ -268,4 +263,3 @@ function orderMark() {                   // a marker over the suggested asteroid
   tx.fillStyle = hue; tx.beginPath(); tx.moveTo(x, y); tx.lineTo(x - 8, y - 11); tx.lineTo(x + 8, y - 11); tx.fill(); tx.beginPath(); tx.roundRect(x - w / 2, y - 33, w, 23, 4); tx.fill(); tx.fillStyle = '#120d06'; tx.fillText(s, x, y - 16.5);
   const [cx, cy] = tag(r.x, perch(r) + .02, r.z), k = calm ? .5 : clock * .8 % 1, px = innerHeight / (2 * Math.tan(cam.fov * Math.PI / 360)) / Math.max(1, cam.position.distanceTo(probe.set(r.x, r.y, r.z))); tx.strokeStyle = hue; tx.lineWidth = 2.5; tx.globalAlpha = 1 - k; tx.beginPath(); tx.ellipse(cx, cy, px * (.35 + k * .4), px * (.35 + k * .4) * .55, 0, 0, TAU); tx.stroke(); tx.globalAlpha = 1;
 }
-for (const k in CAST) if (typeof Image !== 'undefined') (CAST[k].img = new Image()).src = face(k);   // ready before the first scene

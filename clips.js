@@ -13,10 +13,11 @@ const CLIPS = {
 };
 const LINES = new Set('wrpar5 qzhvjf 1yo91zl wzxo41 2zjqxz hziou8 135ccu7 191zrx5 rfb09a pcczn1 15n0c67 1tvkmvu 1nmtupb rkbl7m 1g9xeiw 14wnqum 1uohw24 1bs9hmp 3aro7c 1wpgd3i rcy2ir kk6cmp 16riz9x 1sm20vo 1i1ku4v 1ss8kwy 2qxfi9 8m04fe vtvfwh izykfx 1rsojpg wmz2lq 16mv8zr azh95d 1pueszx 7txms8 1lw3e0n j9s0v5 wv3ptu 1cursie tpr5yz 8ixc9c vq3cje dzuti5 nzjz2x too40j bgjquc mlubft 8yxgyh 12ilbw6 1h00m4c 1yl8xix'.split(' '));                               // story and radio lines that have their own talking video, by lineId
 const crew = { next: null, wait: 0, last: {}, quiet: 3, look: 0, seen: new Set(), t: 0, on: false };
-const callCast = Object.fromEntries(Object.entries(CAST).map(([k, c]) => [k, { name: c.name, hue: c.hue, poster: face(k) }]));
+const callCast = Object.fromEntries(Object.entries(CAST).map(([k, c]) => [k, { name: c.name, hue: c.hue  }]));
 const dial = (id, more) => CrewCall(document.getElementById(id), { base: 'clip-', cast: callCast, ...more });
-const talkers = { battle: dial('ccall', { live: ['marsh', 'tam', 'pip'] }), scene: dial('sface', { solo: true }) };   // the crew on a call: everyone listens and moves, one speaks at a time
+const talkers = { battle: dial('ccall', { live: ['marsh', 'tam', 'pip'], lively: true }), scene: dial('sface', { solo: true }) };   // the crew on a call: everyone listens and moves, one speaks at a time
 talkers.battle.stop();
+CrewCall.ontrouble = why => { document.getElementById('ver').textContent = document.getElementById('ver').textContent.split('. Video')[0] + '. Video problem: ' + why; };   // so a player can say what went wrong
 const cooled = id => crew.t - (crew.last[id] ?? -1e9) > CLIPS[id][2];
 function cue(...ids) {                                   // ask for a clip; the one played longest ago wins
   if (mode !== 'play' || tale.on) return; const id = ids.filter(cooled).sort((a, b) => (crew.last[a] ?? -1e9) - (crew.last[b] ?? -1e9))[0]; if (!id) return;
