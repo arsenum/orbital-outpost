@@ -1,0 +1,731 @@
+{
+ "format": 1,
+ "id": "last-letter",
+ "title": "The last letter",
+ "about": "A mail robot arrives sixty-one years late with one letter, and the whole post office is chasing it.",
+ "cast": {
+  "otto": {
+   "name": "Otto",
+   "role": "Mail carrier",
+   "hue": "#e0533d",
+   "idles": [
+    "idle-otto"
+   ]
+  }
+ },
+ "missions": [
+  {
+   "name": "Special delivery",
+   "map": "Lava world",
+   "coins": 280,
+   "hp": 0.9,
+   "fresh": [
+    "blaster",
+    "cryo",
+    "mine"
+   ],
+   "waves": [
+    [
+     [
+      "scout",
+      6,
+      1
+     ]
+    ],
+    [
+     [
+      "scout",
+      9,
+      0.7
+     ]
+    ],
+    [
+     [
+      "fighter",
+      4,
+      0.9
+     ],
+     [
+      "scout",
+      6,
+      0.7
+     ]
+    ],
+    [
+     [
+      "rock",
+      2,
+      2
+     ],
+     [
+      "scout",
+      8,
+      0.6
+     ]
+    ],
+    [
+     [
+      "fighter",
+      7,
+      0.7
+     ],
+     [
+      "scout",
+      8,
+      0.5
+     ]
+    ]
+   ],
+   "intro": [
+    [
+     "tam",
+     "Something small is flying over the lava, very fast. It is ringing a bell.",
+     "world"
+    ],
+    [
+     "otto",
+     "Post! Post for this station! Please do not shoot the post!",
+     "gate"
+    ],
+    [
+     "marsh",
+     "We have not had post in years. Let it in.",
+     "station"
+    ],
+    [
+     "otto",
+     "Thank you. I should mention that I am being followed.",
+     "gate",
+     [
+      "scout",
+      4
+     ]
+    ]
+   ],
+   "radio": {
+    "1": [
+     "otto",
+     "Those are sorting machines. They collect anything without a label."
+    ],
+    "3": [
+     "pip",
+     "Pip does not have a label. Pip is a little worried."
+    ],
+    "5": [
+     "marsh",
+     "Quick ones now. Look after our guest, Captain."
+    ]
+   },
+   "outro": [
+    [
+     "otto",
+     "One letter. It is sixty-one years late. I am extremely sorry.",
+     "station"
+    ],
+    [
+     "pip",
+     "Sixty-one years! Did you stop for lunch?",
+     "station"
+    ],
+    [
+     "otto",
+     "I got lost once. Then I was too embarrassed to ask the way.",
+     "station"
+    ],
+    [
+     "marsh",
+     "You still came. That counts for a lot out here.",
+     "world"
+    ]
+   ],
+   "orders": [
+    [
+     1,
+     "tam",
+     "blaster",
+     "Start with a blaster, Captain. That marked rock has a good view."
+    ],
+    [
+     3,
+     "marsh",
+     "cryo",
+     "Fast ones next. A cryo pod will slow them down."
+    ],
+    [
+     4,
+     "pip",
+     "mine",
+     "Pip found shiny rocks! A mining rig there, please."
+    ]
+   ]
+  },
+  {
+   "name": "Not our name",
+   "map": "Lava world",
+   "coins": 420,
+   "hp": 2.4,
+   "fresh": [
+    "missile",
+    "laser"
+   ],
+   "waves": [
+    [
+     [
+      "scout",
+      12,
+      0.5
+     ]
+    ],
+    [
+     [
+      "fighter",
+      8,
+      0.6
+     ]
+    ],
+    [
+     [
+      "tank",
+      4,
+      1.2
+     ],
+     [
+      "scout",
+      6,
+      0.6
+     ]
+    ],
+    [
+     [
+      "rock",
+      4,
+      1.6
+     ],
+     [
+      "fighter",
+      6,
+      0.6
+     ]
+    ],
+    [
+     [
+      "carrier",
+      1,
+      1
+     ],
+     [
+      "scout",
+      10,
+      0.5
+     ]
+    ],
+    [
+     [
+      "tank",
+      6,
+      1
+     ],
+     [
+      "fighter",
+      8,
+      0.5
+     ]
+    ]
+   ],
+   "intro": [
+    [
+     "otto",
+     "There is a small problem. The name on the letter has worn off.",
+     "station"
+    ],
+    [
+     "tam",
+     "So we do not know who it is for. We could just open it.",
+     "station"
+    ],
+    [
+     "marsh",
+     "What do you think, Captain?",
+     "station",
+     null,
+     [
+      [
+       "Open it",
+       [
+        [
+         "otto",
+         "Oh. I have carried it for sixty-one years, and I have never once peeked.",
+         "station"
+        ],
+        [
+         "marsh",
+         "Then we can wait one more day. Let us look for the owner first.",
+         "station"
+        ]
+       ]
+      ],
+      [
+       "Find the owner",
+       [
+        [
+         "otto",
+         "Thank you, Captain. That is exactly what the rule book says.",
+         "station"
+        ],
+        [
+         "tam",
+         "There is a rule book? Of course there is a rule book.",
+         "station"
+        ]
+       ]
+      ],
+      [
+       "Look at the stamp",
+       [
+        [
+         "pip",
+         "The stamp has a picture! It is a little house, and lava, and a kettle.",
+         "station"
+        ],
+        [
+         "tam",
+         "A house, down there? Somebody used to live on that world.",
+         "world"
+        ]
+       ]
+      ]
+     ]
+    ],
+    [
+     "marsh",
+     "Good. We will search the old maps. Captain, keep the post office busy.",
+     "gate",
+     [
+      "tank",
+      2
+     ]
+    ]
+   ],
+   "radio": {
+    "2": [
+     "otto",
+     "They mean no harm. They only want to put you in the correct box."
+    ],
+    "4": [
+     "tam",
+     "I found an old map. There was a town here, on the cool side."
+    ],
+    "6": [
+     "pip",
+     "One of them put a sticker on Pip. It says \"fragile\". Pip likes it."
+    ]
+   },
+   "outro": [
+    [
+     "tam",
+     "Found it. The town moved away sixty years ago, before the lava came up.",
+     "world"
+    ],
+    [
+     "otto",
+     "Then I missed them by one year.",
+     "station"
+    ],
+    [
+     "marsh",
+     "Tam, where did their houses go?",
+     "station"
+    ],
+    [
+     "tam",
+     "They took them along. They built something new out of the pieces. Captain, they built us.",
+     "station"
+    ]
+   ],
+   "orders": [
+    [
+     1,
+     "marsh",
+     "blaster",
+     "The usual start, Captain. A blaster on the marked rock."
+    ],
+    [
+     3,
+     "tam",
+     "laser",
+     "Heavy sorters. A laser dish gets through that armor."
+    ],
+    [
+     4,
+     "pip",
+     "missile",
+     "Big rocks! Pip would like missiles there, please."
+    ]
+   ]
+  },
+  {
+   "name": "The right address",
+   "map": "Lava world",
+   "coins": 720,
+   "hp": 1.7,
+   "fresh": [
+    "bay",
+    "layer",
+    "repair"
+   ],
+   "waves": [
+    [
+     [
+      "fighter",
+      12,
+      0.5
+     ]
+    ],
+    [
+     [
+      "tank",
+      7,
+      0.9
+     ],
+     [
+      "scout",
+      10,
+      0.4
+     ]
+    ],
+    [
+     [
+      "rock",
+      5,
+      1.3
+     ],
+     [
+      "comet",
+      2,
+      1.8
+     ]
+    ],
+    [
+     [
+      "carrier",
+      2,
+      2.6
+     ],
+     [
+      "fighter",
+      6,
+      0.5
+     ]
+    ],
+    [
+     [
+      "tank",
+      9,
+      0.8
+     ],
+     [
+      "shard",
+      10,
+      0.3
+     ]
+    ],
+    [
+     [
+      "scout",
+      14,
+      0.4
+     ],
+     [
+      "boss",
+      1,
+      1
+     ]
+    ]
+   ],
+   "intro": [
+    [
+     "otto",
+     "This station is made of their houses. So this is the address! I am not lost!",
+     "station"
+    ],
+    [
+     "tam",
+     "Good news for the letter. Bad news for us. The whole post office just worked it out too.",
+     "gate",
+     [
+      "carrier",
+      1
+     ]
+    ],
+    [
+     "pip",
+     "What happens if they sort us?",
+     "station"
+    ],
+    [
+     "otto",
+     "You would be put on a very large shelf. For your own safety.",
+     "gate",
+     [
+      "boss",
+      1
+     ]
+    ],
+    [
+     "marsh",
+     "Nobody is putting my station on a shelf. Ready, Captain?",
+     "station"
+    ]
+   ],
+   "radio": {
+    "1": [
+     "tam",
+     "I am painting us a label. It has to be a big one. Buy me time."
+    ],
+    "4": [
+     "otto",
+     "Please hurry. The label must have a stamp, or it does not count."
+    ],
+    "6": [
+     "pip",
+     "Here comes the postmaster! Pip is helping with the paint!"
+    ]
+   },
+   "outro": [
+    [
+     "tam",
+     "Label is up. \"The Station, Far Line, please leave where it is.\"",
+     "station"
+    ],
+    [
+     "otto",
+     "They are turning around. They say everything is in order. They say sorry about the noise.",
+     "gate"
+    ],
+    [
+     "otto",
+     "Captain, this is the right address, and you are the one who lives here. It is yours to open.",
+     "station"
+    ],
+    [
+     "marsh",
+     "\"To whoever lives here next. The kettle sticks. Be kind to it. We were happy here, and we hope you are too.\"",
+     "station"
+    ],
+    [
+     "pip",
+     "Pip did not know a letter could be a hug.",
+     "station"
+    ],
+    [
+     "otto",
+     "My bag is empty now. I do not know what a mail robot does with an empty bag. Captain?",
+     "station",
+     null,
+     [
+      [
+       "Write them back",
+       [
+        [
+         "otto",
+         "An answer! I will leave at once. I will ask the way this time.",
+         "gate"
+        ],
+        [
+         "marsh",
+         "Tell them the kettle still sticks. Tell them we are kind to it.",
+         "station"
+        ]
+       ]
+      ],
+      [
+       "Ask Otto to stay",
+       [
+        [
+         "otto",
+         "Stay? Nobody has ever sent me to stay before.",
+         "station"
+        ],
+        [
+         "pip",
+         "Pip will write you a letter every day! Pip lives next door. It will be very fast.",
+         "station"
+        ]
+       ]
+      ]
+     ]
+    ],
+    [
+     "marsh",
+     "Put the kettle on, somebody. Gently.",
+     "station"
+    ]
+   ],
+   "orders": [
+    [
+     1,
+     "tam",
+     "bay",
+     "Lots of quick ones. A drone bay can keep up with them."
+    ],
+    [
+     3,
+     "marsh",
+     "layer",
+     "Rocks on the path. Let us have some mines waiting."
+    ],
+    [
+     4,
+     "pip",
+     "repair",
+     "Pip would feel better with a repair bay just there."
+    ],
+    [
+     6,
+     "marsh",
+     "laser",
+     "That is the postmaster. Upgrade a laser, and hold the line.",
+     "up"
+    ]
+   ]
+  }
+ ],
+ "records": [
+  [
+   1,
+   "otto",
+   "Rule book, page one",
+   "Post office rules",
+   [
+    "A letter belongs to the person it is for. Until then, we only carry it.",
+    "If lost, ask the way. (Somebody has underlined this three times, and drawn an arrow to it.)"
+   ]
+  ],
+  [
+   2,
+   "tam",
+   "What the walls are made of",
+   "Workshop notes",
+   [
+    "I always wondered why our kitchen door has a cat flap. Nobody has ever had a cat up here.",
+    "Now I know. It was a front door once, in a town with gardens. I have oiled the flap. You never know."
+   ]
+  ],
+  [
+   3,
+   "marsh",
+   "The kettle",
+   "Station record",
+   [
+    "It sticks when you lift it. Every captain before me complained about it in this book, and not one of them threw it out.",
+    "I used to think that was laziness. I think now that some things are passed on because someone, once, asked nicely."
+   ]
+  ]
+ ],
+ "films": {
+  "late": {
+   "slot": "before-1",
+   "title": "Sixty-one years late",
+   "captions": [
+    [
+     1,
+     "Otto",
+     "The rule is simple. A letter must arrive. It does not say when. I find that comforting."
+    ]
+   ]
+  },
+  "town": {
+   "slot": "after-2",
+   "title": "The town that flew",
+   "captions": [
+    [
+     0.8,
+     "Tam",
+     "They did not leave their homes behind. They picked them up, one by one, and carried them into the sky."
+    ]
+   ]
+  },
+  "answer": {
+   "slot": "ending-0",
+   "title": "The answer",
+   "captions": [
+    [
+     0.9,
+     "Marsh",
+     "The answer took Otto eleven days. He asked the way nine times. He was very proud of all nine."
+    ]
+   ]
+  },
+  "stay": {
+   "slot": "ending-1",
+   "title": "Good morning, Otto",
+   "captions": [
+    [
+     0.8,
+     "Pip",
+     "Otto has a little house by the door now. Every morning, Pip sends a letter. It says: good morning, Otto."
+    ]
+   ]
+  }
+ },
+ "clips": [
+  "idle-otto",
+  "line-1051o6y",
+  "line-11omyib",
+  "line-11phxf9",
+  "line-12nvwv0",
+  "line-14u5lag",
+  "line-14uf3dz",
+  "line-156izb1",
+  "line-15d4rrc",
+  "line-1ahwqr4",
+  "line-1bgek5e",
+  "line-1bzv25p",
+  "line-1dotsnr",
+  "line-1ej1mcq",
+  "line-1etdgq5",
+  "line-1k2xs97",
+  "line-1kgq3y6",
+  "line-1m64pji",
+  "line-1ql0a5f",
+  "line-1rw4vzd",
+  "line-1sf9wuw",
+  "line-1tpjzo1",
+  "line-1vaohx1",
+  "line-1vc4xv0",
+  "line-1vmipct",
+  "line-1wu2zj2",
+  "line-1x8xqph",
+  "line-1xpdmvh",
+  "line-1yd86if",
+  "line-1ydx88w",
+  "line-1ylkga6",
+  "line-52douo",
+  "line-5du4lz",
+  "line-5y44fx",
+  "line-6b4enm",
+  "line-6j6s0o",
+  "line-6x6m7",
+  "line-72ruok",
+  "line-7654ea",
+  "line-9mgcxz",
+  "line-aazymy",
+  "line-c47a2f",
+  "line-cirahe",
+  "line-diewr5",
+  "line-e8ltpl",
+  "line-ipvmkc",
+  "line-kk1w0k",
+  "line-kscfql",
+  "line-lc7w2a",
+  "line-nf8kzp",
+  "line-pohlwr",
+  "line-rhde38",
+  "line-s8iuva",
+  "line-tysb2n",
+  "line-ux418k",
+  "line-wmk8kz",
+  "line-yqkgtv",
+  "line-z0zb4n"
+ ]
+}
