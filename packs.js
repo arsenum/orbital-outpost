@@ -27,6 +27,12 @@ function checkPack(p, id) {                              // what is wrong with a
     (m.intro || []).forEach(l => line(l, `${at} intro`)); (m.outro || []).forEach(l => line(l, `${at} outro`)); Object.values(m.radio || {}).forEach(l => line(l, `${at} radio`));
     (m.orders || []).forEach(o => { if (!(o[0] > 0) || !cast[o[1]] || !TOWERS[o[2]] || !text(o[3])) no(`${at}: an order needs [wave, who, tower, words]`); else if (!THANKS[o[1]]) no(`${at}: ${o[1]} cannot ask for a tower, because only ${Object.keys(THANKS).join(', ')} say thank you`); });
   });
+  (p.missions || []).forEach((m, i) => (m.lessons || []).forEach(l => {   // a decision in front of a wave, see learn.js
+    const at = `mission ${i + 1} lesson before wave ${l.wave}`; if (!(l.wave > 1) || l.wave >= m.waves.length) no(`${at}: it cannot stand before the first or the last wave`);
+    if (!list(l.plans) || l.plans.length !== 2 || !l.plans.every(q => cast[q.who] && THANKS[q.who] && TOWERS[q.tower] && text(q.why))) no(`${at}: needs two plans with who, tower and why`); else l.plans.forEach(q => { line(q.say, at); line(q.picked, at); });
+    if (l.guess?.of?.length !== 2 || !l.guess.of.every(k => m.waves[l.wave - 1]?.some(w => w[0] === k))) no(`${at}: guess.of needs two enemies from that wave`); else ['ask', 'right', 'wrong', 'tie'].forEach(k => line(l.guess[k], at));
+    ['ask', 'hint', 'safe', 'hurt', 'better', 'same', 'both'].forEach(k => line(l[k], at));
+  }));
   if (p.missions && !p.missions.concat({ fresh: p.tools }).some(m => m.fresh?.length)) no('no mission gives the player a tower'); for (const k of p.tools || []) if (!TOWERS[k]) no(`tools: unknown tower ${k}`);
   (p.records || []).forEach(r => { if (!list(r) || !(r[0] >= 0) || !cast[r[1]] || !text(r[2]) || !text(r[3]) || !(r[4] ? list(r[4]) : p.epilogues?.length === 2)) no(`record "${r?.[2]}" needs [missions finished, who, title, kind, [paragraphs]], or two epilogues instead of the paragraphs`); });
   for (const [k, f] of Object.entries(p.films || {})) if (!name(k) || !text(f.title) || !list(f.captions) || !/^(before-\d+|after-\d+|ending-[01]|tale)$/.test(f.slot)) no(`film ${k}: needs a slot, a title and captions`);

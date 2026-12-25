@@ -66,7 +66,7 @@ function suggest(o) {                    // the best free asteroid for that towe
 }
 function orders() {                      // runs every frame of a mission
   if (g.q === undefined || g.over || g.won) { g.order = null; return; }
-  const list = ORDERS[g.q], o = g.order;
+  if (learn.asks()) return; const list = ORDERS[g.q], o = g.order;
   if (o) {
     if (lived(o.k, o.up) > o.base) { const spot = g.towers.at(-1)?.rock === o.spot, said = THANKS[o.who][o.up ? 2 : spot ? 0 : 1]; g.coins += ORDER_PAY; bits.push({ k: 'text', x: station.position.x, y: station.position.y + 1, z: station.position.z, s: '+' + ORDER_PAY, life: 1.4, t: 1.4 }); radio([o.who, said]); g.order = null; g.oi++; keep(); return; }
     if (g.towers.length !== o.seen || o.lv !== lived(o.k, true)) { o.seen = g.towers.length; o.lv = lived(o.k, true); o.spot = suggest(o.raw); }
@@ -74,13 +74,14 @@ function orders() {                      // runs every frame of a mission
   let i = g.oi || 0; while (list[i + 1] && list[i + 1][0] <= g.wave + (busy(g) ? 0 : 1) && list[i][0] < list[i + 1][0]) i++;   // a newer request replaces one that was not met
   if (i !== g.oi) { g.oi = i; g.order = null; }
   const n = list[i]; if (g.order || !n || busy(g) || n[0] > g.wave + 1) return;
+  if (learn.skips(n)) { g.oi++; return; }
   if (n[4] && !g.towers.some(t => t.k === n[2] && t.l < TOP)) { g.oi++; return; }
   g.order = { who: n[1], k: n[2], up: !!n[4], raw: n, base: lived(n[2], n[4]), spot: suggest(n) }; radio([n[1], n[3]]);
 }
 function orderCard() {                   // the small card that says what is wanted
   const o = g.order, phone = innerWidth <= 780, off = !o || tale.on || film3.on || mode !== 'play' || !$('end').hidden || !$('cask').hidden || (phone && !!sel); if ($('order').hidden !== off) $('order').hidden = off; if (off) return;
   const c = CAST[o.who], t = o.up && g.towers.find(t => t.rock === o.spot), cost = o.up ? (t ? upCost(t) : 0) : TOWERS[o.k].cost; $('order').style.setProperty('--hue', c.hue);
-  put('oname', o.up ? `Upgrade the ${TOWERS[o.k].name.toLowerCase()}` : `Build: ${TOWERS[o.k].name}`); put('otext', g.coins < cost ? `Needs ${cost - g.coins} more credits` : `${cost} credits, ${ORDER_PAY} back as thanks`);
+  put('oname', o.up ? `Upgrade the ${TOWERS[o.k].name.toLowerCase()}` : `Build: ${TOWERS[o.k].name}`); put('otext', o.note ? o.note : g.coins < cost ? `Needs ${cost - g.coins} more credits` : `${cost} credits, ${ORDER_PAY} back as thanks`);
 }
 function orderTap() { const o = g.order; if (!o) return; if (o.up) { sel = g.towers.find(t => t.rock === o.spot) || null; holding = null; show(); } else take(o.k); }
 function orderMark() {                   // a marker over the suggested asteroid
