@@ -333,20 +333,20 @@ function events() {
     if (e.e === 'thaw') { burst(e, 30, 1.8, [1, 4, 1.8], .6, .09); ring3(e, .9, .4, '#8dffb0'); fx('mend', e); }
     if (e.e === 'dig') { bits.push({ k: 'text', x: e.x, y: e.y + .3, z: e.z, s: '+' + e.pay, life: 1, t: 1 }); burst(e, 14, 1.3, rgb.gold, .6, .09, 0, .8, 0); fx('dig', e); }
     if (e.e === 'mend') { burst(e, 40, 1.6, [1, 4, 1.8], .8, .1); ring3(e, 1.6, .7, '#8dffb0'); bits.push({ k: 'text', x: e.x, y: e.y + .4, z: e.z, s: '+1 core', life: 1.2, t: 1.2 }); fx('mend', e); }
-    if (e.e === 'freeze') { const t = e.t, n = calm ? 6 : 60; for (let i = 0; i < n; i++) { const k = R(); emit(e.x + (t.x - e.x) * k + (R() - .5) * .16, e.y + (t.y - e.y) * k + (R() - .5) * .16, e.z + (t.z - e.z) * k + (R() - .5) * .16, (t.x - e.x) * .9, (t.y - e.y) * .9, (t.z - e.z) * .9, ...rgb.ice, .25 + k * .5, .13); } burst(t, 40, 2, rgb.ice, .8, .11); ring3(t, 1, .5, '#8fdcff'); flash(t, 1.2, .25); fx('freeze', t); if (mode === 'play' && !iceTold) { iceTold = true; say('Ice asteroids freeze the nearest tower for two seconds. Lasers melt them fastest, and repair drones thaw towers.'); } }
+    if (e.e === 'freeze') { const t = e.t, n = calm ? 6 : 60; for (let i = 0; i < n; i++) { const k = R(); emit(e.x + (t.x - e.x) * k + (R() - .5) * .16, e.y + (t.y - e.y) * k + (R() - .5) * .16, e.z + (t.z - e.z) * k + (R() - .5) * .16, (t.x - e.x) * .9, (t.y - e.y) * .9, (t.z - e.z) * .9, ...rgb.ice, .25 + k * .5, .13); } burst(t, 40, 2, rgb.ice, .8, .11); ring3(t, 1, .5, '#8fdcff'); flash(t, 1.2, .25); fx('freeze', t); allowed('repair') && !g.towers.some(q => q.k === 'repair') ? cue('frozen', 'pip-frozen') : cue('pip-frozen'); if (mode === 'play' && !iceTold) { iceTold = true; say('Ice asteroids freeze the nearest tower for two seconds. Lasers melt them fastest, and repair drones thaw towers.'); } }
     if (e.e === 'launch') { burst(e, 12, 1.5, rgb.ember, .4, .1); fx('launch', e, .8); }
     if (e.e === 'pop') {
       const b = FOES[e.k], boss = e.k === 'boss', big = b.r > .4, s = boss ? 5 : big ? 2 : b.r > .3 ? 1.4 : 1, v = [e.dx * .8, e.dy * .8, e.dz * .8];
       flash(e, boss ? 6 : big ? 3 : 1.6, boss ? 1 : .32); burst(e, 26 * s, 2.6 * Math.sqrt(s), b.icy ? rgb.ice : b.rock ? rgb.ember : rgb.fire, .6 * Math.sqrt(s), .1, ...v); burst(e, 10 * s, .9 * Math.sqrt(s), b.icy ? rgb.ice : rgb.ember, .8 * Math.sqrt(s), .3 * Math.sqrt(s), ...v); burst(e, 6 * s, .7, rgb.smoke, 2, .5, ...v);
       if (big || b.r > .3) ring3(e, b.r * (boss ? 5 : 3.2), boss ? 1.1 : .5); if (boss) { ring3(e, 7, 1.6); shake = 1; }
-      shatter(e, b.rock ? 10 * s : 4 * s, 1.4, b.r * (b.rock ? .32 : .2), HULL[e.k]); bits.push({ k: 'text', x: e.x, y: e.y, z: e.z, s: '+' + e.pay, life: 1, t: 1 }); fx(b.icy ? 'ice' : boss ? 'boomL' : big ? 'boomM' : 'boomS', e, 1, b.k === 'mini' ? 1.25 : 1); if (b.icy && big) fx('boomM', e, .7); if (boss) fx('hit', e, .6, .7);
+      shatter(e, b.rock ? 10 * s : 4 * s, 1.4, b.r * (b.rock ? .32 : .2), HULL[e.k]); bits.push({ k: 'text', x: e.x, y: e.y, z: e.z, s: '+' + e.pay, life: 1, t: 1 }); fx(b.icy ? 'ice' : boss ? 'boomL' : big ? 'boomM' : 'boomS', e, 1, b.k === 'mini' ? 1.25 : 1); if (b.icy && big) fx('boomM', e, .7); if (boss) { fx('hit', e, .6, .7); cue('bossdown'); } else if (big) cue('praise');
       if (sel && sel.hp <= 0) unpick();
     }
     if (mode !== 'play') continue;
-    if (e.e === 'bite') { shake = 1; flash(e, 4, .5); burst(e, 90, 4, rgb.fire, .8, .14); ring3(e, 2.4, .6); fx('hit', null, FOES[e.k]?.r > .4 || g.lives < 6 ? 1 : .6); if (sel && sel.hp <= 0) unpick(); }
-    if (e.e === 'clear') { say(`Wave ${g.wave} cleared. You earned ${e.pay} credits.`); fx('clear'); keep(); if (g.q === undefined && g.wave > (best[g.m] || 0)) { best[g.m] = g.wave; store.set('best', best); } }
-    if (e.e === 'win') { fx('win'); finish(true); }
-    if (e.e === 'lose') { fx('lose'); finish(false); }
+    if (e.e === 'bite') { shake = 1; flash(e, 4, .5); burst(e, 90, 4, rgb.fire, .8, .14); ring3(e, 2.4, .6); fx('hit', null, g.lives < 6 ? 1 : .7); g.lives > 0 && cue(g.lives < 6 ? 'corelow' : 'corehit'); if (sel && sel.hp <= 0) unpick(); }
+    if (e.e === 'clear') { say(`Wave ${g.wave} cleared. You earned ${e.pay} credits.`); fx('clear'); cue('clear'); keep(); if (g.q === undefined && g.wave > (best[g.m] || 0)) { best[g.m] = g.wave; store.set('best', best); } }
+    if (e.e === 'win') { fx('win'); if (g.q === undefined) cue('win'); finish(true); }
+    if (e.e === 'lose') { fx('lose'); cue('lose'); finish(false); }
   }
   g.ev.length = 0;
 }
@@ -446,7 +446,7 @@ function drop() { holding = null; cur = -1; }
 function build(i, again) {
   if (!free(g, i)) { say('That asteroid is taken.'); return; }
   const t = place(g, holding, i); if (!t) return;
-  fx('place', t); burst({ x: t.x, y: t.y - .4, z: t.z }, 30, 1.8, rgb.blue, .6, .08); keep(); if (!again || g.coins < TOWERS[holding].cost) drop();
+  fx('place', t); if (g.towers.length === 1) cue('firstbuild'); burst({ x: t.x, y: t.y - .4, z: t.z }, 30, 1.8, rgb.blue, .6, .08); keep(); if (!again || g.coins < TOWERS[holding].cost) drop();
 }
 const fingers = new Map(); let turned = false, gap = 0;
 cv.onpointerdown = e => { if (!fingers.size) turned = false; fingers.set(e.pointerId, [e.clientX, e.clientY, e.clientX, e.clientY]); };
@@ -481,7 +481,7 @@ for (const n of [1, 2]) $('sp' + n).onclick = () => { if (!isTower(sel) || !spec
 $('sell').onclick = () => { if (!isTower(sel)) return; sell(g, sel); unpick(); keep(); };
 $('aim').onclick = () => { if (isTower(sel)) { sel.aim = (sel.aim + 1) % 4; sel.tgt = null; keep(); } };
 $('follow').onclick = () => { if (!sel) return; following = !following; view.zoom = 1; show(); };
-$('next').onclick = () => { if (mode !== 'play' || !$('end').hidden) return; const e = earlyBonus(g); keep(true); if (callWave(g)) { paused = false; fx('braam', null, g.wave % 5 ? .5 : 1, g.wave % 5 ? 1.12 : .9); say(e ? `Early call. ${e} bonus credits.` : `Wave ${g.wave} is coming.`); } };
+$('next').onclick = () => { if (mode !== 'play' || !$('end').hidden) return; const e = earlyBonus(g); keep(true); if (callWave(g)) { paused = false; fx('braam', null, g.wave % 5 ? .5 : 1, g.wave % 5 ? 1.12 : .9); cue(g.wave === g.total ? 'lastwave' : 'wave'); say(e ? `Early call. ${e} bonus credits.` : `Wave ${g.wave} is coming.`); } };
 $('pause').onclick = () => { if (mode === 'play') paused = !paused; };
 const speeds = [...document.querySelectorAll('[data-s]')]; for (const b of speeds) b.onclick = () => { speed = +b.dataset.s; paused = false; };
 $('auto').onclick = () => { auto = !auto; rest = 0; store.set('auto', auto); say(auto ? (g.wave ? 'Auto skip is on. The next wave starts as soon as this one has launched.' : 'Auto skip is on. Start wave 1 when you are ready.') : 'Auto skip is off.'); };
@@ -530,7 +530,7 @@ function tick(dt) {
   if (hintT > 0 && (hintT -= dt) <= 0 && mode === 'play') $('hint').textContent = g.wave < 3 ? HINT : '';
   if (tale.on) { sceneTick(dt); clock += dt; for (const b of bits) b.t -= dt; bits = bits.filter(b => b.t > 0); return; }
   if (paused) return;
-  if (mode === 'play') { radioTick(dt); orders(); if (g.q !== undefined && g.wave !== g.heard) { if (g.heard !== undefined || g.wave) radio(STORY[g.q].radio[g.wave]); g.heard = g.wave; } }
+  if (mode === 'play') { if (!radioWaits()) radioTick(dt); orders(); if (g.q !== undefined && g.wave !== g.heard) { if (g.heard !== undefined || g.wave) radio(STORY[g.q].radio[g.wave]); g.heard = g.wave; } }
   shake = Math.max(0, shake - dt * 2.5); const quick = mode === 'play' ? speed : 1; acc += dt * film3.pace * (film3.pace < 1 ? Math.min(quick, 1 + film3.pace * (quick - 1)) : quick); dt *= film3.pace; clock += dt;
   while (acc >= 1 / 60) { step(g, 1 / 60); acc -= 1 / 60; }
   events();
@@ -541,7 +541,7 @@ function tick(dt) {
 }
 let slow = 0, seen = 0, drawn = 0;                   // drops resolution, then shadow detail, then the film look, on slow devices
 function frame(n) {
-  const dt = Math.min(.1, (n - last) / 1000); last = n; tick(dt); mixTick(dt); labels(); draw(dt); if (++drawn === 120) window.gfxOK = true; requestAnimationFrame(frame);
+  const dt = Math.min(.1, (n - last) / 1000); last = n; tick(dt); clipTick(dt); mixTick(dt); labels(); draw(dt); if (++drawn === 120) window.gfxOK = true; requestAnimationFrame(frame);
   if (dt < .1) slow += dt; if (++seen < 90) return;
   if (slow / seen > .037) { if (quality > 1) { quality = 1; resize(); } else if (onGPU) { if (quality > .6) { quality -= .2; resize(); } } else if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } else bloom = false; }
   slow = seen = 0;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Orbital Outpost</title>
-<meta name="claude:search" content="A cinematic 3D tower defense game in open space, built with Three.js. Enemy ships, asteroids, ice asteroids and comets with glowing tails fly along glowing curved flight paths around a planet, and the player builds blasters, cryo pods, missile racks, laser dishes and drone bays, repair bays, mine layers that hang jetpack mines on the path, ram ships that launch from the station and fly at the enemy, and mining rigs that earn credits on nearby asteroids to protect a space station. It has four systems (a ringed giant, Earth, a lava world and a black hole), an interface with time controls and a properties panel, an action camera with slow motion, five tower levels with a choice of special powers, an eight-mission story mode with characters, scenes and two endings, layered cinematic sound effects, and a free play mode with 20 waves and an endless mode.">
+<meta name="claude:search" content="A cinematic 3D tower defense game in open space, built with Three.js. Enemy ships, asteroids, ice asteroids and comets with glowing tails fly along glowing curved flight paths around a planet, and the player builds blasters, cryo pods, missile racks, laser dishes and drone bays, repair bays, mine layers that hang jetpack mines on the path, ram ships that launch from the station and fly at the enemy, and mining rigs that earn credits on nearby asteroids to protect a space station. It has four systems (a ringed giant, Earth, a lava world and a black hole), an interface with time controls and a properties panel, an action camera with slow motion, five tower levels with a choice of special powers, an eight-mission story mode with characters, scenes and two endings, layered cinematic sound effects and music, short talking video clips of the crew that comment on the battle, and a free play mode with 20 waves and an endless mode.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -104,6 +104,11 @@ button[aria-pressed=true]{background:var(--on);color:#fff}
  #menu{left:6px;right:6px;top:auto;bottom:6px;transform:none;width:auto;padding:16px 14px 14px}#menu h1{font-size:30px}#menu p{margin:4px 0 10px}
  #maps{grid-template-columns:1fr 1fr}.map{padding:6px 8px;gap:8px;grid-template-columns:26px minmax(0,1fr)}.map i{width:26px;height:26px}.map b{font-size:15px}
 }
+#cast{left:12px;top:76px;width:216px;padding:8px;display:grid;gap:3px;text-align:left;border-color:color-mix(in srgb,var(--hue) 60%,transparent);box-shadow:0 0 34px color-mix(in srgb,var(--hue) 28%,transparent);animation:castin .38s cubic-bezier(.2,.9,.25,1.1);z-index:6}#cast[hidden]{display:none}
+#cscreen{position:relative;overflow:hidden;border-radius:6px;background:#05080c;aspect-ratio:1}#cvid{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.32);transform-origin:50% 0}#cast:not([hidden])~#order{display:none}#cscreen::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px),radial-gradient(circle at 50% 45%,transparent 55%,rgba(0,0,0,.5));pointer-events:none}
+#cname{color:var(--hue);font-size:15px}#cwords{font-size:15px;line-height:1.25;font-weight:500}#cask{font-style:normal;font-weight:600;font-size:14px;margin-top:4px;padding:6px 8px;border-radius:5px;background:var(--hue);color:#0a0e13;text-align:center}#cask[hidden]{display:none}#cast.alarm{border-color:#ff5a48;box-shadow:0 0 40px rgba(255,70,50,.4)}
+@keyframes castin{from{opacity:0;transform:translateX(-24px) scale(.92)}}@media(prefers-reduced-motion:reduce){#cast{animation:none}}.film #cast{top:calc(max(9vh,60px) + 10px)}.scene #cast{display:none}
+@media(max-width:780px){#cast{width:auto;max-width:calc(100% - 24px);right:auto;top:94px;grid-template-columns:104px minmax(0,1fr);column-gap:10px;align-content:center}#cscreen{grid-row:1/4}#cwords{font-size:14px}}
 </style>
 </head>
 <body>
@@ -124,6 +129,7 @@ button[aria-pressed=true]{background:var(--on);color:#fff}
 </section>
 <aside id="props" class="panel" hidden aria-label="Properties"><h2 id="pname"></h2><button class="x" id="close" aria-label="Close">×</button><div id="rows"></div><div id="specials" hidden><button id="sp1"><b id="sn1"></b><small id="st1"></small></button><button id="sp2"><b id="sn2"></b><small id="st2"></small></button></div><div id="acts"><button id="up" class="go"></button><button id="aim"></button><button id="sell"></button><button id="follow" aria-pressed="false">Follow</button></div></aside>
 <div id="radio" class="panel" role="status" hidden><img id="rface" alt=""><div><b id="rname"></b><span id="rtext"></span></div></div>
+<button id="cast" class="panel" hidden><span id="cscreen"><video id="cvid" playsinline width="256" height="256"></video></span><b id="cname"></b><span id="cwords"></span><i id="cask" hidden></i></button>
 <button id="order" class="panel" hidden><img id="oface" alt=""><span><b id="oname"></b><small id="otext"></small></span></button>
 <div id="scene" role="dialog" aria-label="Story scene" hidden><div id="sbox"><img id="sface" alt=""><div><b id="sname"></b><span id="srole"></span><p id="stext" aria-hidden="true"></p><p id="sfull" aria-live="polite"></p><div id="sbtn"><button id="snext" class="go">Next</button><button id="sskip">Skip scene</button></div><div id="sask" hidden><button id="sa1" class="go"></button><button id="sa2"></button></div></div></div></div>
 <section id="menu" class="panel"><h1>Orbital Outpost</h1><p id="blurb"></p><div id="tabrow"><button id="tabs">Story</button><button id="tabf">Free play</button></div><div id="quests"></div><div id="maps"></div><div class="row"><button id="start" class="go">Launch</button><button id="resume" hidden></button><button id="gfx"></button></div></section>
@@ -137,7 +143,7 @@ button[aria-pressed=true]{background:var(--on);color:#fff}
   window.gfxFail = fail;
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.body.append(s); });
   addEventListener('error', e => fail(e.message));
-  try { for (const f of [gpu ? 'three.webgpu.min.js' : 'three.min.js', 'sim.js', 'story.js', 'stage.js', ...(gpu ? ['gpu.js'] : []), 'kit.js', 'sky.js', 'sounds.js', 'sound.js', 'main.js']) { await load(f); await window.stageReady; } } catch (e) { fail(e.message); }
+  try { for (const f of [gpu ? 'three.webgpu.min.js' : 'three.min.js', 'sim.js', 'story.js', 'stage.js', ...(gpu ? ['gpu.js'] : []), 'kit.js', 'sky.js', 'sounds.js', 'sound.js', 'clips.js', 'main.js']) { await load(f); await window.stageReady; } } catch (e) { fail(e.message); }
 })();
 </script>
 </body>
