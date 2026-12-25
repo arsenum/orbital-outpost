@@ -4,16 +4,17 @@ const shader = (name, p) => onGPU ? GPU.shader(name, p) : new T.ShaderMaterial(p
 // Surfaces: tiling maps made by tools/skins.py, projected along the three axes of the model, so the models need no texture coordinates.
 // Map a holds the slope of the surface and how open it is to light. Map b holds paint tone, roughness, and wear (or frost on ice).
 const SKIN = { hull: { size: .85, bump: .62, fine: 0 }, rock: { size: .55, bump: 1.25, fine: 4.3 }, ice: { size: .9, bump: 1, fine: 3.7 } };
-const skinMap = name => {
+const skinMap = (name, file = `skin-${name}.jpg`) => {
   const t = new T.Texture(); Object.assign(t, { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, flipY: false, anisotropy: 8, colorSpace: T.NoColorSpace });
   t.ready = new Promise(ok => {
     const done = im => { t.image = im; t.needsUpdate = true; ok(); }, im = new Image();
-    im.onload = () => done(im); im.onerror = () => { const c = document.createElement('canvas'); c.width = c.height = 4; const x = c.getContext('2d'); x.fillStyle = name.endsWith('a') ? 'rgb(128,128,255)' : 'rgb(128,128,0)'; x.fillRect(0, 0, 4, 4); done(c); };   // plain surfaces if a map cannot load
-    im.src = `skin-${name}.jpg`;
+    im.onload = () => done(im); im.onerror = () => { const c = document.createElement('canvas'); c.width = c.height = 4; const x = c.getContext('2d'); x.fillStyle = name === 'blasts' ? '#000' : name.endsWith('a') ? 'rgb(128,128,255)' : 'rgb(128,128,0)'; x.fillRect(0, 0, 4, 4); done(c); };   // plain surfaces if a map cannot load
+    im.src = file;
   }); return t;
 };
 for (const k in SKIN) SKIN[k].maps = ['a', 'b'].map(q => skinMap(`${k}-${q}`));
-window.stageReady = Promise.all(Object.values(SKIN).flatMap(s => s.maps.map(t => t.ready)));   // the loader waits for this
+const BLASTS = skinMap('blasts', 'blasts.jpg');   // filmed explosions, a sheet of frames made by tools/blasts.py
+window.stageReady = Promise.all([BLASTS.ready, ...Object.values(SKIN).flatMap(s => s.maps.map(t => t.ready))]);   // the loader waits for this
 const lit = (m, kind) => { m.skin = kind; if (onGPU) return GPU.lit(m, kind, SKIN[kind]); const S = SKIN[kind], f = n => n.toFixed(3); m.onBeforeCompile = q => {   // lamp-coloured parts give off light and stay clean
   q.uniforms.skinA = { value: S.maps[0] }; q.uniforms.skinB = { value: S.maps[1] };
   q.vertexShader = 'attribute float glow; varying float vGlow; varying vec3 vObj, vFace;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow; vObj = position; vFace = normal;');

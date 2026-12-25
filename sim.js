@@ -43,7 +43,7 @@ const FOES = {
   comet:   { name: ['comet','comets'], hp: 58, speed: 2.7, armor: 0, pay: 12, bite: 2, r: .3, rock: true, icy: true, split: ['chunk', 2] },
   carrier: { name: ['carrier','carriers'], hp: 240, speed: .5, armor: 2, pay: 20, bite: 4, r: .5, launch: { k: 'mini', every: 2.4, max: 8 } },
   mini:    { name: ['drone','drones'], hp: 16, speed: 1.45, armor: 0, pay: 1, bite: 1, r: .16 },
-  boss:    { name: ['mothership','motherships'], hp: 1100, speed: .45, armor: 6, pay: 120, bite: 8, r: .72 },
+  boss:    { name: ['mothership','motherships'], hp: 1100, speed: .45, armor: 6, pay: 120, bite: 8, r: .72, crew: ['fighter', 'tank', 'fighter', 'scout'] },   // these escape from the wreck when it dies
 };
 const AIMS = ['first', 'last', 'strongest', 'closest'];
 const WAVE = [
@@ -188,6 +188,7 @@ function hurt(g, f, dmg, pierce) {
   const b = FOES[f.k]; f.hp -= pierce ? dmg : Math.max(1, dmg - b.armor); f.hit = .1;
   if (f.hp > 0) return;
   if (b.split) for (let i = 0; i < b.split[1]; i++) g.born.push(spawn(g, b.split[0], FOES[b.split[0]].hp * f.max / b.hp, f.d + (i - 1) * .45, f));
+  if (b.crew) b.crew.forEach((k, i) => g.born.push(spawn(g, k, FOES[k].hp * f.max / b.hp, f.d + (i - 1.5) * .4, f)));
   g.coins += b.pay; g.ev.push({ e: 'pop', x: f.x, y: f.y, z: f.z, dx: f.dx, dy: f.dy, dz: f.dz, k: f.k, pay: b.pay });
 }
 function choose(g, t, s) {
