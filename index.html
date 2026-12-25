@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Orbital Outpost</title>
-<meta name="claude:search" content="A cinematic 3D tower defense game in open space, built with Three.js. Enemy ships, asteroids, ice asteroids and comets with glowing tails fly along glowing curved flight paths around a planet, and the player builds blasters, cryo pods, missile racks, laser dishes and drone bays, repair bays mine layers that hang jetpack mines on the path, ram ships that launch from the station and fly at the enemy, and mining rigs that earn credits on nearby asteroids to protect a space station. It has four systems (a ringed giant, Earth, a lava world and a black hole), an interface with time controls and a properties panel, an action camera with slow motion, five tower levels with a choice of special powers, an eight-mission story mode with characters, scenes and two endings, and a free play mode with 20 waves and an endless mode.">
+<meta name="claude:search" content="A cinematic 3D tower defense game in open space, built with Three.js. Enemy ships, asteroids, ice asteroids and comets with glowing tails fly along glowing curved flight paths around a planet, and the player builds blasters, cryo pods, missile racks, laser dishes and drone bays, repair bays, mine layers that hang jetpack mines on the path, ram ships that launch from the station and fly at the enemy, and mining rigs that earn credits on nearby asteroids to protect a space station. It has four systems (a ringed giant, Earth, a lava world and a black hole), an interface with time controls and a properties panel, an action camera with slow motion, five tower levels with a choice of special powers, an eight-mission story mode with characters, scenes and two endings, layered cinematic sound effects, and a free play mode with 20 waves and an endless mode.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -137,7 +137,7 @@ button[aria-pressed=true]{background:var(--on);color:#fff}
   window.gfxFail = fail;
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.body.append(s); });
   addEventListener('error', e => fail(e.message));
-  try { for (const f of [gpu ? 'three.webgpu.min.js' : 'three.min.js', 'sim.js', 'story.js', 'stage.js', ...(gpu ? ['gpu.js'] : []), 'kit.js', 'sky.js', 'main.js']) { await load(f); await window.stageReady; } } catch (e) { fail(e.message); }
+  try { for (const f of [gpu ? 'three.webgpu.min.js' : 'three.min.js', 'sim.js', 'story.js', 'stage.js', ...(gpu ? ['gpu.js'] : []), 'kit.js', 'sky.js', 'sounds.js', 'sound.js', 'main.js']) { await load(f); await window.stageReady; } } catch (e) { fail(e.message); }
 })();
 </script>
 </body>

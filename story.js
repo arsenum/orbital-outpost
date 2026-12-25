@@ -201,7 +201,7 @@ function cut() {                         // one line: who speaks, what they say,
   const [who, text, at3, show3, ask] = tale.lines[tale.i], c = CAST[who]; tale.t = 0; tale.gap = 0; voice(who, text); tale.cps = 0;
   $('scene').style.setProperty('--hue', c.hue); $('sface').src = face(who); put('sname', c.name); put('srole', c.role); $('stext').textContent = ''; $('sfull').textContent = `${c.name}: ${text}`;
   $('snext').hidden = !!ask; $('sskip').hidden = !!ask; $('sask').hidden = !ask; if (ask) ask.forEach(([s], i) => put('sa' + (i + 1), s));
-  put('snext', tale.i === tale.lines.length - 1 ? (g.won ? 'Finish' : 'Begin') : 'Next'); beep('v', c.pitch, c.pitch * 1.25, .09, who === 'keeper' ? 'sawtooth' : 'sine', .05);
+  put('snext', tale.i === tale.lines.length - 1 ? (g.won ? 'Finish' : 'Begin') : 'Next');
   const key = at3 + (show3 || ''); if (key === tale.was) return; tale.was = key;
   g.foes = []; if (show3) for (let i = 0; i < show3[1]; i++) { const f = spawn(g, show3[0], 1, 2.6 - i * (FOES[show3[0]].r * 2 + .35)); f.hp = f.max = 1; g.foes.push(f); }
   const b = g.bodies[0], gate = at(g, 2.2), p = at3 === 'world' ? b : at3 === 'gate' ? g.foes[0] || gate : at3 === 'tower' && g.towers.length ? g.towers[0] : at3 === 'tower' ? g.rt.rocks[4] : station.position;
@@ -228,7 +228,7 @@ function radioTick(dt) {
   if (tale.heard && tale.left > 0) tale.left = Math.max(tale.left, .9);   // stays up until the voice is done
   if (tale.left > 0 && (tale.left -= dt) <= 0) $('radio').hidden = true;
   if (tale.left > 0 || !tale.radio.length) return; const [who, text] = tale.radio.shift(), c = CAST[who];
-  $('radio').hidden = false; $('radio').style.setProperty('--hue', c.hue); $('rface').src = face(who); put('rname', c.name); put('rtext', text); voice(who, text); tale.left = 3.5 + text.length * .06; beep('v', c.pitch, c.pitch * 1.25, .09, who === 'keeper' ? 'sawtooth' : 'sine', .05);
+  $('radio').hidden = false; $('radio').style.setProperty('--hue', c.hue); $('rface').src = face(who); put('rname', c.name); put('rtext', text); voice(who, text); tale.left = 3.5 + text.length * .06;
 }
 
 // ---------- Orders: the crew asks for a tower and marks an asteroid for it ----------

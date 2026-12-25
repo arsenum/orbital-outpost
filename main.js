@@ -311,19 +311,8 @@ function draw(dt) {
 }
 
 // ---------- Sound ----------
-let ac, lastBeep = {};
-function beep(id, f0, f1, len, type = 'sine', vol = .06) {
-  if (mute || mode !== 'play' || !ac) return;
-  const n = ac.currentTime; if (n - (lastBeep[id] || 0) < .06) return; lastBeep[id] = n;
-  const o = ac.createOscillator(), v = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, n); o.frequency.exponentialRampToValueAtTime(f1, n + len);
-  v.gain.setValueAtTime(vol, n); v.gain.exponentialRampToValueAtTime(.0001, n + len); o.connect(v).connect(ac.destination); o.start(n); o.stop(n + len);
-}
-let iceTold = false, hiss; function rumble(len, vol) {    // filtered noise for explosions
-  if (mute || mode !== 'play' || !ac) return; const n = ac.currentTime; if (n - (lastBeep.r || 0) < .08) return; lastBeep.r = n;
-  if (!hiss) { hiss = ac.createBuffer(1, ac.sampleRate * 1.5, ac.sampleRate); const a = hiss.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = R() * 2 - 1; }
-  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(); s.buffer = hiss; f.type = 'lowpass'; f.frequency.setValueAtTime(900, n); f.frequency.exponentialRampToValueAtTime(60, n + len); v.gain.setValueAtTime(vol, n); v.gain.exponentialRampToValueAtTime(.0001, n + len); s.connect(f).connect(v).connect(ac.destination); s.start(n, R() * .2, len);
-}
-const wakeAudio = () => { try { ac ||= new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch {} };
+let ac, iceTold = false;                                // the mixer itself is in sound.js
+const wakeAudio = () => { try { ac ||= new AudioContext(); if (ac.state === 'suspended') ac.resume(); openMix(); } catch {} };
 addEventListener('pointerdown', wakeAudio); addEventListener('keydown', wakeAudio);
 
 // ---------- What the simulation reports ----------
@@ -332,32 +321,32 @@ const flash = (o, r, life) => { if (!calm) bits.push({ k: 'flash', x: o.x, y: o.
 function shatter(e, n, v, size, c) { if (calm) return; for (let i = 0; i < n; i++) { const u = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - u * u), s = v * (.3 + R()), life = .9 + R() * 1.2; bits.push({ k: 'chip', x: e.x, y: e.y, z: e.z, vx: q * Math.cos(a) * s + (e.dx || 0), vy: u * s + (e.dy || 0), vz: q * Math.sin(a) * s + (e.dz || 0), r: size * (.3 + R() * R()), c, life, t: life }); } }
 function events() {
   for (const e of g.ev) {
-    if (e.e === 'fire') { if (e.t && e.k !== 'bay') { const t = e.t, o = { x: t.x + t.ax * .45, y: t.y + t.ay * .45, z: t.z + t.az * .45 }; flash(o, e.k === 'missile' ? .9 : .55, .09); burst(o, 3, 1.5, e.k === 'cryo' ? rgb.ice : rgb.fire, .2, .07, t.ax * 2, t.ay * 2, t.az * 2); } e.k === 'blaster' ? beep('p', 900, 300, .07, 'square', .014) : e.k === 'missile' || e.k === 'bay' ? beep('t', 240, 620, .14, 'triangle') : beep('m', 320, 140, .16, 'sine', .07); }
-    if (e.e === 'spark') { burst(e, 5, 2.2, e.ours ? rgb.blue : rgb.gold, .3, .06); flash(e, .4, .08); }
-    if (e.e === 'splat') { if (e.k === 'cryo') { burst(e, 46, 2.4, rgb.ice, .9, .12); ring3(e, e.r, .5, '#7fd4ff'); flash(e, .9, .15); } else { burst(e, 34, 3.2, rgb.fire, .55, .13); burst(e, 14, 1.2, rgb.ember, .9, .3); ring3(e, e.r * 1.1, .4); flash(e, 1.9, .25); rumble(.35, .1); } }
+    if (e.e === 'fire') { if (e.t && e.k !== 'bay') { const t = e.t, o = { x: t.x + t.ax * .45, y: t.y + t.ay * .45, z: t.z + t.az * .45 }; flash(o, e.k === 'missile' ? .9 : .55, .09); burst(o, 3, 1.5, e.k === 'cryo' ? rgb.ice : rgb.fire, .2, .07, t.ax * 2, t.ay * 2, t.az * 2); } fx({ blaster: 'blaster', missile: 'missile', bay: 'zap', cryo: 'cryo' }[e.k] || 'zap', e.t || e); }
+    if (e.e === 'spark') { fx('spark', e); burst(e, 5, 2.2, e.ours ? rgb.blue : rgb.gold, .3, .06); flash(e, .4, .08); }
+    if (e.e === 'splat') { if (e.k === 'cryo') { burst(e, 46, 2.4, rgb.ice, .9, .12); ring3(e, e.r, .5, '#7fd4ff'); flash(e, .9, .15); } else { burst(e, 34, 3.2, rgb.fire, .55, .13); burst(e, 14, 1.2, rgb.ember, .9, .3); ring3(e, e.r * 1.1, .4); flash(e, 1.9, .25); fx('boomS', e, 1.1); } }
     if (e.x !== undefined) note(e, e.e === 'pop' ? (e.k === 'boss' ? 14 : FOES[e.k].r > .4 ? 5 : 1.4) : e.e === 'bite' ? 5 : e.e === 'splat' ? 1.2 : e.e === 'freeze' ? 2.5 : .25);
     if (e.e === 'pop' && e.k === 'boss') { film3.rest = 0; slowdown(e, 2.6, .16); } else if (e.e === 'pop' && FOES[e.k].r > .4 && Math.hypot(e.x - eye.look.x, e.y - eye.look.y, e.z - eye.look.z) < 5) slowdown(e, 1.1, .3);
-    if (e.e === 'scramble') { ring3(e, .9, .45, '#58b4ff'); burst(e, 20, 2, rgb.blue, .5, .1); flash(e, .9, .15); beep('q', 260, 760, .22, 'triangle', .06); }
-    if (e.e === 'ram') { burst(e, 14, 3, rgb.gold, .4, .08); flash(e, .8, .1); beep('w', 200, 80, .1, 'square', .02); }
-    if (e.e === 'lay') { beep('y', 340, 170, .09, 'triangle', .035); flash(e.t, .4, .08); }
+    if (e.e === 'scramble') { ring3(e, .9, .45, '#58b4ff'); burst(e, 20, 2, rgb.blue, .5, .1); flash(e, .9, .15); fx('launch', e); }
+    if (e.e === 'ram') { burst(e, 14, 3, rgb.gold, .4, .08); flash(e, .8, .1); fx('boomS', e, .8, 1.2); }
+    if (e.e === 'lay') { fx('lay', e.t); flash(e.t, .4, .08); }
     if (e.e === 'splat' && e.cold) { burst(e, 34, 2.2, rgb.ice, .9, .11); ring3(e, e.r * 1.3, .55, '#7fd4ff'); }
-    if (e.e === 'thaw') { burst(e, 30, 1.8, [1, 4, 1.8], .6, .09); ring3(e, .9, .4, '#8dffb0'); beep('h', 600, 1200, .18, 'triangle', .06); }
-    if (e.e === 'dig') { bits.push({ k: 'text', x: e.x, y: e.y + .3, z: e.z, s: '+' + e.pay, life: 1, t: 1 }); burst(e, 14, 1.3, rgb.gold, .6, .09, 0, .8, 0); beep('d', 880, 1320, .12, 'sine', .035); }
-    if (e.e === 'mend') { burst(e, 40, 1.6, [1, 4, 1.8], .8, .1); ring3(e, 1.6, .7, '#8dffb0'); bits.push({ k: 'text', x: e.x, y: e.y + .4, z: e.z, s: '+1 core', life: 1.2, t: 1.2 }); beep('h', 500, 1000, .25, 'triangle', .06); }
-    if (e.e === 'freeze') { const t = e.t, n = calm ? 6 : 60; for (let i = 0; i < n; i++) { const k = R(); emit(e.x + (t.x - e.x) * k + (R() - .5) * .16, e.y + (t.y - e.y) * k + (R() - .5) * .16, e.z + (t.z - e.z) * k + (R() - .5) * .16, (t.x - e.x) * .9, (t.y - e.y) * .9, (t.z - e.z) * .9, ...rgb.ice, .25 + k * .5, .13); } burst(t, 40, 2, rgb.ice, .8, .11); ring3(t, 1, .5, '#8fdcff'); flash(t, 1.2, .25); beep('z', 1500, 420, .35, 'triangle', .07); if (mode === 'play' && !iceTold) { iceTold = true; say('Ice asteroids freeze the nearest tower for two seconds. Lasers melt them fastest, and repair drones thaw towers.'); } }
-    if (e.e === 'launch') { burst(e, 12, 1.5, rgb.ember, .4, .1); beep('l', 300, 700, .12, 'triangle', .05); }
+    if (e.e === 'thaw') { burst(e, 30, 1.8, [1, 4, 1.8], .6, .09); ring3(e, .9, .4, '#8dffb0'); fx('mend', e); }
+    if (e.e === 'dig') { bits.push({ k: 'text', x: e.x, y: e.y + .3, z: e.z, s: '+' + e.pay, life: 1, t: 1 }); burst(e, 14, 1.3, rgb.gold, .6, .09, 0, .8, 0); fx('dig', e); }
+    if (e.e === 'mend') { burst(e, 40, 1.6, [1, 4, 1.8], .8, .1); ring3(e, 1.6, .7, '#8dffb0'); bits.push({ k: 'text', x: e.x, y: e.y + .4, z: e.z, s: '+1 core', life: 1.2, t: 1.2 }); fx('mend', e); }
+    if (e.e === 'freeze') { const t = e.t, n = calm ? 6 : 60; for (let i = 0; i < n; i++) { const k = R(); emit(e.x + (t.x - e.x) * k + (R() - .5) * .16, e.y + (t.y - e.y) * k + (R() - .5) * .16, e.z + (t.z - e.z) * k + (R() - .5) * .16, (t.x - e.x) * .9, (t.y - e.y) * .9, (t.z - e.z) * .9, ...rgb.ice, .25 + k * .5, .13); } burst(t, 40, 2, rgb.ice, .8, .11); ring3(t, 1, .5, '#8fdcff'); flash(t, 1.2, .25); fx('freeze', t); if (mode === 'play' && !iceTold) { iceTold = true; say('Ice asteroids freeze the nearest tower for two seconds. Lasers melt them fastest, and repair drones thaw towers.'); } }
+    if (e.e === 'launch') { burst(e, 12, 1.5, rgb.ember, .4, .1); fx('launch', e, .8); }
     if (e.e === 'pop') {
       const b = FOES[e.k], boss = e.k === 'boss', big = b.r > .4, s = boss ? 5 : big ? 2 : b.r > .3 ? 1.4 : 1, v = [e.dx * .8, e.dy * .8, e.dz * .8];
       flash(e, boss ? 6 : big ? 3 : 1.6, boss ? 1 : .32); burst(e, 26 * s, 2.6 * Math.sqrt(s), b.icy ? rgb.ice : b.rock ? rgb.ember : rgb.fire, .6 * Math.sqrt(s), .1, ...v); burst(e, 10 * s, .9 * Math.sqrt(s), b.icy ? rgb.ice : rgb.ember, .8 * Math.sqrt(s), .3 * Math.sqrt(s), ...v); burst(e, 6 * s, .7, rgb.smoke, 2, .5, ...v);
       if (big || b.r > .3) ring3(e, b.r * (boss ? 5 : 3.2), boss ? 1.1 : .5); if (boss) { ring3(e, 7, 1.6); shake = 1; }
-      shatter(e, b.rock ? 10 * s : 4 * s, 1.4, b.r * (b.rock ? .32 : .2), HULL[e.k]); bits.push({ k: 'text', x: e.x, y: e.y, z: e.z, s: '+' + e.pay, life: 1, t: 1 }); big ? rumble(boss ? 1.4 : .6, boss ? .3 : .14) : beep('k', 420, 880, .09, 'sine', .04);
+      shatter(e, b.rock ? 10 * s : 4 * s, 1.4, b.r * (b.rock ? .32 : .2), HULL[e.k]); bits.push({ k: 'text', x: e.x, y: e.y, z: e.z, s: '+' + e.pay, life: 1, t: 1 }); fx(b.icy ? 'ice' : boss ? 'boomL' : big ? 'boomM' : 'boomS', e, 1, b.k === 'mini' ? 1.25 : 1); if (b.icy && big) fx('boomM', e, .7); if (boss) fx('hit', e, .6, .7);
       if (sel && sel.hp <= 0) unpick();
     }
     if (mode !== 'play') continue;
-    if (e.e === 'bite') { shake = 1; flash(e, 4, .5); burst(e, 90, 4, rgb.fire, .8, .14); ring3(e, 2.4, .6); rumble(.8, .25); if (sel && sel.hp <= 0) unpick(); }
-    if (e.e === 'clear') { say(`Wave ${g.wave} cleared. You earned ${e.pay} credits.`); beep('c', 520, 1040, .3, 'triangle', .08); keep(); if (g.q === undefined && g.wave > (best[g.m] || 0)) { best[g.m] = g.wave; store.set('best', best); } }
-    if (e.e === 'win') finish(true);
-    if (e.e === 'lose') finish(false);
+    if (e.e === 'bite') { shake = 1; flash(e, 4, .5); burst(e, 90, 4, rgb.fire, .8, .14); ring3(e, 2.4, .6); fx('hit', null, FOES[e.k]?.r > .4 || g.lives < 6 ? 1 : .6); if (sel && sel.hp <= 0) unpick(); }
+    if (e.e === 'clear') { say(`Wave ${g.wave} cleared. You earned ${e.pay} credits.`); fx('clear'); keep(); if (g.q === undefined && g.wave > (best[g.m] || 0)) { best[g.m] = g.wave; store.set('best', best); } }
+    if (e.e === 'win') { fx('win'); finish(true); }
+    if (e.e === 'lose') { fx('lose'); finish(false); }
   }
   g.ev.length = 0;
 }
@@ -457,7 +446,7 @@ function drop() { holding = null; cur = -1; }
 function build(i, again) {
   if (!free(g, i)) { say('That asteroid is taken.'); return; }
   const t = place(g, holding, i); if (!t) return;
-  beep('pl', 300, 600, .1, 'triangle', .08); burst({ x: t.x, y: t.y - .4, z: t.z }, 30, 1.8, rgb.blue, .6, .08); keep(); if (!again || g.coins < TOWERS[holding].cost) drop();
+  fx('place', t); burst({ x: t.x, y: t.y - .4, z: t.z }, 30, 1.8, rgb.blue, .6, .08); keep(); if (!again || g.coins < TOWERS[holding].cost) drop();
 }
 const fingers = new Map(); let turned = false, gap = 0;
 cv.onpointerdown = e => { if (!fingers.size) turned = false; fingers.set(e.pointerId, [e.clientX, e.clientY, e.clientX, e.clientY]); };
@@ -486,13 +475,13 @@ function act(i, x, y, again) {
 }
 cv.onclick = e => { if (turned) { turned = false; return; } keyCursor = false; act(rockAt(e.clientX, e.clientY), e.clientX, e.clientY, e.shiftKey); };
 $('close').onclick = unpick; $('action').onclick = () => action(true); $('strategy').onclick = () => action(false); $('next2').onclick = () => $('next').click();
-function levelUp(t) { if (upgrade(g, t)) { beep('u', 400, 1000, .2, 'triangle', .08); burst(t, 40, 2, rgb.gold, .7, .08); keep(); return true; } if (upCost(t)) say(`This upgrade needs ${upCost(t) - g.coins} more credits.`); return false; }
+function levelUp(t) { if (upgrade(g, t)) { fx('upgrade', t); burst(t, 40, 2, rgb.gold, .7, .08); keep(); return true; } if (upCost(t)) say(`This upgrade needs ${upCost(t) - g.coins} more credits.`); return false; }
 $('up').onclick = () => { if (isTower(sel)) levelUp(sel); };
-for (const n of [1, 2]) $('sp' + n).onclick = () => { if (!isTower(sel) || !special(g, sel, n)) return; const q = SPECIALS[sel.k][n - 1]; say(`${TOWERS[sel.k].name}: ${q.name}. ${q.tip}.`); beep('u', 500, 1400, .3, 'triangle', .08); burst(sel, 60, 2.4, rgb.blue, .8, .09); keep(); show(); };
+for (const n of [1, 2]) $('sp' + n).onclick = () => { if (!isTower(sel) || !special(g, sel, n)) return; const q = SPECIALS[sel.k][n - 1]; say(`${TOWERS[sel.k].name}: ${q.name}. ${q.tip}.`); fx('upgrade', sel, 1.2, .8); burst(sel, 60, 2.4, rgb.blue, .8, .09); keep(); show(); };
 $('sell').onclick = () => { if (!isTower(sel)) return; sell(g, sel); unpick(); keep(); };
 $('aim').onclick = () => { if (isTower(sel)) { sel.aim = (sel.aim + 1) % 4; sel.tgt = null; keep(); } };
 $('follow').onclick = () => { if (!sel) return; following = !following; view.zoom = 1; show(); };
-$('next').onclick = () => { if (mode !== 'play' || !$('end').hidden) return; const e = earlyBonus(g); keep(true); if (callWave(g)) { paused = false; say(e ? `Early call. ${e} bonus credits.` : `Wave ${g.wave} is coming.`); } };
+$('next').onclick = () => { if (mode !== 'play' || !$('end').hidden) return; const e = earlyBonus(g); keep(true); if (callWave(g)) { paused = false; fx('braam', null, g.wave % 5 ? .5 : 1, g.wave % 5 ? 1.12 : .9); say(e ? `Early call. ${e} bonus credits.` : `Wave ${g.wave} is coming.`); } };
 $('pause').onclick = () => { if (mode === 'play') paused = !paused; };
 const speeds = [...document.querySelectorAll('[data-s]')]; for (const b of speeds) b.onclick = () => { speed = +b.dataset.s; paused = false; };
 $('auto').onclick = () => { auto = !auto; rest = 0; store.set('auto', auto); say(auto ? (g.wave ? 'Auto skip is on. The next wave starts as soon as this one has launched.' : 'Auto skip is on. Start wave 1 when you are ready.') : 'Auto skip is off.'); };
@@ -552,7 +541,7 @@ function tick(dt) {
 }
 let slow = 0, seen = 0, drawn = 0;                   // drops resolution, then shadow detail, then the film look, on slow devices
 function frame(n) {
-  const dt = Math.min(.1, (n - last) / 1000); last = n; tick(dt); labels(); draw(dt); if (++drawn === 120) window.gfxOK = true; requestAnimationFrame(frame);
+  const dt = Math.min(.1, (n - last) / 1000); last = n; tick(dt); mixTick(dt); labels(); draw(dt); if (++drawn === 120) window.gfxOK = true; requestAnimationFrame(frame);
   if (dt < .1) slow += dt; if (++seen < 90) return;
   if (slow / seen > .037) { if (quality > 1) { quality = 1; resize(); } else if (onGPU) { if (quality > .6) { quality -= .2; resize(); } } else if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } else bloom = false; }
   slow = seen = 0;
