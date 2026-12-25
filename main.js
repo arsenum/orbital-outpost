@@ -187,6 +187,10 @@ const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const perch = r => r.y + r.r * .79;
 function range3(o, r, ok) { dome.visible = true; dome.position.set(o.x, o.y, o.z); dome.scale.setScalar(r); dome.material.uniforms.col.value.set(ok ? '#4a9cff' : '#ff4030'); lineMat.uniforms.spot.value.set(o.x, o.y, o.z, ok ? r : 0); }
 function tag(x, y, z) { probe.set(x, y, z).project(cam); return [(probe.x + 1) / 2 * innerWidth, (1 - probe.y) / 2 * innerHeight, probe.z < 1]; }
+function bankOf(f, run) {                // leans into the turn it is making
+  if (f.raid) return f.bank = f.roll || 0; const [x, z] = f.was || [f.dx, f.dz], t = run ? (x * f.dz - z * f.dx) / run : 0; f.was = [f.dx, f.dz]; if (!run) return f.bank || 0;
+  const k = { scout: .8, fighter: 1.1, mini: 1.1, tank: .4 }[f.k] || .25; return f.bank = (f.bank || 0) + (Math.max(-1.2, Math.min(1.2, t * k)) - (f.bank || 0)) * Math.min(1, run * 4);
+}
 const X1 = V(), Y1 = V(), Z1 = V(); function heading(m, x, y, z, roll = 0) { X1.set(x, y, z).normalize(); Z1.crossVectors(X1, up3).normalize(); Y1.crossVectors(Z1, X1); if (roll) { const c = Math.cos(roll), s = Math.sin(roll), a = Y1.clone(); Y1.multiplyScalar(c).addScaledVector(Z1, s); Z1.multiplyScalar(c).addScaledVector(a, -s); } return m.makeBasis(X1, Y1, Z1); }
 function label(x, y, z, s, lift3 = 0) { const [a, b, ok] = tag(x, y, z); if (!ok) return; tx.font = '600 13px "Barlow Semi Condensed",sans-serif'; tx.textAlign = 'left'; tx.globalAlpha = .8; tx.strokeStyle = 'rgba(200,220,245,.55)'; tx.lineWidth = 1; tx.beginPath(); tx.moveTo(a, b - lift3); tx.lineTo(a + 14, b - lift3 - 14); tx.lineTo(a + 22, b - lift3 - 14); tx.stroke(); tx.fillStyle = '#dfe8f4'; tx.shadowColor = '#000'; tx.shadowBlur = 5; tx.fillText(s, a + 26, b - lift3 - 10); tx.shadowBlur = 0; tx.globalAlpha = 1; }
 function draw(dt) {
@@ -222,7 +226,7 @@ function draw(dt) {
   for (const f of g.foes) {
     const i = n[f.k]; if (i >= CAP) continue; n[f.k]++;
     const b = FOES[f.k], st = sizeOf[f.k] * (b.rock ? 1 + f.w * .04 : 1);
-    if (b.rock) { dummy.rotation.set(f.d * 1.1 + f.w, f.w * 3, f.d * .9); base.makeRotationFromEuler(dummy.rotation); } else heading(base, f.dx, f.dy, f.dz, f.k === 'fighter' ? Math.sin(clock * 1.7 + f.w) * .6 : f.k === 'boss' ? 0 : Math.sin(clock + f.w) * .12);
+    if (b.rock) { dummy.rotation.set(f.d * 1.1 + f.w, f.w * 3, f.d * .9); base.makeRotationFromEuler(dummy.rotation); } else heading(base, f.dx, f.dy, f.dz, bankOf(f, run) + (f.k === 'boss' ? 0 : Math.sin(clock + f.w) * .1));
     if (f.k === 'scout') base.multiply(limb.makeRotationY(clock * 2)); base.scale(probe.set(st, st, st)).setPosition(f.x, f.y, f.z);
     if (f.slowT > 0) tint.setRGB(.6, 1.6, 2.8); else if (f.hit > 0 && f.k !== 'boss') tint.setRGB(1.7, 1.7, 1.7); else tint.setRGB(1, 1, 1);
     swarm[f.k].forEach(m => { m.setMatrixAt(i, base); m.setColorAt(i, tint); });
@@ -242,7 +246,7 @@ function draw(dt) {
   for (const k in swarm) for (const m of swarm[k]) { m.count = n[k]; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
 
   squad.count = Math.min(CAP, g.units.length);
-  for (let i = 0; i < squad.count; i++) { const u = g.units[i]; heading(base, u.ax, u.ay, u.az, Math.sin(clock * 2.5 + u.w) * .5).scale(probe.setScalar(.95)).setPosition(u.x, u.y, u.z); squad.setMatrixAt(i, base); if (run && !calm) emit(u.x - u.ax * .2, u.y - u.ay * .2, u.z - u.az * .2, -u.ax, -u.ay, -u.az, ...rgb.blue, .3, .08); }
+  for (let i = 0; i < squad.count; i++) { const u = g.units[i]; heading(base, u.ax, u.ay, u.az, u.roll || 0).scale(probe.setScalar(.95)).setPosition(u.x, u.y, u.z); squad.setMatrixAt(i, base); if (run && !calm) emit(u.x - u.ax * .2, u.y - u.ay * .2, u.z - u.az * .2, -u.ax, -u.ay, -u.az, ...rgb.blue, .3, .08); }
   squad.instanceMatrix.needsUpdate = true;
   menders.count = Math.min(40, g.fixers.length);
   for (let i = 0; i < menders.count; i++) {
@@ -252,8 +256,8 @@ function draw(dt) {
   menders.instanceMatrix.needsUpdate = true;
   field3.count = Math.min(260, g.mines.length);
   for (let i = 0; i < field3.count; i++) {   // a jetpack holds each mine still while it blinks; frost mines glow blue
-    const m = g.mines[i], on = m.t < 1 || Math.sin(clock * 4 + m.w) > .3, cold = m.home.sp === 2; y = m.y + (m.t < 1 ? 0 : Math.sin(clock * 2.2 + m.w) * .02); dummy.rotation.set(Math.sin(clock * 1.7 + m.w) * .09, m.w + clock * .25, Math.cos(clock * 1.3 + m.w) * .09); base.makeRotationFromEuler(dummy.rotation).scale(probe.setScalar(1.15)).setPosition(m.x, y, m.z); field3.setMatrixAt(i, base);
-    for (const j of [0, 1]) { const q = m.t < 1 ? 1.7 : .75 + Math.sin(clock * 47 + m.w * 9 + j * 2) * .2 + Math.sin(clock * 29 + j) * .12; limb.makeTranslation(0, -.16, j ? .15 : -.15).scale(probe.set(1, q, 1)); limb.premultiply(base); jets.setMatrixAt(i * 2 + j, limb); }
+    const m = g.mines[i], on = m.t < 1 || Math.sin(clock * 4 + m.w) > .3, cold = m.home.sp === 2; y = m.y + (m.t < 1 ? 0 : 0); const sag = (clock * .55 + m.w) % 1, a9 = m.t < 1 ? null : pull(g, m), fall = a9 ? (sag < .7 ? (sag / .7) ** 2 : ((1 - sag) / .3) ** 2) * .5 : 0; dummy.rotation.set(Math.sin(clock * 1.7 + m.w) * .09, m.w + clock * .25, Math.cos(clock * 1.3 + m.w) * .09); base.makeRotationFromEuler(dummy.rotation).scale(probe.setScalar(1.15)).setPosition(m.x + (a9 ? a9.x * fall : 0), y + (a9 ? a9.y * fall : 0), m.z + (a9 ? a9.z * fall : 0)); field3.setMatrixAt(i, base);
+    for (const j of [0, 1]) { const q = m.t < 1 || sag > .7 ? 1.7 : .6 + Math.sin(clock * 47 + m.w * 9 + j * 2) * .2 + Math.sin(clock * 29 + j) * .12; limb.makeTranslation(0, -.16, j ? .15 : -.15).scale(probe.set(1, q, 1)); limb.premultiply(base); jets.setMatrixAt(i * 2 + j, limb); }
     field3.setColorAt(i, cold ? tint.setRGB(.5, on ? 1.8 : 1.1, on ? 3.4 : 2) : tint.setScalar(on ? 1.6 : .7));
     if (on && m.t >= 1) { const q = flashes.next(); q.position.set(m.x, m.y, m.z); q.scale.setScalar(.42); cold ? q.material.color.setRGB(.1, .4, .9) : q.material.color.setRGB(.95, .16, .05); }
     if (run && m.t < 1) emit(m.x, m.y, m.z, 0, 0, 0, ...(cold ? rgb.ice : rgb.ember).map(v => v * .6), .4, .07);
@@ -274,17 +278,18 @@ function draw(dt) {
     if (b.k === 'blaster') m.material = boltMat[b.ours ? 1 : 0];
     else if (run) for (let j = 0; j < (calm ? 1 : 4); j++) { const k = R() * run, w = j ? rgb.fire : rgb.smoke; emit(b.x - dir.x * .15 - b.vx * k, b.y - dir.y * .15 - b.vy * k, b.z - dir.z * .15 - b.vz * k, -dir.x * .8 + (R() - .5) * .4, -dir.y * .8 + (R() - .5) * .4, -dir.z * .8 + (R() - .5) * .4, ...w, j ? .22 + R() * .2 : 1.3, j ? .1 : .3); }
   }
-  bolts.done(); missiles.done(); iceBalls.done();
+  missiles.done(); iceBalls.done(); drawDebris();
 
   let d = 0, lamps = 0; for (const l of blasts) l.intensity = 0;
   for (const b of bits) {
     const p = b.t / b.life;
     if (b.k === 'chip' && d < 300) { dummy.position.set(b.x, b.y, b.z); dummy.rotation.set(b.t * 7 + b.r * 90, b.t * 5, 0); dummy.scale.setScalar(b.r * Math.min(1, p * 3)); dummy.updateMatrix(); chips.setMatrixAt(d, dummy.matrix); chips.setColorAt(d++, tint.set(b.c)); }
+    if (b.k === 'bolt') { const m = bolts.next(); m.position.set(b.x, b.y, b.z); m.quaternion.setFromUnitVectors(fwd, dir.set(b.vx, b.vy, b.vz).normalize()); m.material = redBolt; }
     if (b.k === 'flash') { const m = flashes.next(); m.position.set(b.x, b.y, b.z); m.scale.setScalar(b.r * (1.5 - p * .6)); m.material.color.setScalar(p * p * 5); if (b.r > 1.4 && lamps < 3) { const l = blasts[lamps++]; l.position.set(b.x, b.y + .3, b.z); l.intensity = 22 * p * Math.min(3, b.r / 2); } }
     if (b.k === 'ring') { const m = rings.next(), e = 1 - (p ** 2.5); m.position.set(b.x, b.y, b.z); m.scale.setScalar(b.r * 2 * (.15 + .85 * e)); m.material.color.set(b.c || '#ffffff').multiplyScalar(p * p * 1.6); }
     if (b.k === 'text') { const [x, y] = tag(b.x, b.y + .3 + (1 - p) * .6, b.z); tx.globalAlpha = Math.min(1, p * 2.5); tx.font = '600 16px "Barlow Semi Condensed",sans-serif'; tx.textAlign = 'center'; tx.shadowColor = '#000'; tx.shadowBlur = 5; tx.fillStyle = '#ffd08a'; tx.fillText(b.s, x, y); tx.shadowBlur = 0; tx.globalAlpha = 1; }
   }
-  chips.count = d; chips.instanceMatrix.needsUpdate = true; chips.instanceColor.needsUpdate = true; comas.done(); flashes.done(); rings.done();
+  chips.count = d; chips.instanceMatrix.needsUpdate = true; chips.instanceColor.needsUpdate = true; bolts.done(); comas.done(); flashes.done(); rings.done();
 
   badges.length = 0; stars3.length = 0; if (mode === 'play' && !holding && !film3.on && !g.over) for (const t of g.towers) {   // an arrow over each tower the player can afford to upgrade
     const c = upCost(t), arrow = c && g.coins >= c, sc = specialCost(t), star = sc && g.coins >= sc; if (!arrow && !star) continue; const [x9, y0, ok] = tag(t.x, t.y + .75 + t.l * .05, t.z); if (!ok) continue; const y = y0 + (calm ? 0 : Math.sin(clock * 3 + t.rock) * 2);
@@ -310,6 +315,24 @@ function draw(dt) {
   onGPU ? GPU.run(run, clock, dotMat.uniforms.px.value) : sendDots(); present();
 }
 
+// ---------- Loose debris: every piece orbits by real gravity, falls, slingshots, and is pushed around by explosions ----------
+const LOOSE = 130, loose = [], redBolt = hdr('#ff3a20', 6), debris = inst(bake([rock(1, 57)]), LOOSE, stone);
+function launchRock(o = {}) {            // a fresh piece on a tilted, slightly oval orbit around one of the bodies
+  const B = g.bodies, b = B.length > 1 && R() < .3 ? B[1] : B[0], m = mass(MAPS[g.m], b), r = b.r * 1.35 + R() ** 1.4 * (b === B[0] ? 5.5 : 1.2), a = R() * TAU, tilt = (R() - .5) * .9, v = Math.sqrt(m / r) * (.86 + R() * .3), c = Math.cos(a), s = Math.sin(a);
+  return Object.assign(o, { x: b.x + c * r, y: b.y + Math.sin(tilt) * r * c, z: b.z + s * r, vx: -s * v, vy: -Math.sin(tilt) * s * v, vz: c * v, s: .018 + R() ** 4 * .1, w: R() * 9, hot: 0 });
+}
+function shove(e, far, v) { for (const o of loose) { const l = dist(o, e); if (l > far) continue; const k = v * (1 - l / far) / (l || 1); o.vx += (o.x - e.x) * k; o.vy += (o.y - e.y) * k; o.vz += (o.z - e.z) * k; o.hot = 1; } }
+function drift(dt) {
+  if (loose.g !== g.m) { loose.g = g.m; loose.length = 0; for (let i = 0; i < LOOSE; i++) loose.push(launchRock()); }
+  for (let n = Math.min(6, Math.ceil(dt / .02)), h = dt / n; n--;) for (const o of loose) { const a = pull(g, o); o.vx += a.x * h; o.vy += a.y * h; o.vz += a.z * h; o.x += o.vx * h; o.y += o.vy * h; o.z += o.vz * h; }
+  const hole = MAPS[g.m].sky === 'hole';
+  for (const o of loose) { o.hot = Math.max(0, o.hot - dt * .4); let gone = Math.hypot(o.x, o.y, o.z) > 13; for (const b of g.bodies) if (dist(o, b) < b.r * 1.01) { gone = true; if (!hole) { burst(o, 7, .8, rgb.fire, .5, .07); flash(o, .5 + o.s * 6, .18); } } if (gone) launchRock(o); }   // pieces burn up when they hit a planet, and vanish into the black hole
+}
+function drawDebris() {
+  loose.forEach((o, i) => { dummy.position.set(o.x, o.y, o.z); dummy.rotation.set(clock * .7 + o.w, o.w * 2 + clock * .5, 0); dummy.scale.set(o.s, o.s * .75, o.s * .9); dummy.updateMatrix(); debris.setMatrixAt(i, dummy.matrix); if (!calm && !paused && (o.hot > .25 ? R() < .3 : R() < .012)) emit(o.x, o.y, o.z, 0, 0, 0, ...(o.hot > .25 ? rgb.ember.map(v => v * .5) : [.16, .15, .14]), 1.2, .07); });
+  debris.count = loose.length; debris.instanceMatrix.needsUpdate = true;
+}
+
 // ---------- Sound ----------
 let ac, iceTold = false;                                // the mixer itself is in sound.js
 const wakeAudio = () => { try { ac ||= new AudioContext(); if (ac.state === 'suspended') ac.resume(); openMix(); } catch {} };
@@ -322,8 +345,9 @@ function shatter(e, n, v, size, c) { if (calm) return; for (let i = 0; i < n; i+
 function events() {
   for (const e of g.ev) {
     if (e.e === 'fire') { if (e.t && e.k !== 'bay') { const t = e.t, o = { x: t.x + t.ax * .45, y: t.y + t.ay * .45, z: t.z + t.az * .45 }; flash(o, e.k === 'missile' ? .9 : .55, .09); burst(o, 3, 1.5, e.k === 'cryo' ? rgb.ice : rgb.fire, .2, .07, t.ax * 2, t.ay * 2, t.az * 2); } fx({ blaster: 'blaster', missile: 'missile', bay: 'zap', cryo: 'cryo' }[e.k] || 'zap', e.t || e); }
+    if (e.e === 'strafe') { const l = dist(e.t, e), o = { x: e.t.x + (R() - .5) * .5, y: e.t.y + .2 + R() * .4, z: e.t.z + (R() - .5) * .5 }; bits.push({ k: 'bolt', x: e.x, y: e.y, z: e.z, vx: (o.x - e.x) / l * 15, vy: (o.y - e.y) / l * 15, vz: (o.z - e.z) / l * 15, life: l / 15, t: l / 15, free: true, end: o }); fx('zap', e, .8, .75); continue; }
     if (e.e === 'spark') { fx('spark', e); burst(e, 5, 2.2, e.ours ? rgb.blue : rgb.gold, .3, .06); flash(e, .4, .08); }
-    if (e.e === 'splat') { if (e.k === 'cryo') { burst(e, 46, 2.4, rgb.ice, .9, .12); ring3(e, e.r, .5, '#7fd4ff'); flash(e, .9, .15); } else { burst(e, 34, 3.2, rgb.fire, .55, .13); burst(e, 14, 1.2, rgb.ember, .9, .3); ring3(e, e.r * 1.1, .4); flash(e, 1.9, .25); fx('boomS', e, 1.1); } }
+    if (e.e === 'splat') { if (e.k === 'cryo') { burst(e, 46, 2.4, rgb.ice, .9, .12); ring3(e, e.r, .5, '#7fd4ff'); flash(e, .9, .15); } else { burst(e, 34, 3.2, rgb.fire, .55, .13); burst(e, 14, 1.2, rgb.ember, .9, .3); ring3(e, e.r * 1.1, .4); flash(e, 1.9, .25); fx('boomS', e, 1.1); shove(e, 1.6, .9); } }
     if (e.x !== undefined) note(e, e.e === 'pop' ? (e.k === 'boss' ? 14 : FOES[e.k].r > .4 ? 5 : 1.4) : e.e === 'bite' ? 5 : e.e === 'splat' ? 1.2 : e.e === 'freeze' ? 2.5 : .25);
     if (e.e === 'pop' && e.k === 'boss') { film3.rest = 0; slowdown(e, 2.6, .16); } else if (e.e === 'pop' && FOES[e.k].r > .4 && Math.hypot(e.x - eye.look.x, e.y - eye.look.y, e.z - eye.look.z) < 5) slowdown(e, 1.1, .3);
     if (e.e === 'scramble') { ring3(e, .9, .45, '#58b4ff'); burst(e, 20, 2, rgb.blue, .5, .1); flash(e, .9, .15); fx('launch', e); }
@@ -339,6 +363,7 @@ function events() {
       const b = FOES[e.k], boss = e.k === 'boss', big = b.r > .4, s = boss ? 5 : big ? 2 : b.r > .3 ? 1.4 : 1, v = [e.dx * .8, e.dy * .8, e.dz * .8];
       flash(e, boss ? 6 : big ? 3 : 1.6, boss ? 1 : .32); burst(e, 26 * s, 2.6 * Math.sqrt(s), b.icy ? rgb.ice : b.rock ? rgb.ember : rgb.fire, .6 * Math.sqrt(s), .1, ...v); burst(e, 10 * s, .9 * Math.sqrt(s), b.icy ? rgb.ice : rgb.ember, .8 * Math.sqrt(s), .3 * Math.sqrt(s), ...v); burst(e, 6 * s, .7, rgb.smoke, 2, .5, ...v);
       if (big || b.r > .3) ring3(e, b.r * (boss ? 5 : 3.2), boss ? 1.1 : .5); if (boss) { ring3(e, 7, 1.6); shake = 1; }
+      shove(e, boss ? 7 : big ? 3 : 1.6, boss ? 3 : big ? 1.4 : .7);
       shatter(e, b.rock ? 10 * s : 4 * s, 1.4, b.r * (b.rock ? .32 : .2), HULL[e.k]); bits.push({ k: 'text', x: e.x, y: e.y, z: e.z, s: '+' + e.pay, life: 1, t: 1 }); fx(b.icy ? 'ice' : boss ? 'boomL' : big ? 'boomM' : 'boomS', e, 1, b.k === 'mini' ? 1.25 : 1); if (b.icy && big) fx('boomM', e, .7); if (boss) { fx('hit', e, .6, .7); cue('bossdown'); } else if (big) cue('praise');
       if (sel && sel.hp <= 0) unpick();
     }
@@ -536,7 +561,11 @@ function tick(dt) {
   events();
   if (mode === 'play' && auto && g.wave && !g.over && !g.queue.length && (g.won || g.wave < g.total) && $('end').hidden) { if ((rest += dt * speed) > 1.5) { rest = 0; $('next').click(); } } else rest = 0;   // auto skip: calls the next wave once the last one has fully launched
   if (mode === 'menu') { g.lives = 20; if (!busy(g)) { g.wave = 7; callWave(g); } }
-  for (const b of bits) { b.t -= dt; if (b.vx !== undefined) { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; } }
+  for (const b of bits) {
+    b.t -= dt; if (b.vx === undefined) continue; if (!b.free) { const a = pull(g, b); b.vx += a.x * dt; b.vy += a.y * dt; b.vz += a.z * dt; if (g.bodies.some(o => dist(o, b) < o.r)) { b.t = 0; if (b.r > .05) burst(b, 4, .6, rgb.ember, .5, .08); } } b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+    if (b.end && b.t <= 0) { burst(b.end, 5, 1.6, rgb.ember, .3, .06); flash(b.end, .35, .07); }
+  }
+  drift(dt);
   bits = bits.filter(b => b.t > 0);
 }
 let slow = 0, seen = 0, drawn = 0;                   // drops resolution, then shadow detail, then the film look, on slow devices
