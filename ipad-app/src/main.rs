@@ -6,8 +6,14 @@
 use dioxus::prelude::*;
 
 // Fixed folder names, so that the game's relative links work.
-static GAME: Asset = asset!("/assets/game", AssetOptions::folder().with_hash_suffix(false));
-static FONTS: Asset = asset!("/assets/fonts", AssetOptions::folder().with_hash_suffix(false));
+static GAME: Asset = asset!(
+    "/assets/game",
+    AssetOptions::folder().with_hash_suffix(false)
+);
+static FONTS: Asset = asset!(
+    "/assets/fonts",
+    AssetOptions::folder().with_hash_suffix(false)
+);
 
 /// Dioxus's own index page, plus `viewport-fit=cover` so that the game also fills the strips
 /// that iPadOS keeps for the status bar and the home indicator.
@@ -23,10 +29,20 @@ const INDEX: &str = r#"<!DOCTYPE html>
 const SHELL_CSS: &str = "html,body,#main{margin:0;height:100%;background:#03050c;overflow:hidden}\
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0}";
 
+/// Launched with `ORBITAL_DIAG=1`, the app prints the game's messages, errors and speed.
+fn diagnosing() -> bool {
+    std::env::var_os("ORBITAL_DIAG").is_some()
+}
+
 /// The game's page, with its links pointed at the app's own files.
 fn game_page() -> String {
+    let diag = if diagnosing() {
+        include_str!("../assets/diag.js")
+    } else {
+        ""
+    };
     let head = format!(
-        "<head>\n<base href=\"{GAME}/\">\n<link rel=\"stylesheet\" href=\"{FONTS}/fonts.css\">\n<script>{}</script>",
+        "<head>\n<script>{diag}</script>\n<base href=\"{GAME}/\">\n<link rel=\"stylesheet\" href=\"{FONTS}/fonts.css\">\n<script>{}</script>",
         include_str!("../assets/shell.js")
     );
     include_str!("../assets/game/index.html")
@@ -55,6 +71,17 @@ fn main() {
 #[component]
 fn App() -> Element {
     let page = use_hook(game_page);
+    use_future(|| async {
+        if !diagnosing() {
+            return;
+        }
+        let mut messages = document::eval(
+            "for (;;) { while (window.__diag?.length) dioxus.send(window.__diag.shift()); await new Promise(r => setTimeout(r, 200)); }",
+        );
+        while let Ok(line) = messages.recv::<String>().await {
+            println!("GAME {line}");
+        }
+    });
     rsx! {
         style { {SHELL_CSS} }
         iframe {
