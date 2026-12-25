@@ -1,0 +1,111 @@
+// The crew video call: one tile per character, an idle loop while they listen, and one speaker at a time.
+//   const call = CrewCall(element, { base: 'crew/', cast: { marsh: { name, hue, poster } }, live: ['marsh', 'tam', 'pip'] });
+//   call.say(who, clipId, { urgent, weight, words, ttl, still }) -> promise: 'played', 'cut', 'late', 'dropped' or 'failed'
+//   call.idle(who)    bring someone onto the call          call.leave(who)   and take them off
+//   call.focus(who)  solo only: show this person listening, for a line that has no video yet
+//   call.floor(who, words)  someone speaks with a recorded voice, no video; call.floor() when done.  call.cut()  stop the current clip
+//   call.hold(on)     someone else has the floor (a radio line, a scene): nobody new starts
+//   call.mute(on) / call.pause(on) / call.stop() / call.busy / call.onturn = (who, clipId) => {}   (who is null when it goes quiet)
+// With { solo: true } only the current speaker is shown, filling the element's width: for story scenes.
+// Files: <base><clipId>.mp4 for lines and <base>idle-<who>.mp4 for loops. All of a character's clips begin on the frame their idle loop begins and ends on.
+const CrewCall = (() => {
+  const CSS = `
+    :host{display:block}
+    #row{display:flex;gap:6px;align-items:flex-start}
+    figure{position:relative;margin:0;flex:none;width:var(--small,72px);aspect-ratio:1;border-radius:6px;overflow:hidden;background:#0a0d12 center/cover;outline:1px solid color-mix(in srgb,var(--hue) 45%,transparent);transition:width .28s cubic-bezier(.2,.8,.2,1),opacity .28s,filter .28s;filter:brightness(.72)}
+    figure.on{width:var(--big,168px);outline:2px solid var(--hue);filter:none}
+    figure.off{width:0;opacity:0;outline:0;margin-left:-6px}
+    #row.solo{display:block}#row.solo figure{width:100%;margin:0;transition:none;filter:none}#row.solo figure:not(.on){display:none}#row.solo figcaption{display:none}
+    video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+    video.up{opacity:1}
+    figcaption{position:absolute;left:0;right:0;bottom:0;padding:10px 6px 3px;font:600 11px/1.2 system-ui,sans-serif;color:#fff;background:linear-gradient(transparent,#000b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #words{margin:6px 0 0;max-width:calc(var(--big,168px) + 2*var(--small,72px) + 12px);font:500 14px/1.35 system-ui,sans-serif;color:#eef3fa;text-shadow:0 1px 3px #000;background:#080c12b8;padding:6px 10px;border-radius:5px}
+    #words:empty{display:none}
+    @media (prefers-reduced-motion:reduce){figure{transition:none}}`;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const FADE = 150, GAP = 260;                            // ms: picture blend between clips, and the breath between two speakers
+
+  return (host, opts = {}) => {
+    const { base = '', cast = {}, live = [], cutIn = 5, solo = false } = opts, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const root = host.shadowRoot || host.attachShadow({ mode: 'open' }); root.innerHTML = `<style>${CSS}</style><div id="row"></div><p id="words" aria-live="polite"></p>`;
+    const row = root.getElementById('row'), words = root.getElementById('words'), tiles = new Map(); if (solo) row.className = 'solo';
+    let queue = [], now = null, muted = false, paused = false, held = false, stopped = false, quietAt = 0, order = 0, timer = 0;
+    const api = { onturn: null, get busy() { return !!now || queue.length > 0; }, get speaker() { return now?.who ?? null; } };
+
+    const video = src => { const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true; v.src = src; return v; };
+    const play = v => v.play().catch(e => { if (e.name === 'NotAllowedError' && !v.muted) { v.muted = true; return v.play(); } throw e; });   // no tap on the page yet: show the picture, silent
+    const drawn = v => new Promise((ok, no) => {          // resolves when the video's first new frame is really on screen
+      const t = setTimeout(ok, 1500); v.addEventListener('error', () => { clearTimeout(t); no(new Error('video')); }, { once: true });
+      if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => { clearTimeout(t); ok(); }); else v.addEventListener('timeupdate', () => { clearTimeout(t); ok(); }, { once: true });
+    });
+
+    function tile(who) {
+      if (tiles.has(who)) return tiles.get(who);
+      const c = cast[who] || {}, f = document.createElement('figure'), cap = document.createElement('figcaption'), rest = video(`${base}idle-${who}.mp4`);
+      f.className = 'off'; f.style.setProperty('--hue', c.hue || '#7fb4ff'); if (c.poster) f.style.backgroundImage = `url("${c.poster}")`; cap.textContent = c.name || who;
+      rest.muted = true; rest.loop = true; rest.onerror = () => { t.noIdle = true; rest.classList.remove('up'); };      // no loop for this one: the portrait stands in
+      f.append(rest, cap); row.append(f); const t = { who, f, rest, noIdle: false }; tiles.set(who, t); return t;
+    }
+    function rest(t, from) {                               // back to listening
+      if (t.noIdle) return; if (from !== undefined) t.rest.currentTime = from;
+      t.rest.classList.add('up'); if (!paused && !calm && !stopped) play(t.rest).catch(() => {});
+    }
+    async function blend(top, ms) {                        // fades a video in over whatever is under it; the first frames match, so there is nothing to see
+      const a = top.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'linear' }); if (paused) a.finish(); await a.finished.catch(() => {}); top.classList.add('up');
+    }
+    function fadeOut(v, ms) { const from = v.volume, t0 = performance.now(); return new Promise(done => { const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); v.volume = from * (1 - k); k < 1 ? setTimeout(step, 16) : done(); }; step(); }); }
+
+    async function turn(line) {
+      now = line; const t = tile(line.who), guest = t.f.classList.contains('off'); t.f.classList.remove('off'); t.f.classList.add('on'); rest(t);
+      if (solo) spot(t); const v = line.v; v.muted = muted; v.volume = 1; t.f.insertBefore(v, t.f.lastChild); line.t = t;
+      let how = 'played';
+      try {
+        const seen = drawn(v); const gone = new Promise(r => { line.cut = () => r('cut'); });
+        const ended = new Promise(r => { v.addEventListener('ended', () => r('played'), { once: true }); v.addEventListener('error', () => r('failed'), { once: true }); });
+        if (!paused) await play(v); await seen; words.textContent = line.words || ''; api.onturn?.(line.who, line.id); line.begun = true;
+        await blend(v, FADE); if (!t.noIdle) { t.rest.pause(); t.rest.currentTime = 0; }                                  // the loop waits on its first frame, under the speech
+        how = await Promise.race([ended, gone]); if (how === 'cut') await fadeOut(v, 90);
+      } catch { how = 'failed'; }
+      words.textContent = ''; if (!t.noIdle) { rest(t, 0); const a = v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE * 1.4, fill: 'forwards' }); await Promise.race([a.finished.catch(() => {}), wait(FADE * 2)]); }
+      v.pause(); v.remove(); v.removeAttribute('src'); v.load(); if (!solo) t.f.classList.remove('on'); if (guest && !t.stay && !solo) { t.f.classList.add('off'); t.rest.pause(); }
+      now = null; quietAt = performance.now() + (how === 'cut' ? 60 : GAP); line.done(how);
+      if (!queue.length) api.onturn?.(null, null); next();
+    }
+    function next() {
+      clearTimeout(timer); if (stopped || paused || now) return; const at = performance.now();
+      queue = queue.filter(l => { if (at > l.until || (l.still && !l.still())) { l.done('late'); return false; } return true; });       // the moment has passed, so say nothing
+      if (!queue.length) return; if (held || at < quietAt) { timer = setTimeout(next, held ? 200 : quietAt - at + 5); return; }
+      queue.sort((a, b) => b.weight - a.weight || a.n - b.n); turn(queue.shift());
+    }
+
+    api.say = (who, id, { urgent = false, weight = urgent ? cutIn : 1, words = '', ttl = urgent ? 9 : 4, still = null } = {}) => new Promise(done => {
+      if (stopped || now?.id === id || queue.some(l => l.id === id)) return done('dropped');
+      const line = { who, id, weight, words, still, done, n: order++, until: performance.now() + ttl * 1000, v: video(`${base}${id}.mp4`) };
+      queue.push(line); if (queue.length > 3) { const w = queue.reduce((a, b) => b.weight < a.weight || (b.weight === a.weight && b.n > a.n) ? b : a); queue = queue.filter(l => l !== w); w.done('dropped'); }
+      const left = now?.v.duration - now?.v.currentTime;
+      if (now?.begun && queue.includes(line) && weight >= cutIn && now.weight < weight && !(left < 1)) now.cut();          // urgent news interrupts, unless the speaker is on the last word
+      next();
+    });
+    function spot(t) { for (const o of tiles.values()) if (o !== t) { o.f.classList.remove('on'); o.rest.pause(); } t.f.classList.remove('off'); t.f.classList.add('on'); }
+    api.focus = who => { const t = tile(who); spot(t); rest(t); };
+    api.idle = who => { const t = tile(who); t.stay = true; t.f.classList.remove('off'); rest(t); };
+    api.leave = who => { const t = tiles.get(who); if (!t) return; t.stay = false; if (now?.who !== who) { t.f.classList.add('off'); t.rest.pause(); } };
+    api.floor = (who, text = '') => {                      // this person speaks with a recorded voice: their tile grows and shows the words. No name: done
+      if (api.on3) { const o = api.on3; api.on3 = null; o.f.classList.remove('on'); if (!o.stay) { o.f.classList.add('off'); o.rest.pause(); } words.textContent = ''; }
+      if (!who) return; const t = api.on3 = tile(who); t.f.classList.remove('off'); t.f.classList.add('on'); rest(t); words.textContent = text;
+    };
+    api.cut = () => now?.cut?.();
+    api.hold = on => { held = !!on; next(); };
+    api.mute = on => { muted = !!on; if (now) now.v.muted = muted; };
+    api.pause = on => {
+      on = !!on; if (on === paused) return; paused = on; const shift = performance.now();
+      if (on) { api.frozen = shift; now?.v.pause(); for (const t of tiles.values()) t.rest.pause(); return; }
+      for (const l of queue) l.until += shift - api.frozen; if (now && !now.v.ended) play(now.v).catch(() => now?.cut?.());
+      for (const t of tiles.values()) if (t.f.classList.contains(solo ? 'on' : 'off') === solo && !(now?.t === t && now.begun)) rest(t); next();
+    };
+    api.stop = () => { stopped = true; clearTimeout(timer); for (const l of queue) l.done('dropped'); queue = []; now?.cut?.(); for (const t of tiles.values()) t.rest.pause(); host.hidden = true; };
+    api.start = () => { stopped = false; host.hidden = false; for (const t of tiles.values()) if (t.stay) rest(t); };
+    for (const who of live) api.idle(who);
+    return api;
+  };
+})();

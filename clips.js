@@ -11,28 +11,30 @@ const CLIPS = {
   needlaser: ['marsh', 'That armor is shrugging off our blasters. We need a laser.', 80, 1, 'laser'], needmine: ['marsh', "We're running low on credits. A mining rig would pay for itself.", 90, 1, 'mine'], needlayer: ['marsh', 'Nothing is guarding the far end. Drop a mine layer on that path.', 90, 1, 'layer'],
   win: ['marsh', "It's over. The station held. I've never been prouder of a crew.", 5, 7], lose: ['marsh', "We've lost the core. All hands, abandon station. Go, go!", 5, 8],
 };
-let CLIP_EXT = 'mp4';
-const READY = new Set(['clear', 'firstbuild', 'ice', 'keeper-boss', 'lastwave', 'leak', 'needlayer', 'needmine', 'needmissile', 'needupgrade', 'pip-frozen', 'tam-comet', 'win']);   // clips that exist and say the right words
-const crew = { v: document.getElementById('cvid'), id: null, next: null, wait: 0, last: {}, quiet: 3, look: 0, seen: new Set(), t: 0 };
+const LINES = new Set('wrpar5 qzhvjf 1yo91zl wzxo41 2zjqxz hziou8 135ccu7 191zrx5 rfb09a pcczn1 15n0c67 1tvkmvu 1nmtupb rkbl7m 1g9xeiw'.split(' '));                               // story and radio lines that have their own talking video, by lineId
+const crew = { next: null, wait: 0, last: {}, quiet: 3, look: 0, seen: new Set(), t: 0, on: false };
+const callCast = Object.fromEntries(Object.entries(CAST).map(([k, c]) => [k, { name: c.name, hue: c.hue, poster: face(k) }]));
+const dial = (id, more) => CrewCall(document.getElementById(id), { base: 'clip-', cast: callCast, ...more });
+const talkers = { battle: dial('ccall', { live: ['marsh', 'tam', 'pip'] }), scene: dial('sface', { solo: true }) };   // the crew on a call: everyone listens and moves, one speaks at a time
+talkers.battle.stop();
 const cooled = id => crew.t - (crew.last[id] ?? -1e9) > CLIPS[id][2];
 function cue(...ids) {                                   // ask for a clip; the one played longest ago wins
-  if (mode !== 'play' || tale.on) return; const id = ids.filter(i => READY.has(i) && cooled(i)).sort((a, b) => (crew.last[a] ?? -1e9) - (crew.last[b] ?? -1e9))[0]; if (!id) return;
+  if (mode !== 'play' || tale.on) return; const id = ids.filter(cooled).sort((a, b) => (crew.last[a] ?? -1e9) - (crew.last[b] ?? -1e9))[0]; if (!id) return;
   const w = CLIPS[id][3]; if (crew.next && CLIPS[crew.next][3] >= w) return; crew.next = id; crew.wait = w > 3 ? 9 : 4;
 }
-function showClip(id) {
-  const [who, words, , w, k] = CLIPS[id], c = CAST[who]; crew.id = id; crew.last[id] = crew.t; window.clipOn = true;
-  crew.v.src = `clip-${id}.${CLIP_EXT}`; crew.v.poster = face(who); crew.v.muted = mute; crew.v.volume = 1; const b = $('cast'); b.style.setProperty('--hue', c.hue); put('cname', c.name); put('cwords', words); $('cask').hidden = !k; if (k) put('cask', `Build: ${TOWERS[k].name}, ${TOWERS[k].cost}`);
-  b.classList.toggle('alarm', w > 3); b.hidden = false; b.style.animation = 'none'; b.offsetWidth; b.style.animation = ''; crew.left = 9; crew.v.play().catch(() => { crew.left = Math.min(crew.left, 4); });
-}
-function endClip() { crew.id = null; window.clipOn = false; crew.v.pause(); $('cast').hidden = true; crew.quiet = speed > 1 ? 2.5 : 4; }
-crew.v.onended = () => { crew.left = .5; }; crew.v.onerror = () => { if (crew.id) crew.left = Math.min(crew.left, 3.5); };
-document.getElementById('cast').onclick = () => { const k = CLIPS[crew.id]?.[4]; if (k && !holding) take(k); endClip(); };
-const radioWaits = () => !!crew.id || (!!crew.next && CLIPS[crew.next][3] > 3 && tale.left <= 0);   // the radio holds its next line meanwhile
+function showClip(id) { const [who, words, , w] = CLIPS[id]; crew.last[id] = crew.t; talkers.battle.say(who, id, { weight: w, urgent: w > 3, words }); }
+talkers.battle.onturn = (who, id) => {
+  const c = CLIPS[id], b = document.getElementById('cast'); window.clipOn = !!id; b.classList.toggle('alarm', !!c && c[3] > 3); crew.ask = c?.[4]; $('cask').hidden = !crew.ask;
+  if (!id) { crew.quiet = speed > 1 ? 2.5 : 4; return; } b.style.setProperty('--hue', CAST[who].hue); if (crew.ask) put('cask', `Build: ${TOWERS[crew.ask].name}, ${TOWERS[crew.ask].cost}`);
+};
+document.getElementById('cask').onclick = () => { if (crew.ask && !holding) take(crew.ask); };
+const radioWaits = () => !!talkers.battle.speaker || (tale.left <= 0 && (talkers.battle.busy || (!!crew.next && CLIPS[crew.next][3] > 3)));   // the radio holds its next line meanwhile
 function clipTick(dt) {
-  if (mode !== 'play' || tale.on) { if (crew.id) endClip(); crew.next = null; return; }
-  if (paused) { if (crew.id && !crew.v.paused) crew.v.pause(); return; } if (crew.id && crew.v.paused && !crew.v.ended && crew.left > 4) crew.v.play().catch(() => {});
-  crew.t += dt; if (crew.id) { crew.v.muted = mute; if ((crew.left -= dt) <= 0) endClip(); }
-  if (crew.next) { const w = CLIPS[crew.next][3], turn = !crew.id && tale.left <= 0 && (w > 3 || (crew.quiet <= 0 && !tale.radio.length)); if (turn) { const n = crew.next; crew.next = null; showClip(n); } else if ((crew.wait -= dt) <= 0) crew.next = null; }
+  const on = mode === 'play' && !tale.on, { battle, scene } = talkers;
+  if (on !== crew.on) { crew.on = on; crew.next = null; if (on) battle.start(); else battle.stop(); $('cast').hidden = !on; }
+  battle.mute(mute); scene.mute(mute); battle.pause(on && paused); scene.pause(!tale.on);
+  if (!on || paused) return; battle.hold(tale.left > 0 && !tale.video); crew.t += dt;
+  if (crew.next) { const w = CLIPS[crew.next][3]; if (tale.left <= 0 && (w > 3 || (!battle.busy && crew.quiet <= 0 && !tale.radio.length))) { const n = crew.next; crew.next = null; showClip(n); } else if ((crew.wait -= dt) <= 0) crew.next = null; }
   crew.quiet -= dt; if ((crew.look -= dt) > 0 || g.over) return; crew.look = .7; watch();
 }
 function watch() {                                       // looks at the battle, then at what is missing
@@ -40,7 +42,7 @@ function watch() {                                       // looks at the battle,
   if (crew.game !== g) { crew.game = g; crew.seen = new Set(); crew.last = {}; crew.next = null; }
   for (const f of F) if (fresh(f)) { if (f.k === 'boss') cue('boss', 'keeper-boss'); else if (f.k === 'carrier') cue('carrier'); else if (f.k === 'comet') cue('comet', 'tam-comet'); else if (f.k === 'ice') cue('ice'); else if (f.k === 'rock') cue('rocks'); }
   if (F.some(f => f.d > g.len * .8 && f.k !== 'shard' && f.k !== 'chunk')) cue('leak');
-  if (crew.id || crew.next || crew.quiet > 0 || tale.left > 0 || !g.wave) return;
+  if (talkers.battle.busy || crew.next || crew.quiet > 0 || tale.left > 0 || !g.wave) return;
   if (F.some(f => FOES[f.k].armor > 2) && can('laser') && pay('laser')) cue('needlaser'); else if (F.length > 9 && can('missile') && pay('missile')) cue('needmissile'); else if (F.some(f => FOES[f.k].speed > 1.3) && can('cryo') && pay('cryo')) cue('needcryo');
   else if (g.wave > 1 && g.towers.length < 2 + g.wave * .6 && g.coins >= 60) cue('needtowers'); else if (g.wave > 3 && can('layer') && pay('layer')) cue('needlayer'); else if (g.wave > 1 && g.coins < 90 && can('mine')) cue('needmine'); else if (g.towers.some(t => upCost(t) && g.coins > upCost(t) * 1.25)) cue('needupgrade');
 }

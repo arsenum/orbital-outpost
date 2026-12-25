@@ -187,10 +187,15 @@ const lineId = (who, text) => { let h = 5381; for (const c of who + text) h = (h
 const spoken = typeof Audio === 'undefined' ? {} : new Audio(); spoken.preload = 'auto'; const VOICES = {}, clips = {};
 if (typeof document !== 'undefined') for (const w in CAST) { const t = document.createElement('script'); t.src = `voice-${w}.js`; t.async = true; document.body.append(t); }   // about 1 MB each, loaded while the menu shows
 function clip(who, id) { if (clips[id]) return clips[id]; const b = VOICES[who]?.[id]; if (!b) return null; const u = Uint8Array.from(atob(b), c => c.charCodeAt(0)); return clips[id] = URL.createObjectURL(new Blob([u], { type: 'audio/mpeg' })); }
-function voice(who, text) { spoken.pause(); tale.heard = null; if (mute) return; const id = lineId(who, text), src = clip(who, id); if (!src) return; tale.heard = id; spoken.src = src; spoken.volume = .95; spoken.play().catch(() => { if (tale.heard === id) tale.heard = null; }); }
-function hushVoice() { spoken.pause(); tale.heard = null; }
+function voice(who, text, call) {         // the talking video of a line when there is one, otherwise the person on the call with the recorded voice
+  hushVoice(); const id = lineId(who, text), solo = call === talkers.scene; if (solo) call.focus(who);
+  const plain = () => { if (!solo) call.floor(who, text); read(who, id); }; if (!LINES.has(id)) return plain();
+  const mine = tale.video = { id }; tale.heard = id; call.say(who, 'line-' + id, { weight: solo ? 9 : 3, ttl: 20, words: solo ? '' : text }).then(how => { if (tale.video !== mine) return; tale.heard = tale.video = null; if (how === 'played') tale.gap = 1.1; else if (how === 'failed') plain(); });
+}
+function read(who, id) { if (mute) return; const src = clip(who, id); if (!src) return; tale.heard = id; spoken.src = src; spoken.volume = .95; spoken.play().catch(() => { if (tale.heard === id) tale.heard = null; }); }
+function hushVoice() { spoken.pause(); if (tale.video) for (const c of [talkers.scene, talkers.battle]) c.cut(); tale.heard = tale.video = null; talkers.battle.floor(); }
 spoken.onended = () => { tale.heard = null; tale.gap = 1.1; };
-const secs = () => tale.heard && spoken.duration > 0 && isFinite(spoken.duration) ? spoken.duration : 0;
+const secs = () => tale.heard && !tale.video && spoken.duration > 0 && isFinite(spoken.duration) ? spoken.duration : 0;
 const face = who => `face-${who}.webp`;
 function playScene(lines, done) {
   if (!lines?.length) return done();
@@ -198,8 +203,9 @@ function playScene(lines, done) {
   document.body.classList.add('film', 'scene'); film3.on = true; film3.slow = 0; film3.who = null; film3.acts.length = 0; holding = null; cur = -1; unpick(); $('scene').hidden = false; cut(); $('snext').focus({ preventScroll: true });
 }
 function cut() {                         // one line: who speaks, what they say, and a camera move if the subject changes
-  const [who, text, at3, show3, ask] = tale.lines[tale.i], c = CAST[who]; tale.t = 0; tale.gap = 0; voice(who, text); tale.cps = 0;
-  $('scene').style.setProperty('--hue', c.hue); $('sface').src = face(who); put('sname', c.name); put('srole', c.role); $('stext').textContent = ''; $('sfull').textContent = `${c.name}: ${text}`;
+  const [who, text, at3, show3, ask] = tale.lines[tale.i], c = CAST[who]; tale.t = 0; tale.gap = 0; voice(who, text, talkers.scene); tale.cps = 0; const [w2, t2] = tale.lines[tale.i + 1] || [], id2 = w2 && lineId(w2, t2); if (LINES.has(id2)) { const v = tale.ahead = document.createElement('video'); v.preload = 'auto'; v.src = `clip-line-${id2}.mp4`; }   // fetches the next video early
+ 
+  $('scene').style.setProperty('--hue', c.hue); put('sname', c.name); put('srole', c.role); $('stext').textContent = ''; $('sfull').textContent = `${c.name}: ${text}`;
   $('snext').hidden = !!ask; $('sskip').hidden = !!ask; $('sask').hidden = !ask; if (ask) ask.forEach(([s], i) => put('sa' + (i + 1), s));
   put('snext', tale.i === tale.lines.length - 1 ? (g.won ? 'Finish' : 'Begin') : 'Next');
   const key = at3 + (show3 || ''); if (key === tale.was) return; tale.was = key;
@@ -223,12 +229,12 @@ function sceneTick(dt) {
 }
 // ---------- Radio: short lines during a battle, which never stop the game ----------
 function radio(line) { if (line) tale.radio.push(line); }
-function hush() { tale.radio.length = 0; tale.left = 0; hushVoice(); $('radio').hidden = true; }
+function hush() { tale.radio.length = 0; tale.left = 0; hushVoice(); }
 function radioTick(dt) {
   if (tale.heard && tale.left > 0) tale.left = Math.max(tale.left, .9);   // stays up until the voice is done
-  if (tale.left > 0 && (tale.left -= dt) <= 0) $('radio').hidden = true;
-  if (tale.left > 0 || !tale.radio.length) return; const [who, text] = tale.radio.shift(), c = CAST[who];
-  $('radio').hidden = false; $('radio').style.setProperty('--hue', c.hue); $('rface').src = face(who); put('rname', c.name); put('rtext', text); voice(who, text); tale.left = 3.5 + text.length * .06;
+  if (tale.left > 0 && (tale.left -= dt) <= 0) talkers.battle.floor();
+  if (tale.left > 0 || !tale.radio.length) return; const [who, text] = tale.radio.shift();
+  voice(who, text, talkers.battle); tale.left = tale.video ? 1 : 3.5 + text.length * .06;
 }
 
 // ---------- Orders: the crew asks for a tower and marks an asteroid for it ----------
@@ -251,8 +257,8 @@ function orders() {                      // runs every frame of a mission
   g.order = { who: n[1], k: n[2], up: !!n[4], raw: n, base: lived(n[2], n[4]), spot: suggest(n) }; radio([n[1], n[3]]);
 }
 function orderCard() {                   // the small card that says what is wanted
-  const o = g.order, phone = innerWidth <= 780, off = !o || tale.on || film3.on || mode !== 'play' || !$('end').hidden || (phone ? !$('radio').hidden || !!sel : !!sel && $('props').classList.contains('left')); if ($('order').hidden !== off) $('order').hidden = off; if (off) return;
-  const c = CAST[o.who], t = o.up && g.towers.find(t => t.rock === o.spot), cost = o.up ? (t ? upCost(t) : 0) : TOWERS[o.k].cost; if (!$('oface').src.endsWith(face(o.who))) $('oface').src = face(o.who); $('order').style.setProperty('--hue', c.hue);
+  const o = g.order, phone = innerWidth <= 780, off = !o || tale.on || film3.on || mode !== 'play' || !$('end').hidden || !$('cask').hidden || (phone && !!sel); if ($('order').hidden !== off) $('order').hidden = off; if (off) return;
+  const c = CAST[o.who], t = o.up && g.towers.find(t => t.rock === o.spot), cost = o.up ? (t ? upCost(t) : 0) : TOWERS[o.k].cost; $('order').style.setProperty('--hue', c.hue);
   put('oname', o.up ? `Upgrade the ${TOWERS[o.k].name.toLowerCase()}` : `Build: ${TOWERS[o.k].name}`); put('otext', g.coins < cost ? `Needs ${cost - g.coins} more credits` : `${cost} credits, ${ORDER_PAY} back as thanks`);
 }
 function orderTap() { const o = g.order; if (!o) return; if (o.up) { sel = g.towers.find(t => t.rock === o.spot) || null; holding = null; show(); } else take(o.k); }
