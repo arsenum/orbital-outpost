@@ -184,8 +184,10 @@ const starsFor = lives => lives >= 18 ? 3 : lives >= 10 ? 2 : 1;
 // ---------- Scenes: the camera cuts around the real map while someone talks ----------
 const tale = { on: false, lines: [], i: 0, t: 0, done: null, was: '', radio: [], said: 0, left: 0 };
 const lineId = (who, text) => { let h = 5381; for (const c of who + text) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); };   // names the voice file of a line
-const spoken = typeof Audio === 'undefined' ? {} : new Audio(); spoken.preload = 'auto'; let warm;
-function voice(who, text) { spoken.pause(); tale.heard = null; if (mute) return; const id = lineId(who, text); tale.heard = id; spoken.src = `voice/${id}.mp3`; spoken.volume = .95; spoken.play().catch(() => { if (tale.heard === id) tale.heard = null; }); }
+const spoken = typeof Audio === 'undefined' ? {} : new Audio(); spoken.preload = 'auto'; const VOICES = {}, clips = {};
+if (typeof document !== 'undefined') for (const w in CAST) { const t = document.createElement('script'); t.src = `voice-${w}.js`; t.async = true; document.body.append(t); }   // about 1 MB each, loaded while the menu shows
+function clip(who, id) { if (clips[id]) return clips[id]; const b = VOICES[who]?.[id]; if (!b) return null; const u = Uint8Array.from(atob(b), c => c.charCodeAt(0)); return clips[id] = URL.createObjectURL(new Blob([u], { type: 'audio/mpeg' })); }
+function voice(who, text) { spoken.pause(); tale.heard = null; if (mute) return; const id = lineId(who, text), src = clip(who, id); if (!src) return; tale.heard = id; spoken.src = src; spoken.volume = .95; spoken.play().catch(() => { if (tale.heard === id) tale.heard = null; }); }
 function hushVoice() { spoken.pause(); tale.heard = null; }
 spoken.onended = () => { tale.heard = null; tale.gap = 1.1; };
 const secs = () => tale.heard && spoken.duration > 0 && isFinite(spoken.duration) ? spoken.duration : 0;
@@ -196,7 +198,7 @@ function playScene(lines, done) {
   document.body.classList.add('film', 'scene'); film3.on = true; film3.slow = 0; film3.who = null; film3.acts.length = 0; holding = null; cur = -1; unpick(); $('scene').hidden = false; cut(); $('snext').focus({ preventScroll: true });
 }
 function cut() {                         // one line: who speaks, what they say, and a camera move if the subject changes
-  const [who, text, at3, show3, ask] = tale.lines[tale.i], c = CAST[who]; tale.t = 0; tale.gap = 0; voice(who, text); tale.cps = 0; const after = tale.lines[tale.i + 1]; if (after) { warm = new Audio(`voice/${lineId(after[0], after[1])}.mp3`); warm.preload = 'auto'; }
+  const [who, text, at3, show3, ask] = tale.lines[tale.i], c = CAST[who]; tale.t = 0; tale.gap = 0; voice(who, text); tale.cps = 0;
   $('scene').style.setProperty('--hue', c.hue); $('sface').src = face(who); put('sname', c.name); put('srole', c.role); $('stext').textContent = ''; $('sfull').textContent = `${c.name}: ${text}`;
   $('snext').hidden = !!ask; $('sskip').hidden = !!ask; $('sask').hidden = !ask; if (ask) ask.forEach(([s], i) => put('sa' + (i + 1), s));
   put('snext', tale.i === tale.lines.length - 1 ? (g.won ? 'Finish' : 'Begin') : 'Next'); beep('v', c.pitch, c.pitch * 1.25, .09, who === 'keeper' ? 'sawtooth' : 'sine', .05);
