@@ -7,4 +7,6 @@ A Dioxus 0.7 shell around the game in `../orbit-defense`. The game's page runs u
 3. Run `./sync-game.sh` to copy the game in.
 4. Simulator: `dx serve --ios`. iPad: `dx serve --ios --device "<iPad name>" --codesign true`.
 
-Tested: builds and runs on Linux; compiles for iPad (`cargo check`). Not yet run on an iPad or simulator.
+5. The icon: run `./add-icon.sh <path to the built .app>` after the build and before signing.
+
+Runs on an iPad Air 13-inch (M4) with iPadOS 27.2.
