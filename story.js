@@ -220,7 +220,7 @@ function forward() {                     // first press finishes the sentence, t
   if (ask) return; if (++tale.i < tale.lines.length) cut(); else leave();
 }
 function skip() { const i = tale.lines.findIndex(l => l[4]); if (i > tale.i) { tale.i = i; cut(); } else if (i < 0) leave(); }
-function choose2(n) { const ask = tale.lines[tale.i][4]; if (!ask) return; tale.lines = ask[n][1]; tale.i = 0; tale.was = ''; cut(); $('snext').focus({ preventScroll: true }); }
+function choose2(n) { const ask = tale.lines[tale.i][4]; if (!ask) return; store.set('fate', n); tale.lines = ask[n][1]; tale.i = 0; tale.was = ''; cut(); $('snext').focus({ preventScroll: true }); }
 function leave() { if (!tale.on) return; tale.on = false; hushVoice(); g.foes = []; document.body.classList.remove('scene'); $('scene').hidden = true; film3.on = true; action(false); const f = tale.done; tale.done = null; f?.(); }
 function sceneTick(dt) {
   tale.t += dt; const text = tale.lines[tale.i][1], rate = secs() ? Math.max(12, text.length / (secs() * .94)) : 46, n = tale.n = calm ? text.length : Math.min(text.length, Math.floor(tale.t * rate)); if ($('stext').textContent.length !== n) $('stext').textContent = text.slice(0, n);

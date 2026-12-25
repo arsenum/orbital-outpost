@@ -430,17 +430,17 @@ const allowed = k => g.q === undefined || STORY_TOOLS[g.q].includes(k);
 function deal() { const n = KINDS.filter(k => { const ok = allowed(k); $('c-' + k).hidden = !ok; $('c-' + k).classList.toggle('fresh', g.q !== undefined && g.q > 0 && STORY[g.q].fresh.includes(k)); return ok; }).length; $('cards').style.setProperty('--n', n); $('cards').style.setProperty('--p', Math.min(5, n)); }   // the story hands out towers mission by mission
 function mission(q) { quest = q; store.set('tsave', savedTale = null); begin(STORY[q].m, q); eye.d = fit.d; playScene(STORY[q].intro, () => { const s = STORY[q].fresh.map(k => TOWERS[k].name); say(q ? `Mission ${q + 1}: ${STORY[q].name}.${s.length ? ` New: ${s.join(' and ')}.` : ''}` : HINT); hintT = 9; }); }
 function menu() {
-  const story = tab === 'story'; if (story) mapId = STORY[quest].m; else mapId = store.get('map', 0); if (!MAPS[mapId]) mapId = 0; hush();
+  const story = tab === 'story', lore = tab === 'lore'; if (story) mapId = STORY[quest].m; else mapId = store.get('map', 0); if (!MAPS[mapId]) mapId = 0; hush();
   action(false);   mode = 'menu'; sel = holding = null; following = false; paused = false; speed = 1; bits = []; $('end').hidden = true; Object.assign(view, { az: 0, tilt: 0, zoom: 1 });
   g = newGame(mapId); g.coins = 1e6;
   for (const k of ['missile', 'blaster', 'cryo', 'laser', 'blaster', 'missile', 'ram', 'bay', 'layer']) { let b = -1, n = -1; g.rt.rocks.forEach((_, i) => { if (free(g, i)) { const r = reach(g, k, i); if (r > n) { n = r; b = i; } } }); place(g, k, b); }   // a battle runs behind the menu
   g.wave = 7; callWave(g); for (let i = 0; i < 700; i++) step(g, 1 / 60); g.ev.length = 0;
   MAPS.forEach((_, i) => $('map' + i).setAttribute('aria-pressed', i === mapId));
-  $('tabs').setAttribute('aria-pressed', story); $('tabf').setAttribute('aria-pressed', !story); $('maps').hidden = story; $('quests').hidden = !story;
-  put('blurb', story ? 'Someone is throwing asteroids and warships at the last outpost. Find out who, and why.' : 'Protect the station for 20 waves on any map, with every tower.');
+  $('tabs').setAttribute('aria-pressed', story); $('tabf').setAttribute('aria-pressed', !story && !lore); $('tabl').setAttribute('aria-pressed', lore); $('shelf').hidden = !lore; $('start').hidden = lore; shelf(); $('maps').hidden = story || lore; $('quests').hidden = !story;
+  put('blurb', lore ? 'Records from the outpost. Finish missions to open more.' : story ? 'Someone is throwing asteroids and warships at the last outpost. Find out who, and why.' : 'Protect the station for 20 waves on any map, with every tower.');
   STORY.forEach((q, i) => { const b = $('q' + i), n = progress.stars[i] || 0; b.disabled = i > progress.done; b.setAttribute('aria-pressed', i === quest); put('qs' + i, i > progress.done ? 'Locked' : n ? '★'.repeat(n) + '☆'.repeat(3 - n) : 'New'); });
   put('start', story ? `Play mission ${quest + 1}` : 'Launch'); const s = story ? savedTale : saved;
-  $('resume').hidden = !s; if (s) $('resume').textContent = `Resume ${story ? STORY[s.q].name : MAPS[s.m].name}, wave ${s.wave + 1}`;
+  $('resume').hidden = !s || lore; if (s) $('resume').textContent = `Resume ${story ? STORY[s.q].name : MAPS[s.m].name}, wave ${s.wave + 1}`;
   show(); setField();
 }
 function finish(win) {
@@ -450,9 +450,10 @@ function finish(win) {
     return playScene(tale3.outro, () => finish(true));
   }
   if (tale3) {
+    const fresh3 = win && LORE.some((l, i) => l[0] === q + 1 && !loreRead().includes(i)) ? loreFrom(q + 1) : '';
     if (!win) store.set('tsave', savedTale = null); holding = null; unpick(); const n = starsFor(g.lives), last = q === STORY.length - 1;
     put('endt', win ? (last ? 'The end' : 'Mission complete') : 'Station lost'); put('ends', win ? '★'.repeat(n) + '☆'.repeat(3 - n) : ''); $('ends').hidden = !win; $('ends').setAttribute('aria-label', `${n} of 3 stars`);
-    put('endp', win ? `${tale3.name} finished with ${g.lives} of 20 cells left.${n < 3 ? ' Keep 18 cells for three stars.' : ''}${last ? ' Thank you for playing.' : ''}` : `You reached wave ${g.wave} of ${g.total} in ${tale3.name}. Try another mix of towers.`);
+    put('endp', win ? `${tale3.name} finished with ${g.lives} of 20 cells left.${n < 3 ? ' Keep 18 cells for three stars.' : ''}${last ? ' Thank you for playing.' : ''}${fresh3 ? ` New in the archive: ${fresh3}.` : ''}` : `You reached wave ${g.wave} of ${g.total} in ${tale3.name}. Try another mix of towers.`);
     put('again', win ? 'Replay' : 'Try again'); $('again').classList.toggle('go', !win || last); put('more', 'Next mission'); $('more').classList.add('go'); $('more').hidden = !win || last; put('tomenu', 'Missions'); $('end').hidden = false; (win && !last ? $('more') : $('again')).focus(); return;
   }
   $('ends').hidden = true; put('again', 'Play again'); $('again').classList.add('go'); put('more', 'Keep going'); $('more').classList.remove('go'); put('tomenu', 'Change system');
@@ -467,7 +468,7 @@ $('more').onclick = () => { if (g.q !== undefined) return mission(g.q + 1); $('e
 $('tomenu').onclick = () => { if (g.q !== undefined) quest = Math.min(g.won ? g.q + 1 : g.q, STORY.length - 1, progress.done); menu(); }; $('tomenu2').onclick = () => { keep(); menu(); };
 $('gfx').textContent = onGPU ? 'Graphics: WebGPU' : navigator.gpu ? 'Graphics: WebGL' : 'Graphics: WebGL (no WebGPU here)'; $('gfx').disabled = !navigator.gpu; $('gfx').onclick = () => { try { localStorage.setItem('orbit-gfx', onGPU ? 'webgl' : 'webgpu'); } catch {} window.name = onGPU ? 'orbit-webgl' : ''; location.reload(); };
 $('start').onclick = () => tab === 'story' ? mission(quest) : begin(mapId); $('resume').onclick = () => load(tab === 'story' ? savedTale : saved);
-for (const [id, t] of [['tabs', 'story'], ['tabf', 'free']]) $(id).onclick = () => { tab = t; store.set('tab', t); menu(); };
+for (const [id, t] of [['tabs', 'story'], ['tabf', 'free'], ['tabl', 'lore']]) $(id).onclick = () => { tab = t; store.set('tab', t); menu(); };
 $('quests').innerHTML = STORY.map((q, i) => `<button class="quest" id="q${i}" title="${MAPS[q.m].name}"><i style="background:radial-gradient(circle at 30% 28%,${MAPS[q.m].orb},#05070b 95%);${MAPS[q.m].sky === 'hole' ? 'background:#000;box-shadow:0 0 0 2px #ffb45a inset' : ''}"></i><b>${i + 1}. ${q.name}</b><small id="qs${i}"></small></button>`).join('');
 STORY.forEach((_, i) => $('q' + i).onclick = () => { quest = i; menu(); });
 $('scene').onclick = e => { if (e.target.closest('#sskip')) skip(); else if (e.target.closest('#sa1')) choose2(0); else if (e.target.closest('#sa2')) choose2(1); else forward(); };
