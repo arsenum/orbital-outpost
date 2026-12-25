@@ -34,7 +34,7 @@ function burst(o, n, v, col, life, size, dx = 0, dy = 0, dz = 0) {   // an uneve
 const field = new T.Group(); scene.add(field);
 const rockGeo = [1, 2, 3].map(bigRock), rockMesh = rockGeo.map(q => inst(q, 24, stone)), belt = new T.Group(); scene.add(belt);
 { // a thin drifting belt of small rocks around the battle, and far larger ones in the distance
-  const geo = bake([rock(1, 77)]), a = new T.InstancedMesh(geo, stone, 420); let s = 5; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  const geo = bake([rock(1, 77, undefined, undefined, undefined, 5)]), a = new T.InstancedMesh(geo, stone, 420); let s = 5; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
   for (let i = 0; i < 420; i++) { const far = i > 300, w = rnd() * TAU, r = far ? 34 + rnd() * 50 : 10.5 + rnd() * 8, k = far ? .15 + rnd() ** 4 * 1.5 : .02 + rnd() ** 5 * .16; dummy.position.set(Math.cos(w) * r, (rnd() + rnd() - 1) * (far ? 9 : 1.6), Math.sin(w) * r); dummy.rotation.set(rnd() * 9, rnd() * 9, 0); dummy.scale.set(k, k * (.6 + rnd() * .4), k * (.7 + rnd() * .5)); dummy.updateMatrix(); a.setMatrixAt(i, dummy.matrix); }
   a.frustumCulled = false; belt.add(a);
   const c = new T.InstancedMesh(bake(iceRock(1, 41, 9)), frost, 70); for (let i = 0; i < 70; i++) { const w = rnd() * TAU, r = 10.5 + rnd() * 9, k = .03 + rnd() ** 4 * .16; dummy.position.set(Math.cos(w) * r, (rnd() + rnd() - 1) * 1.8, Math.sin(w) * r); dummy.rotation.set(rnd() * 9, rnd() * 9, 0); dummy.scale.setScalar(k); dummy.updateMatrix(); c.setMatrixAt(i, dummy.matrix); } c.frustumCulled = false; belt.add(c);
@@ -203,7 +203,7 @@ function drawFires() {
   const W = bits.filter(b => b.k === 'warp').sort((a, b) => b.s * b.t / b.life - a.s * a.t / a.life); shock.forEach(({ value: v }, i) => { const b = W[i]; if (!b) return v.set(0, 0, 0, 0); const p = b.t / b.life; probe.set(b.x, b.y, b.z); const l = cam.position.distanceTo(probe); probe.project(cam); if (probe.z > 1) return v.set(0, 0, 0, 0); v.set((probe.x + 1) / 2, onGPU ? (1 - probe.y) / 2 : (probe.y + 1) / 2, b.r * (1 - p * p) / (2 * l * Math.tan(cam.fov * Math.PI / 360)), b.s * p * p); });
 }
 const blasts = [0, 1, 2].map(() => { const l = new T.PointLight('#ff9a4a', 0, 7, 1.5); scene.add(l); return l; });
-const chips = inst(bake([rock(1, 31)]), 300, stone); chips.setColorAt(0, tint);
+const chips = inst(bake([rock(1, 31, undefined, undefined, undefined, 4)]), 300, stone); chips.setColorAt(0, tint);
 const dome = new T.Mesh(new T.SphereGeometry(1, 48, 32), shader('dome', { transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { col: { value: new T.Color() } }, vertexShader: 'varying float e; void main(){vec4 q=modelMatrix*vec4(position,1.);vec3 n=normalize(mat3(modelMatrix)*normal);e=1.-abs(dot(n,normalize(cameraPosition-q.xyz)));gl_Position=projectionMatrix*viewMatrix*q;}', fragmentShader: 'uniform vec3 col;varying float e;void main(){gl_FragColor=vec4(col*(pow(e,7.)*.8+pow(e,2.)*.07+.012),1.);}' })); dome.renderOrder = 4; scene.add(dome);
 const halo2 = new T.Mesh(new T.RingGeometry(.5, .56, 48).rotateX(-Math.PI / 2), hdr('#5ab4ff', 2.5, { side: T.DoubleSide })); scene.add(halo2);
 const orbMat = [hdr('#4aa8ff', 5), hdr('#ffb040', 5)], orbs = pool(() => new T.Mesh(new T.SphereGeometry(.045, 12, 8), orbMat[0]));   // circles a tower that has a special power
@@ -342,7 +342,7 @@ function draw(dt) {
 }
 
 // ---------- Loose debris: every piece orbits by real gravity, falls, slingshots, and is pushed around by explosions ----------
-const LOOSE = 130, loose = [], redBolt = hdr('#ff3a20', 6), debris = inst(bake([rock(1, 57)]), LOOSE, stone);
+const LOOSE = 130, loose = [], redBolt = hdr('#ff3a20', 6), debris = inst(bake([rock(1, 57, undefined, undefined, undefined, 5)]), LOOSE, stone);
 function launchRock(o = {}) {            // a fresh piece on a tilted, slightly oval orbit around one of the bodies
   const B = g.bodies, b = B.length > 1 && R() < .3 ? B[1] : B[0], m = mass(MAPS[g.m], b), r = b.r * 1.35 + R() ** 1.4 * (b === B[0] ? 5.5 : 1.2), a = R() * TAU, tilt = (R() - .5) * .9, v = Math.sqrt(m / r) * (.86 + R() * .3), c = Math.cos(a), s = Math.sin(a);
   return Object.assign(o, { x: b.x + c * r, y: b.y + Math.sin(tilt) * r * c, z: b.z + s * r, vx: -s * v, vy: -Math.sin(tilt) * s * v, vz: c * v, s: .018 + R() ** 4 * .1, w: R() * 9, hot: 0 });

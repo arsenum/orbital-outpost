@@ -1,39 +1,75 @@
 // Models: every one is a list of coloured parts baked into one geometry, so it draws in one call.
 const TAU = Math.PI * 2, T = THREE;
 const shader = (name, p) => onGPU ? GPU.shader(name, p) : new T.ShaderMaterial(p);   // WebGPU has its own version of each shader in gpu.js
-const lit = (m, plate) => { if (onGPU) return GPU.lit(m, plate); m.onBeforeCompile = q => {   // lamp-coloured parts give off light; hulls get plating
-  q.vertexShader = 'attribute float glow; varying float vGlow; varying vec3 vObj;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow; vObj = position;');
-  q.fragmentShader = 'varying float vGlow; varying vec3 vObj; float hp(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\n' + q.fragmentShader
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vGlow * 2.6;')
-    .replace('#include <color_fragment>', '#include <color_fragment>\n' + (plate ? 'vec3 pq = vObj * vec3(17., 19., 17.); pq.x += hp(floor(pq.yyz)) * .8; float ph = hp(floor(pq)); vec3 pe = abs(fract(pq) - .5); float seam = smoothstep(.44, .49, max(pe.x, max(pe.y, pe.z))); diffuseColor.rgb *= (.88 + ph * .2) * (1. - seam * .22 * (1. - vGlow));' : ''))
-    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (plate ? 'roughnessFactor = clamp(roughnessFactor + (ph - .5) * .35, .15, 1.);' : ''));
-}; m.customProgramCacheKey = () => plate ? 'plate' : 'plain'; return m; };
+// Surfaces: tiling maps made by tools/skins.py, projected along the three axes of the model, so the models need no texture coordinates.
+// Map a holds the slope of the surface and how open it is to light. Map b holds paint tone, roughness, and wear (or frost on ice).
+const SKIN = { hull: { size: .85, bump: .62, fine: 0 }, rock: { size: .55, bump: 1.25, fine: 4.3 }, ice: { size: .9, bump: 1, fine: 3.7 } };
+const skinMap = name => {
+  const t = new T.Texture(); Object.assign(t, { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, flipY: false, anisotropy: 8, colorSpace: T.NoColorSpace });
+  t.ready = new Promise(ok => {
+    const done = im => { t.image = im; t.needsUpdate = true; ok(); }, im = new Image();
+    im.onload = () => done(im); im.onerror = () => { const c = document.createElement('canvas'); c.width = c.height = 4; const x = c.getContext('2d'); x.fillStyle = name.endsWith('a') ? 'rgb(128,128,255)' : 'rgb(128,128,0)'; x.fillRect(0, 0, 4, 4); done(c); };   // plain surfaces if a map cannot load
+    im.src = `skin-${name}.jpg`;
+  }); return t;
+};
+for (const k in SKIN) SKIN[k].maps = ['a', 'b'].map(q => skinMap(`${k}-${q}`));
+window.stageReady = Promise.all(Object.values(SKIN).flatMap(s => s.maps.map(t => t.ready)));   // the loader waits for this
+const lit = (m, kind) => { m.skin = kind; if (onGPU) return GPU.lit(m, kind, SKIN[kind]); const S = SKIN[kind], f = n => n.toFixed(3); m.onBeforeCompile = q => {   // lamp-coloured parts give off light and stay clean
+  q.uniforms.skinA = { value: S.maps[0] }; q.uniforms.skinB = { value: S.maps[1] };
+  q.vertexShader = 'attribute float glow; varying float vGlow; varying vec3 vObj, vFace;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow; vObj = position; vFace = normal;');
+  q.fragmentShader = `varying float vGlow; varying vec3 vObj, vFace; uniform sampler2D skinA, skinB;
+vec4 skinSlope(vec3 p, vec3 w) { vec3 x = texture2D(skinA, p.zy).rgb, y = texture2D(skinA, p.xz).rgb, z = texture2D(skinA, p.xy).rgb; vec2 a = x.xy * 2. - 1., b = y.xy * 2. - 1., c = z.xy * 2. - 1.; return vec4(b.x * w.y + c.x * w.z, a.y * w.x + c.y * w.z, a.x * w.x + b.y * w.y, x.z * w.x + y.z * w.y + z.z * w.z); }
+vec3 skinTone(vec3 p, vec3 w) { return texture2D(skinB, p.zy).rgb * w.x + texture2D(skinB, p.xz).rgb * w.y + texture2D(skinB, p.xy).rgb * w.z; }
+` + q.fragmentShader
+    .replace('#include <color_fragment>', `#include <color_fragment>
+vec3 sw = pow(abs(normalize(vFace)) + .001, vec3(${kind === 'hull' ? '10.' : '4.'})); sw /= sw.x + sw.y + sw.z; vec3 sp = vObj * ${f(S.size)}; float lamp = max(vGlow, 0.), solar = max(-vGlow, 0.), paint = 1. - abs(vGlow);
+vec4 slope = skinSlope(sp, sw); vec3 tone = skinTone(sp, sw); ${S.fine ? `vec4 slope2 = skinSlope(sp.yzx * ${f(S.fine)} + .37, sw.yzx); slope.xyz += slope2.zxy * .55; slope.w *= mix(1., slope2.w, .6); tone.r *= mix(1., skinTone(sp * .23 + .61, sw).r * 2., .8);` : ''}
+${{ hull: `float worn = smoothstep(.1, .75, tone.b) * paint, window = smoothstep(.88, .97, tone.b) * paint; worn *= 1. - window; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), .26 * paint); diffuseColor.rgb = mix(diffuseColor.rgb * mix(1., tone.r * 2., paint), vec3(.42, .41, .4), worn * .85) * (1. - window * .9); vec2 cq = vObj.zy * vec2(14., 11.), ce = abs(fract(cq) - .5), cf = fwidth(cq); float wire = max(smoothstep(.47 - cf.x, .47 + cf.x, ce.x), smoothstep(.46 - cf.y, .46 + cf.y, ce.y)), cell = fract(sin(dot(floor(cq), vec2(12.99, 78.23))) * 43758.5); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.012, .022, .06) * (.7 + cell * .7), vec3(.3, .32, .36), wire * .7), solar);`,
+        rock: 'diffuseColor.rgb *= pow(tone.r * 2., 1.35); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.12, .97, .84), tone.b);',
+        ice: 'float snow = tone.b; diffuseColor.rgb = mix(diffuseColor.rgb * pow(tone.r * 2., 1.5) * .8, vec3(.8, .9, .97), snow * .75);' }[kind]}
+diffuseColor.rgb *= mix(1., slope.w, .55 * paint);`)
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + { hull: 'roughnessFactor = mix(roughnessFactor, clamp(tone.g * 1.02 - worn * .16, .16, 1.), paint); roughnessFactor = mix(roughnessFactor, .2, solar);', rock: 'roughnessFactor = clamp(tone.g * 1.02, .4, 1.);', ice: 'roughnessFactor = clamp(tone.g, .06, 1.);' }[kind])
+    .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (kind === 'hull' ? 'metalnessFactor = mix(metalnessFactor, .95, worn);' : ''))
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), ox = dFdx(vObj), oy = dFdy(vObj); float grow = sqrt(dot(px, px) + dot(py, py)) / max(sqrt(dot(ox, ox) + dot(oy, oy)), 1e-7);   // tilts the normal by the slope of the map
+vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1) * faceDirection; normal = normalize(abs(det) * normal - sign(det) * (dot(slope.xyz, ox) * r1 + dot(slope.xyz, oy) * r2) * grow * ${f(S.bump)} * paint); }`)
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat facing = saturate(dot(normal, normalize(vViewPosition))); totalEmissiveRadiance += mix(vColor.rgb, vec3(1.), pow(facing, 5.) * .5) * lamp * (.5 + 3.2 * facing * facing);' + (kind === 'hull' ? ' totalEmissiveRadiance += vec3(1., .72, .36) * window * 2.2;' : kind === 'ice' ? ' totalEmissiveRadiance *= mix(tone.r * 2.2, .35, snow);' : ''))
+    .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= mix(1., slope.w, paint); reflectedLight.indirectSpecular *= mix(1., slope.w, paint);');
+}; m.customProgramCacheKey = () => 'skin-' + kind; return m; };
+const SOLAR = '#1d3a6b';   // solar cells
 const LAMPS = new Set(['#ffb04a', '#ff8a3c', '#ffe08a', '#7fe0c8', '#9fe0ff', '#4aa3e0', '#ffd089', '#fff0c8', '#ff5a3c', '#d8f4ff', '#7dff9a']);
-const solid = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .55 }), true);
-const stone = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: .96, metalness: 0 }));
-const ghostMat = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: .4, metalness: .45, transparent: true, opacity: .65 }), true);
+const solid = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .25 }), 'hull');
+const stone = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: .96, metalness: 0 }), 'rock');
+const ghostMat = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .25, transparent: true, opacity: .65 }), 'hull');
+// Averages the normals of faces that meet at a corner, except across edges sharper than the limit (a cosine).
+function smooth(geo, limit = -1) {
+  if (geo.index) geo = geo.toNonIndexed(); geo.computeVertexNormals(); const p = geo.attributes.position, n = geo.attributes.normal, at = new Map(), old = n.array.slice(), e = 1e-4;
+  for (let i = 0; i < p.count; i++) { const k = `${Math.round(p.getX(i) / e)},${Math.round(p.getY(i) / e)},${Math.round(p.getZ(i) / e)}`; let a = at.get(k); if (!a) at.set(k, a = []); a.push(i); }
+  for (const a of at.values()) for (const i of a) { let x = 0, y = 0, z = 0; for (const j of a) if (old[i * 3] * old[j * 3] + old[i * 3 + 1] * old[j * 3 + 1] + old[i * 3 + 2] * old[j * 3 + 2] >= limit) { x += old[j * 3]; y += old[j * 3 + 1]; z += old[j * 3 + 2]; } const l = Math.hypot(x, y, z) || 1; n.setXYZ(i, x / l, y / l, z / l); }
+  return geo;
+}
 const part = (geo, col, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) => ({ geo, col, m: new T.Matrix4().compose(new T.Vector3(...p), new T.Quaternion().setFromEuler(new T.Euler(...r)), new T.Vector3(...s)) });
-const unit = new T.SphereGeometry(1, 18, 12);
+const unit = new T.SphereGeometry(1, 28, 18);
 const ball = (col, x, y, z, a, b = a, d = a, r) => part(unit, col, [x, y, z], [a, b, d], r);
-const cyl = (col, x, y, z, r1, r2, h, r, n = 20) => part(new T.CylinderGeometry(r1, r2, h, n), col, [x, y, z], [1, 1, 1], r);
-const ringG = (col, x, y, z, R, r, rot = [Math.PI / 2, 0, 0]) => part(new T.TorusGeometry(R, r, 8, 28), col, [x, y, z], [1, 1, 1], rot);
-const lathe = (col, pts) => part(new T.LatheGeometry(pts.map(p => new T.Vector2(...p)), 28), col);
+const cyl = (col, x, y, z, r1, r2, h, r, n = 32) => part(new T.CylinderGeometry(r1, r2, h, n), col, [x, y, z], [1, 1, 1], r);
+const ringG = (col, x, y, z, R, r, rot = [Math.PI / 2, 0, 0]) => part(new T.TorusGeometry(R, r, 10, 44), col, [x, y, z], [1, 1, 1], rot);
+const lathe = (col, pts) => part(new T.LatheGeometry(pts.map(p => new T.Vector2(...p)), 40), col);
 const stick = (col, a, b, r, r2 = r) => {
   const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize());
-  return { geo: new T.CylinderGeometry(r2, r, d.length(), 7), col, m: new T.Matrix4().compose(A.add(B).multiplyScalar(.5), q, new T.Vector3(1, 1, 1)) };
+  return { geo: new T.CylinderGeometry(r2, r, d.length(), 12), col, m: new T.Matrix4().compose(A.add(B).multiplyScalar(.5), q, new T.Vector3(1, 1, 1)) };
 };
 const block = (col, x, y, z, w, h, d, r, rot) => {            // box with round corners
   const s = new T.Shape(), a = w / 2 - r, b = h / 2 - r, e = Math.min(r, d / 2) * .6;
   s.absarc(a, b, r - e, 0, TAU / 4); s.absarc(-a, b, r - e, TAU / 4, TAU / 2); s.absarc(-a, -b, r - e, TAU / 2, TAU * .75); s.absarc(a, -b, r - e, TAU * .75, TAU);
   const geo = new T.ExtrudeGeometry(s, { depth: d - e * 2, bevelSize: e, bevelThickness: e, bevelSegments: 3, curveSegments: 6 }); geo.translate(0, 0, -(d - e * 2) / 2);
-  return part(geo, col, [x, y, z], [1, 1, 1], rot);
+  return part(smooth(geo, .75), col, [x, y, z], [1, 1, 1], rot);
 };
 function bake(parts) {
   const pos = [], nor = [], col = [], glow = [], c = new T.Color();
   for (const p of parts) {
     const q = (p.geo.index ? p.geo.toNonIndexed() : p.geo.clone()).applyMatrix4(p.m), a = q.attributes.position.array, b = q.attributes.normal.array;
     if (typeof p.col !== 'function') c.set(p.col);
-    for (let i = 0; i < a.length; i += 3) { if (typeof p.col === 'function') c.set(p.col(a[i], a[i + 1], a[i + 2])); pos.push(a[i], a[i + 1], a[i + 2]); nor.push(b[i], b[i + 1], b[i + 2]); col.push(c.r, c.g, c.b); glow.push(LAMPS.has(p.col) ? 1 : 0); }
+    for (let i = 0; i < a.length; i += 3) { if (typeof p.col === 'function') c.set(p.col(a[i], a[i + 1], a[i + 2])); pos.push(a[i], a[i + 1], a[i + 2]); nor.push(b[i], b[i + 1], b[i + 2]); col.push(c.r, c.g, c.b); glow.push(LAMPS.has(p.col) ? 1 : p.col === SOLAR ? -1 : 0); }
   }
   const out = new T.BufferGeometry();
   out.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new T.Float32BufferAttribute(col, 3)); out.setAttribute('glow', new T.Float32BufferAttribute(glow, 1));
@@ -89,19 +125,21 @@ function makeTower(k, l, ghost) {
 }
 
 // Enemies: one instanced mesh per kind.
-// Rocks: a lumpy ball with craters pressed in, flat shaded so the facets catch the light.
-function rock(size, seed, c1 = '#5e4a40', c2 = '#c7a78f', c3 = '#9a7c69') {
-  const geo = new T.IcosahedronGeometry(1, 5), p = geo.attributes.position, v = new T.Vector3(), pits = [];
+const lattice = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+function noise3(x, y, z) { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = t => t * t * (3 - 2 * t), u = f(x - i), v = f(y - j), w = f(z - k), m = (a, b, t) => a + (b - a) * t; return m(m(m(lattice(i, j, k), lattice(i + 1, j, k), u), m(lattice(i, j + 1, k), lattice(i + 1, j + 1, k), u), v), m(m(lattice(i, j, k + 1), lattice(i + 1, j, k + 1), u), m(lattice(i, j + 1, k + 1), lattice(i + 1, j + 1, k + 1), u), v), w); }
+// Rocks: a lumpy ball with craters pressed in. The maps add the small detail.
+function rock(size, seed, c1 = '#5e4a40', c2 = '#c7a78f', c3 = '#9a7c69', fine = 13) {
+  let geo = new T.IcosahedronGeometry(1, fine), p = geo.attributes.position, v = new T.Vector3(), pits = [];
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   for (let i = 0; i < 9; i++) pits.push([new T.Vector3(rnd() - .5, rnd() - .5, rnd() - .5).normalize(), .22 + rnd() * .3]);
-  const deep = q => pits.reduce((m, [d, r]) => Math.max(m, 1 - q.distanceTo(d) / r), 0);
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const k = 1 + Math.sin(v.x * 3.1 + seed % 7) * .1 + Math.sin(v.y * 4.3 + v.z * 2) * .09 + Math.sin(v.z * 7 + v.x * 5) * .035 - Math.min(.16, deep(v) * .3); p.setXYZ(i, v.x * k * size, v.y * k * size * .88, v.z * k * size); }
-  geo.computeVertexNormals();
+  const o3 = seed % 97, deep = q => pits.reduce((m, [d, r]) => Math.max(m, 1 - q.distanceTo(d) / r), 0);
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const k = 1 + Math.sin(v.x * 3.1 + seed % 7) * .1 + Math.sin(v.y * 4.3 + v.z * 2) * .09 + Math.sin(v.z * 7 + v.x * 5) * .035 + (noise3(v.x * 2.2 + o3, v.y * 2.2, v.z * 2.2) - .5) * .42 + (noise3(v.x * 6 + o3, v.y * 6, v.z * 6) - .5) * .13 - Math.min(.16, deep(v) * .3); p.setXYZ(i, v.x * k * size, v.y * k * size * .88, v.z * k * size); }
+  geo = smooth(geo);
   return part(geo, (x, y, z) => { const d = deep(v.set(x, y / .88, z).normalize()); return d > .3 ? c1 : d > .02 ? c2 : c3; });
 }
 // Ice: the same lumps, sharpened with crystals.
-const frost = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: .16, metalness: .12, flatShading: true, emissive: '#1c6fb0', emissiveIntensity: .3 }));
-const iceRock = (size, seed, n) => { let s = seed; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(); return [rock(size, seed, '#2f78a8', '#e6f6ff', '#8cc6e6'), ...[...Array(n)].map(() => { v.set(rnd() - .5, rnd() - .5, rnd() - .5).normalize(); e.setFromQuaternion(q.setFromUnitVectors(new T.Vector3(0, 1, 0), v)); const h = size * (.4 + rnd() * .6); return part(new T.ConeGeometry(size * (.1 + rnd() * .12), h, 5), rnd() < .5 ? '#c9ecff' : '#7cc3ee', v.multiplyScalar(size * .92).toArray(), [1, 1, 1], [e.x, e.y, e.z]); })]; };
+const frost = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: .16, metalness: 0, emissive: '#1c6fb0', emissiveIntensity: .3 }), 'ice');
+const iceRock = (size, seed, n) => { let s = seed; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(); return [rock(size, seed, '#2f78a8', '#e6f6ff', '#8cc6e6'), ...[...Array(n)].map(() => { v.set(rnd() - .5, rnd() - .5, rnd() - .5).normalize(); e.setFromQuaternion(q.setFromUnitVectors(new T.Vector3(0, 1, 0), v)); const h = size * (.4 + rnd() * .6); return part(smooth(new T.ConeGeometry(size * (.1 + rnd() * .12), h, 5), .95), rnd() < .5 ? '#c9ecff' : '#7cc3ee', v.multiplyScalar(size * .92).toArray(), [1, 1, 1], [e.x, e.y, e.z]); })]; };
 const BUG = {
   ice: [iceRock(.44, 913, 13)], chunk: [iceRock(.2, 377, 5)], comet: [iceRock(.27, 551, 7)],
   scout: [[part(new T.LatheGeometry([[0, -.07], [.13, -.06], [.29, 0], [.13, .06], [0, .07]].map(p => new T.Vector2(...p)), 24), '#7a8494'), ball('#7fe0c8', 0, .05, 0, .125, .11), ringG('#e2531f', 0, 0, 0, .27, .02), ...[0, 1, 2, 3].map(i => ball('#ffe08a', Math.cos(i * 1.57 + .78) * .2, .04, Math.sin(i * 1.57 + .78) * .2, .025))]],
@@ -115,10 +153,8 @@ const BUG = {
 };
 
 // Large asteroids that carry towers: several layers of noise, craters, and a flattened landing spot on top.
-const lattice = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
-function noise3(x, y, z) { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = t => t * t * (3 - 2 * t), u = f(x - i), v = f(y - j), w = f(z - k), m = (a, b, t) => a + (b - a) * t; return m(m(m(lattice(i, j, k), lattice(i + 1, j, k), u), m(lattice(i, j + 1, k), lattice(i + 1, j + 1, k), u), v), m(m(lattice(i, j, k + 1), lattice(i + 1, j, k + 1), u), m(lattice(i, j + 1, k + 1), lattice(i + 1, j + 1, k + 1), u), v), w); }
 function bigRock(seed) {
-  let s0 = seed * 7919 + 13; const rnd = () => (s0 = s0 * 16807 % 2147483647) / 2147483647, v = new T.Vector3(), geo = new T.IcosahedronGeometry(1, 22), p = geo.attributes.position, tone = new Map(), pits = [];
+  let s0 = seed * 7919 + 13; const rnd = () => (s0 = s0 * 16807 % 2147483647) / 2147483647, v = new T.Vector3(), geo = new T.IcosahedronGeometry(1, 28), p = geo.attributes.position, tone = new Map(), pits = [];
   for (let i = 0; i < 16; i++) pits.push([new T.Vector3(rnd() - .5, rnd() * .8 - .6, rnd() - .5).normalize(), .1 + rnd() * rnd() * .42]);
   const o = seed * 11.3, key = (x, y, z) => `${x.toFixed(4)},${y.toFixed(4)},${z.toFixed(4)}`;
   for (let i = 0; i < p.count; i++) {

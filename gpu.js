@@ -129,10 +129,26 @@ fn gas(a:f32,r:f32,t:f32)->f32{let s=a-t*2.6/pow(r,1.5);return fbm(vec3f(cos(s)*
     shader: (name, p) => build(name, CODE[name], p, [NOISE, RAYLIB]),
     cook: (body, i) => build('cook' + i, `let vUv=suv;let d=dirOf(vUv);var c=vec3f(0.);${G(body)} return vec4f(c,1.);`, { depthTest: false, depthWrite: false }, [NOISE], { suv: 1 }),
     blit(mat, target) { quad.material = mat; gl.setRenderTarget(target); quad.render(gl); gl.setRenderTarget(null); },
-    lit(m, plate) {                      // lamp-coloured parts give off light; hulls get plating
-      const pq = L.positionGeometry.mul(vec3(17, 19, 17)).toVar(), hp = wgslFn('fn hp(q:vec3f)->f32{let p=fract(q*.3183+.1)*17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}'), lamp = L.attribute('glow', 'float');
-      if (plate) { const q = pq.add(vec3(hp({ q: pq.yyz.floor() }).mul(.8), 0, 0)).toVar(), ph = hp({ q: q.floor() }).toVar(), e = q.fract().sub(.5).abs(), seam = L.smoothstep(.44, .49, e.x.max(e.y).max(e.z)); m.colorNode = vec3(ph.mul(.2).add(.88).mul(float(1).sub(seam.mul(.22).mul(lamp.oneMinus())))); m.roughnessNode = float(m.roughness).add(ph.sub(.5).mul(.35)).clamp(.15, 1); }
-      m.emissiveNode = L.attribute('color', 'vec3').mul(lamp).mul(2.6).add(vec3(m.emissive.r, m.emissive.g, m.emissive.b).mul(m.emissiveIntensity)); return m;
+    lit(m, kind, S) {                    // the same surfaces as SKIN in kit.js; lamp-coloured parts give off light and stay clean
+      const { vec2, texture, mix, smoothstep, dot, cross, dFdx, dFdy, positionView: at, faceDirection } = L, mark = L.attribute('glow', 'float'), lamp = mark.max(0), solar = mark.negate().max(0), paint = mark.abs().oneMinus(), own = L.attribute('color', 'vec3'), obj = L.varying(L.positionGeometry), [A, B] = S.maps;
+      const w0 = L.varying(L.normalGeometry).normalize().abs().add(.001).pow(vec3(kind === 'hull' ? 10 : 4)), w = w0.div(w0.x.add(w0.y).add(w0.z)).toVar(), p = obj.mul(S.size);
+      const slopeAt = (p, w) => { const x = texture(A, p.zy).rgb.toVar(), y = texture(A, p.xz).rgb.toVar(), z = texture(A, p.xy).rgb.toVar(), a = x.xy.mul(2).sub(1), b = y.xy.mul(2).sub(1), c = z.xy.mul(2).sub(1); return vec4(b.x.mul(w.y).add(c.x.mul(w.z)), a.y.mul(w.x).add(c.y.mul(w.z)), a.x.mul(w.x).add(b.y.mul(w.y)), x.z.mul(w.x).add(y.z.mul(w.y)).add(z.z.mul(w.z))); };
+      const toneAt = (p, w) => texture(B, p.zy).rgb.mul(w.x).add(texture(B, p.xz).rgb.mul(w.y)).add(texture(B, p.xy).rgb.mul(w.z));
+      let slope = slopeAt(p, w).toVar(), tone = toneAt(p, w).toVar();
+      if (S.fine) { const s2 = slopeAt(p.yzx.mul(S.fine).add(.37), w.yzx).toVar(); slope = vec4(slope.xyz.add(s2.zxy.mul(.55)), slope.w.mul(mix(1, s2.w, .6))).toVar(); tone = vec3(tone.r.mul(mix(1, toneAt(p.mul(.23).add(.61), w).r.mul(2), .8)), tone.gb).toVar(); }
+      const open = mix(1, slope.w, paint), rough = float(m.roughness); let col, facing = dot(L.normalViewGeometry.normalize(), L.positionViewDirection).clamp(0, 1).toVar(), glowing = mix(own, vec3(1), facing.pow(5).mul(.5)).mul(lamp).mul(facing.mul(facing).mul(3.2).add(.5)), base = vec3(m.emissive.r, m.emissive.g, m.emissive.b).mul(m.emissiveIntensity);
+      if (kind === 'hull') {
+        const win = smoothstep(.88, .97, tone.b).mul(paint).toVar(), worn = smoothstep(.1, .75, tone.b).mul(paint).mul(win.oneMinus()).toVar(), dull = mix(own, vec3(dot(own, vec3(.3, .59, .11))), paint.mul(.26));
+        col = mix(dull.mul(mix(1, tone.r.mul(2), paint)), vec3(.42, .41, .4), worn.mul(.85)).mul(win.mul(.9).oneMinus());
+        const cq = obj.zy.mul(vec2(14, 11)), ce = cq.fract().sub(.5).abs(), cf = L.fwidth(cq), wire = smoothstep(cf.x.oneMinus().sub(.53), cf.x.add(.47), ce.x).max(smoothstep(cf.y.oneMinus().sub(.54), cf.y.add(.46), ce.y)), cell = dot(cq.floor(), vec2(12.99, 78.23)).sin().mul(43758.5).fract();
+        col = mix(col, mix(vec3(.012, .022, .06).mul(cell.mul(.7).add(.7)), vec3(.3, .32, .36), wire.mul(.7)), solar);
+        m.roughnessNode = mix(rough, tone.g.mul(1.02).sub(worn.mul(.16)).clamp(.16, 1), paint).mul(solar.oneMinus()).add(solar.mul(.2)); m.metalnessNode = mix(float(m.metalness), .95, worn); glowing = glowing.add(vec3(1, .72, .36).mul(win).mul(2.2));
+      } else if (kind === 'rock') { col = own.mul(tone.r.mul(2).pow(1.35)); col = mix(col, col.mul(vec3(1.12, .97, .84)), tone.b); m.roughnessNode = tone.g.mul(1.02).clamp(.4, 1); }
+      else { col = mix(own.mul(tone.r.mul(2).pow(1.5)).mul(.8), vec3(.8, .9, .97), tone.b.mul(.75)); m.roughnessNode = tone.g.clamp(.06, 1); base = base.mul(mix(tone.r.mul(2.2), .35, tone.b)); }
+      m.vertexColors = false; m.colorNode = col.mul(mix(1, slope.w, paint.mul(.55))); m.emissiveNode = glowing.add(base); m.aoNode = open;
+      const n = L.normalViewGeometry.mul(faceDirection).normalize().toVar(), px = dFdx(at).toVar(), py = dFdy(at).toVar(), ox = dFdx(obj).toVar(), oy = dFdy(obj).toVar(), grow = dot(px, px).add(dot(py, py)).sqrt().div(dot(ox, ox).add(dot(oy, oy)).sqrt().max(1e-7));
+      const r1 = cross(py, n).toVar(), r2 = cross(n, px).toVar(), det = dot(px, r1).mul(faceDirection).toVar();   // tilts the normal by the slope of the map
+      m.normalNode = det.abs().mul(n).sub(r1.mul(dot(slope.xyz, ox)).add(r2.mul(dot(slope.xyz, oy))).mul(det.sign()).mul(grow).mul(S.bump).mul(paint)).normalize(); return m;
     },
     depth() { const m = new THREE.NodeMaterial(); m.fragmentNode = vec4(vec3(L.positionView.z.negate().div(100)), 1); return m; },
     stars, objects: [sparks, disc], COPIES,
