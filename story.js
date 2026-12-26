@@ -10,11 +10,11 @@ const starsFor = lives => lives >= 18 ? 3 : lives >= 10 ? 2 : 1;
 
 // ---------- Scenes: the camera cuts around the real map while someone talks ----------
 const tale = { on: false, lines: [], i: 0, t: 0, done: null, was: '', radio: [], said: 0, left: 0 };
-function voice(who, text, call) {         // every line is spoken by its talking video; a line that has none yet, or whose video cannot play, is written only
+function voice(who, text, call, written) {         // every line is spoken by its talking video; a line that has none yet, or whose video cannot play, is written only
   hushVoice(); const id = lineId(who, text), solo = call === talkers.scene, box = $('sbox').classList;
   const plain = () => { tale.heard = tale.video = null; if (solo) box.add('plain'); else { call.note(CAST[who].name, text); tale.left = 3.5 + text.length * .06; } };
   if (!solo && !fitsCall(who, text)) { tale.left = 0; return; }
-  if (!LINES.has(id)) return plain(); if (solo) { box.remove('plain'); call.focus(who); }
+  if (written || !LINES.has(id)) return plain(); if (solo) { box.remove('plain'); call.focus(who); }
   const mine = tale.video = { id }; tale.heard = id; const v = solo ? { clip: 'line-' + id, who, words: '' } : version('line-' + id, who, text); if (!v) { tale.heard = tale.video = null; tale.left = 0; return; } call.say(v.who, v.clip, { weight: solo ? 9 : 3, ttl: 20, words: v.words, still: solo ? null : () => fitsCall(who, text) }).then(how => { if (tale.video !== mine) return; tale.heard = tale.video = null; if (how === 'played') tale.gap = 1.1; else if (solo || fitsCall(who, text)) plain(); else tale.left = 0; });
 }
 function hushVoice() { if (tale.video) for (const c of [talkers.scene, talkers.battle]) c.cut(); tale.heard = tale.video = null; talkers.battle.note(); }
@@ -51,13 +51,14 @@ function sceneTick(dt) {
   for (const f of g.foes) { f.d += FOES[f.k].speed * .16 * dt; put3(g, f); } const a = g.foes[0]; if (a) { film3.x = a.x; film3.y = a.y - film3.d * (tall ? .2 : .1); film3.z = a.z; }
 }
 // ---------- Radio: short lines during a battle, which never stop the game ----------
-function radio(line) { if (line && fitsCall(line[0], line[1])) { line = [line[0], line[1]]; line.wave = g.wave; tale.radio.push(line); } }      // someone who was dropped from the call stays silent
+function radio(line, card) { if (line && fitsCall(line[0], line[1])) { line = [line[0], line[1]]; line.wave = g.wave; line.card = card; tale.radio.push(line); } }      // someone who was dropped from the call stays silent
 function hush() { tale.radio.length = 0; tale.left = 0; hushVoice(); }
 function radioTick(dt) {
   if (tale.heard && tale.left > 0) tale.left = Math.max(tale.left, .9);   // stays up until the voice is done
   if (tale.left > 0 && (tale.left -= dt) <= 0) talkers.battle.note();
   if (tale.left > 0 || !tale.radio.length) return; const line = tale.radio.shift(), [who, text] = line; if (line.wave !== g.wave) return;      // the moment has passed
-  voice(who, text, talkers.battle); if (tale.video) tale.left = 1;
+  const id = 'line-' + lineId(who, text), again = !MORE[id] && knows(id); if (again && line.card) return;      // a line that this player has heard is written the next time; a request has its card
+  voice(who, text, talkers.battle, again); if (tale.video) tale.left = 1;
 }
 
 // ---------- Orders: the crew asks for a tower and marks an asteroid for it ----------
@@ -79,7 +80,7 @@ function orders() {                      // runs every frame of a mission
   const n = list[i]; if (g.order || !n || busy(g) || n[0] > g.wave + 1) return;
   if (learn.skips(n)) { g.oi++; return; }
   if (n[4] && !g.towers.some(t => t.k === n[2] && t.l < TOP)) { g.oi++; return; }
-  g.order = { who: n[1], k: n[2], up: !!n[4], raw: n, base: lived(n[2], n[4]), spot: suggest(n) }; radio([n[1], n[3]]);
+  g.order = { who: n[1], k: n[2], up: !!n[4], raw: n, base: lived(n[2], n[4]), spot: suggest(n) }; radio([n[1], n[3]], true);
 }
 function orderCard() {                   // the small card that says what is wanted
   const o = g.order, phone = onPhone(), off = !o || tale.on || film3.on || mode !== 'play' || !$('end').hidden || !$('cask').hidden || (phone && !!sel); if ($('order').hidden !== off) $('order').hidden = off; if (off) return;
