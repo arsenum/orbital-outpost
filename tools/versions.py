@@ -36,16 +36,21 @@ if loops:
         if f.endswith('.mp4') and f not in clips: os.remove(f'{pack}/{f}')
     if was and (changed or json.loads(was) != data): data['version'] += 1
     open(path, 'w').write(json.dumps(data, ensure_ascii=False, indent=1) + '\n')
-# Exchanges, where the crew answer each other (scenes.json), are a pack too: a version of a comment whose `then` holds the answers.
-TALKS = 'crew-talk'; path = f'{src}/scenes.json'; scenes = [s for s in json.load(open(path)) if s.get('ready')] if os.path.exists(path) else []
-if scenes:
+# Exchanges, where the crew answer each other, are packs too: a version of a comment whose `then` holds the answers.
+# The web page is full, so later exchanges go only into the iPad app (Arsen, 2026-12-26: "iPad app only"). release.js leaves their pack out.
+seen = set()
+for TALKS, listed, folder, about in (('crew-talk', 'scenes.json', 'clips', 'The crew answer each other.'), ('crew-talk-app', 'scenes-app.json', 'clips-app', 'More of the crew answering each other, only in the iPad app.')):
+    path = f'{src}/{listed}'; scenes = [s for s in json.load(open(path)) if s.get('ready')] if os.path.exists(path) else []
+    if not scenes: continue
+    twice = seen & (names := {c['clip'] for s in scenes for c in s['clips']}); seen |= names
+    if twice: sys.exit(f'{listed} uses clip names that are taken: {sorted(twice)[:5]}')
     pack = f'{game}/packs/{TALKS}'; os.makedirs(pack, exist_ok=True); path = f'{pack}/pack.json'; was = open(path).read() if os.path.exists(path) else ''; comments = {}; new = False
     for s in scenes:
         first, *rest = [{k: c[k] for k in ('clip', 'who', 'words')} for c in s['clips']]; comments.setdefault(s['cue'], []).append({**first, 'with': s['crew'], **{k: s[k] for k in ('after', 'mission') if k in s}, 'then': rest})
         for c in s['clips']:
-            a, b = f"{src}/clips/{c['clip']}.mp4", f"{pack}/clip-{c['clip']}.mp4"
+            a, b = f"{src}/{folder}/{c['clip']}.mp4", f"{pack}/clip-{c['clip']}.mp4"
             if not os.path.exists(b) or not filecmp.cmp(a, b, shallow=False): shutil.copyfile(a, b); changed.append(b[len(game) + 1:]); new = True
-    data = dict(format=1, id=TALKS, version=json.loads(was)['version'] if was else 1, title='Crew talk', about='The crew answer each other.', comments=comments)
+    data = dict(format=1, id=TALKS, version=json.loads(was)['version'] if was else 1, title='Crew talk' if TALKS == 'crew-talk' else 'More crew talk', about=about, comments=comments)
     if was and (new or json.loads(was) != data): data['version'] += 1
     open(path, 'w').write(json.dumps(data, ensure_ascii=False, indent=1) + '\n')
 for versions in table.values():

@@ -89,3 +89,7 @@ The game notices these choices (choices.js) and plays the cue, if it has videos 
 | `goodown` | Left Claudia's request open, built something else, and lost nothing in that wave |
 | `goodclean` | Lost nothing in a wave of eight or more, from wave 3 on |
 | `goodretry` | Got past the wave that beat them last time on this mission |
+
+## Crew conversations: two packs
+
+`packs/crew-talk` (from `scenes.json` and `clips/`) is on the web page and in the iPad app. The page is full, so later conversations go into `packs/crew-talk-app` (from `scenes-app.json` and `clips-app/`), which only the iPad app has. `tools/versions.py` builds both, `tools/release.js` leaves the second one out unless the word `talks` is added. Both feed the same comments, so the game treats them as one list.
