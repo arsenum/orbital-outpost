@@ -1,5 +1,5 @@
 // The game on screen: battlefield, effects, camera, controls and interface.
-let g, mode = 'menu', mapId = store.get('map', 0), sel = null, holding = null, cur = -1, keyCursor = false, paused = false, speed = 1, mute = store.get('mute', false), auto = store.get('auto', false), rest = 0;
+let g, mode = 'menu', mapId = store.get('map', 0), sel = null, holding = null, cur = -1, keyCursor = false, paused = false, speed = 1, mute = store.get('mute', false), auto = store.get('auto', false), rest = 0, autoUp = store.get('autoup', false), upRest = 0;
 let bits = [], shake = 0, tall = false, following = false, saved = store.get('save', null), tab = store.get('tab', 'story'), quest = 0, best = store.get('best', {});
 if (!MAPS[mapId]) mapId = 0;
 if (saved && !MAPS[saved.m]) saved = null; if (!STORY.length) tab = 'free'; quest = Math.max(0, Math.min(progress.done, STORY.length - 1));
@@ -62,16 +62,6 @@ const grid = new T.Mesh(new T.CircleGeometry(16, 96).rotateX(-Math.PI / 2), shad
   fragmentShader: 'varying vec3 w; float ln(float v,float k){float f=abs(fract(v-.5)-.5)/fwidth(v);return (1.-min(f,1.))*k;} void main(){ float r=length(w.xz), a=atan(w.z,w.x)/6.28318*24.; float k=max(ln(r*.5,.5),ln(a,.35)*step(2.,r)); gl_FragColor=vec4(vec3(.22,.42,.7)*k*.32*smoothstep(16.,5.,r),1.); }' })); scene.add(grid);
 const stems = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({ color: '#2c5488', transparent: true, opacity: .32, depthWrite: false, blending: T.AdditiveBlending })); stems.frustumCulled = false; scene.add(stems);
 const pads = inst(new T.RingGeometry(.3, .345, 40).rotateX(-Math.PI / 2), 24 + PAD.most, new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending }), false); pads.receiveShadow = false; pads.setColorAt(0, tint);
-const cells = [], station = new T.Group(), hub = new T.Group(), hum = new T.Mesh(new T.SphereGeometry(.3, 28, 20), new T.MeshBasicMaterial({ color: new T.Color('#ff9a50').multiplyScalar(3) })); { // the station: one glowing cell per life
-  const grey = '#c9ced6', dark = '#2b303b', at2 = (i, n, r, y = 0) => [Math.cos(i / n * TAU) * r, y, Math.sin(i / n * TAU) * r];
-  hub.add(mesh(bake([part(new T.TorusGeometry(1.25, .13, 14, 64).rotateX(Math.PI / 2), grey, [0, 0, 0], [1, 1, 1]), part(new T.TorusGeometry(1.25, .05, 8, 64).rotateX(Math.PI / 2), dark, [0, .12, 0], [1, 1, 1]), part(new T.TorusGeometry(1.25, .05, 8, 64).rotateX(Math.PI / 2), dark, [0, -.12, 0], [1, 1, 1]),
-    ...[...Array(48)].map((_, i) => ball(i % 5 ? '#ffe08a' : dark, ...at2(i, 48, 1.375, .02), .02, .035, .02)), ...[0, 1, 2, 3].map(i => stick(grey, at2(i, 4, .3), at2(i, 4, 1.2), .05)), ...[0, 1, 2, 3].map(i => block(dark, ...at2(i, 4, .75), .2, .16, .2, .03))])));
-  const wing = []; for (const s of [-1, 1]) { wing.push(stick('#8b93a0', [0, s * .5, 0], [0, s * 1.5, 0], .045)); for (const z of [-1, 1]) for (let i = 0; i < 3; i++) wing.push(block('#1d3a6b', 0, s * 1.2, z * (.38 + i * .46), .03, .56, .42, .01), block('#aab1bc', 0, s * 1.2, z * (.38 + i * .46), .02, .6, .45, .01)); wing.push(stick('#8b93a0', [0, s * 1.2, -1.5], [0, s * 1.2, 1.5], .025)); }
-  station.add(hub, hum, mesh(bake([cyl(grey, 0, .42, 0, .22, .34, .2), cyl(grey, 0, -.42, 0, .34, .22, .2), cyl(dark, 0, .56, 0, .16, .2, .1), cyl(dark, 0, -.56, 0, .2, .16, .1), ...[0, 1, 2].map(i => stick('#aab1bc', at2(i, 3, .33, -.35), at2(i, 3, .33, .35), .03)), stick(grey, [0, 1.4, 0], [0, 1.95, 0], .02, .008), ball('#ff5a3c', 0, 1.96, 0, .035), ...wing])));
-  const geo = new T.CapsuleGeometry(.05, .16, 4, 10), mat = new T.MeshStandardMaterial({ color: '#ff8a3c', emissive: '#ff6a1c', emissiveIntensity: 2.4 });
-  for (let i = 0; i < 20; i++) { const m = mesh(geo, mat); m.position.set(...at2(i, 20, .98)); m.rotation.z = Math.PI / 2; m.rotation.y = -i / 20 * TAU; m.rotation.order = 'YZX'; cells.push(m); hub.add(m); }
-  const warm = new T.PointLight('#ff8a3c', 3, 5, 1.6); station.add(warm); station.scale.setScalar(.72); scene.add(station);
-}
 let path = null, shades = new T.Group(); scene.add(shades);
 const decks = inst(bake(DECK), PAD.most);
 function setRocks() {                    // the asteroids and platforms that are there now
@@ -134,23 +124,31 @@ function frameUp() {                     // picks a side where no rock or planet
 }
 // A story scene: tries many sides and heights, and takes the one where no rock stands before the subject or close to the lens, also not after the glide. R is the subject's radius.
 const GLIDE = .3;
-function frameScene(R) {
+function frameScene(R, tilt = .32) {
   const f = film3, d = f.d * (tall ? 1.35 : 1), rocks3 = [...g.rt.rocks.filter(r => !r.gone).map(r => [r.x, r.y + .1, r.z, r.r * 1.15 + .15]), ...(Math.hypot(f.x - station.position.x, f.z - station.position.z) > .2 ? [[station.position.x, station.position.y, station.position.z, 1.4]] : [])], sunA = Math.atan2(starlight.x, starlight.z);
+  let hoop = null; world.traverse(o => { if (o.material?.uniforms?.ringOn?.value) hoop = o.material.uniforms; });
+  const veiled = (az, p) => {            // does a planet's ring hang between the camera and the subject
+    if (!hoop || R > 1.6) return 0; const N = hoop.ringN.value, C = hoop.C.value, K = hoop.K.value; from.set(f.x - C.x, f.y - C.y, f.z - C.z); dir.set(Math.sin(az) * Math.cos(p), Math.sin(p), Math.cos(az) * Math.cos(p)).multiplyScalar(d); const b = dir.dot(N); if (Math.abs(b) < 1e-4) return 0; const t = -from.dot(N) / b; if (t < -.2 || t > 1) return 0; const r = from.addScaledVector(dir, t).length() / K; return r > 17 && r < 33 ? 1.2 : 0;
+  };
   const free4 = (az, p) => {
     const c = { x: f.x + Math.sin(az) * Math.cos(p) * d, y: f.y + Math.sin(p) * d, z: f.z + Math.cos(az) * Math.cos(p) * d }; let m = 9; for (const b of g.bodies) if (Math.hypot(b.x - f.x, b.y - f.y, b.z - f.z) > .1) m = Math.min(m, Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z) - b.r - .6); if (m > 0 && R < 1.6 && !clear(g, c, f)) m = -1;
     for (const [x, y, z, r] of rocks3) { const l = Math.hypot(x - c.x, y - c.y, z - c.z); if (l < r + .3) return -9; if (l > d + R) continue; const a = Math.acos(Math.max(-1, Math.min(1, ((x - c.x) * (f.x - c.x) + (y - c.y) * (f.y - c.y) + (z - c.z) * (f.z - c.z)) / l / d))) - Math.asin(Math.min(1, r / l)); if (Math.hypot(x - f.x, y - f.y, z - f.z) > .1) m = Math.min(m, a - Math.asin(Math.min(1, R / d)) * .9, l < d * .5 ? a - .3 : 9); } return m;
   };
-  let top3 = -99; for (let i = 0; i < 48; i++) for (const p of [.32, .12, .55, -.15, .85, -.45, 1.1]) for (const s of [1, -1]) { const az = i / 48 * TAU, q = Math.min(.06, free4(az, p), free4(az + s * GLIDE / 2, p), free4(az + s * GLIDE, p)) * 25 - Math.abs(p - .32) * .3 + Math.cos(az + s * GLIDE / 2 - sunA - s * .8) * .3; if (q > top3) { top3 = q; f.az = f.az0 = az; f.p = p; f.sway = s; } } f.went = 0; openView(R, d);
+  let top3 = -99; for (let i = 0; i < 48; i++) for (const p of [tilt, .32, .12, .55, -.15, .85, -.45, 1.1]) for (const s of [1, -1]) { const az = i / 48 * TAU, q = Math.min(.06, free4(az, p), free4(az + s * GLIDE / 2, p), free4(az + s * GLIDE, p)) * 25 - veiled(az + s * GLIDE / 2, p) - Math.abs(p - tilt) * .3 + Math.cos(az + s * GLIDE / 2 - sunA - s * .8) * .3; if (q > top3) { top3 = q; f.az = f.az0 = az; f.p = p; f.sway = s; } } f.went = 0; openView(R, d);
 }
 // Whatever still stands in the way is left out of this shot: asteroids with their towers, and small rocks of the belt. closeView brings them back.
 const beltWas = belt.children.map(q => q.instanceMatrix.array.slice());
 function openView(R, d) {
   const f = film3, eyes = [0, .5, 1].map(k => { const a = f.az0 + f.sway * GLIDE * k; return [f.x + Math.sin(a) * Math.cos(f.p) * d, f.y + Math.sin(f.p) * d, f.z + Math.cos(a) * Math.cos(f.p) * d]; });
   const blocks = (x, y, z, r) => Math.hypot(x - f.x, y - f.y, z - f.z) > .1 && eyes.some(c => { const X = x - c[0], Y = y - c[1], Z = z - c[2], l = Math.hypot(X, Y, Z); if (l < r + .5) return true; if (l > d + R) return false; const a = Math.acos(Math.max(-1, Math.min(1, (X * (f.x - c[0]) + Y * (f.y - c[1]) + Z * (f.z - c[2])) / l / d))) - Math.asin(Math.min(1, r / l)); return a < Math.asin(Math.min(1, R / d)) || (l < d * .55 && a < .45); });
-  for (const r of g.rt.rocks) r.off = blocks(r.x, r.y, r.z, r.r * 1.25); setRocks(); const c = Math.cos(belt.rotation.y), s = Math.sin(belt.rotation.y);
+  for (const r of g.rt.rocks) r.off = blocks(r.x, r.y, r.z, r.r * 1.25); setRocks(); shade(R < 1.6 ? f : null); const c = Math.cos(belt.rotation.y), s = Math.sin(belt.rotation.y);
   belt.children.forEach((q, n) => { const m = q.instanceMatrix.array; m.set(beltWas[n]); for (let i = 0; i < q.count; i++) { const o = i * 16, x = m[o + 12], z = m[o + 14]; if (blocks(x * c + z * s, m[o + 13], z * c - x * s, Math.hypot(m[o], m[o + 1], m[o + 2]) * 1.3)) m.fill(0, o, o + 12); } q.instanceMatrix.needsUpdate = true; });
 }
-function closeView() { for (const r of g.rt.rocks) r.off = false; setRocks(); belt.children.forEach((q, n) => { q.instanceMatrix.array.set(beltWas[n]); q.instanceMatrix.needsUpdate = true; }); }
+// Shadows for a close-up: the same map covers only the subject, so that every plate throws a sharp one.
+function shade(p) {
+  const s = sun.shadow, w = p ? 2.6 : 11; sun.target.position.set(p?.x || 0, p?.y || 0, p?.z || 0); sun.position.copy(starlight).multiplyScalar(24).add(sun.target.position); sun.target.updateMatrixWorld(); s.normalBias = p ? .008 : .03; s.bias = p ? -.0003 : -.0006; Object.assign(s.camera, { left: -w, right: w, top: w, bottom: -w }); s.camera.updateProjectionMatrix(); s.needsUpdate = true;
+}
+function closeView() { shade(null); for (const r of g.rt.rocks) r.off = false; setRocks(); belt.children.forEach((q, n) => { q.instanceMatrix.array.set(beltWas[n]); q.instanceMatrix.needsUpdate = true; }); }
 function direct(dt) {
   if (tale.on) { film3.went += dt; film3.az = film3.az0 + film3.sway * GLIDE * (1 - Math.exp(-film3.went * .09)); film3.pace = 1; film3.k += (1 - film3.k) * (1 - Math.exp(-dt * 6)); return; }
   const f = film3; f.rest -= dt; f.slow = Math.max(0, f.slow - dt); f.pace += ((f.slow > 0 ? f.deep : 1) - f.pace) * (1 - Math.exp(-dt * (f.slow > 0 ? 14 : 3))); if (!f.slow && f.pace > .97) f.pace = 1;
@@ -198,7 +196,7 @@ const lens = pass('lens', { deep: tex(deepT), blurred: tex(soft[1]), focus: { va
   float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   void main(){ vec2 v=vUv-.5; float r=dot(v,v); vec2 bend=push(w0)+push(w1)+push(w2),at=vUv+bend,o=v*r*.0045+bend*.05;
     vec3 k=vec3(texture2D(t,at+o).r,texture2D(t,at).g,texture2D(t,at-o).b);
-    if(dof>.01){ float z=texture2D(deep,vUv).r*100.; k=mix(k,texture2D(blurred,vUv).rgb,dof*smoothstep(.22,.8,abs(z-focus)/focus)); }
+    if(dof>.01){ vec2 px=1.2/vec2(textureSize(deep,0)); float m=0.; for(int i=-1;i<2;i++) for(int j=-1;j<2;j++) m+=smoothstep(.22,.8,abs(texture2D(deep,vUv+vec2(i,j)*px).r*100.-focus)/focus); k=mix(k,texture2D(blurred,vUv).rgb,dof*m/9.); }
     k+=texture2D(a,vUv).rgb*.22+texture2D(b,vUv).rgb*.26+texture2D(c,vUv).rgb*.26+texture2D(d,vUv).rgb*.24+texture2D(e,vUv).rgb*.2+texture2D(s,vUv).rgb*vec3(.35,.55,1.)*.22;
     if(rays.z>.001){ vec3 g=vec3(0.); vec2 st=(rays.xy-vUv)/18.,p=vUv,z=(rays.xy-vUv)*vec2(asp,1.); float f=1.; for(int i=0;i<16;i++){p+=st;g+=texture2D(c,p).rgb*f;f*=.93;} k+=g*vec3(1.,.8,.58)*rays.z*exp(-dot(z,z)*2.6); }
     float y=dot(k,vec3(.3,.59,.11)); k=max(vec3(0.),mix(vec3(y),k,1.14))*mix(vec3(.84,1.02,1.2),vec3(1.05,1.,.94),smoothstep(0.,.5,y));   // film colours: teal shadows, warm light
@@ -292,10 +290,10 @@ function pose(m, u, x, y, z, run, sway = 0) {
 const X1 = V(), Y1 = V(), Z1 = V(); function heading(m, x, y, z, roll = 0) { X1.set(x, y, z).normalize(); Z1.crossVectors(X1, up3).normalize(); Y1.crossVectors(Z1, X1); if (roll) { const c = Math.cos(roll), s = Math.sin(roll), a = Y1.clone(); Y1.multiplyScalar(c).addScaledVector(Z1, s); Z1.multiplyScalar(c).addScaledVector(a, -s); } return m.makeBasis(X1, Y1, Z1); }
 function label(x, y, z, s, lift3 = 0) { const [a, b, ok] = tag(x, y, z); if (!ok) return; tx.font = '600 13px "Barlow Semi Condensed",sans-serif'; tx.textAlign = 'left'; tx.globalAlpha = .8; tx.strokeStyle = 'rgba(200,220,245,.55)'; tx.lineWidth = 1; tx.beginPath(); tx.moveTo(a, b - lift3); tx.lineTo(a + 14, b - lift3 - 14); tx.lineTo(a + 22, b - lift3 - 14); tx.stroke(); tx.fillStyle = '#dfe8f4'; tx.shadowColor = '#000'; tx.shadowBlur = 5; tx.fillText(s, a + 26, b - lift3 - 10); tx.shadowBlur = 0; tx.globalAlpha = 1; }
 let odd = 0;
-function draw(dt) { if (lite) { sun.shadow.autoUpdate = false; if (odd++ % 2 === 0) sun.shadow.needsUpdate = true; }      // on a phone the shadows are drawn for every second picture
+function draw(dt) { if (thrift) { sun.shadow.autoUpdate = false; if (odd++ % 2 === 0) sun.shadow.needsUpdate = true; }      // on a phone the shadows are drawn for every second picture
   shoot(dt); const h = innerHeight, unitPx = h / (2 * Math.tan(cam.fov * Math.PI / 360)), near = p => unitPx / Math.max(.5, cam.position.distanceTo(p)), run = paused ? 0 : Math.min(dt, .05) * film3.pace, m0 = MAPS[g.m];
   tx.clearRect(0, 0, innerWidth, h); tags.style.opacity = 1 - film3.k; grid.visible = stems.visible = film3.k < .5 && m0.sky !== 'hole'; path.visible = !film3.on && (lineOn || !!holding || !!laying); lineMat.uniforms.pw.value = (holding || laying ? .7 : .24) * (1 - film3.k * .75); dotMat.uniforms.time.value = clock; dotMat.uniforms.px.value = cv.height / (2 * Math.tan(cam.fov * Math.PI / 360)); lineMat.uniforms.time.value = calm ? 0 : clock; lineMat.uniforms.spot.value.w = 0;
-  cells.forEach((s, i) => s.visible = i < g.lives); hum.scale.setScalar(1 + Math.sin(clock * 4) * .06); hub.rotation.y = clock * .15; belt.rotation.y = clock * .004;
+  OUTPOST.draw(g.lives, cam.position.distanceTo(station.position)); belt.rotation.y = clock * .004;
   for (const [o, v, d] of spin) if (o.tick) o.tick(); else { o.rotation.y = clock * v; if (d) o.material.uniforms.drift.value = -clock * d; }
 
   for (const [t, o] of props) if (!g.towers.includes(t) || o.l !== t.l) { scene.remove(o); props.delete(t); }
@@ -691,7 +689,15 @@ cv.onclick = e => { if (turned) { turned = false; return; } keyCursor = false; a
 $('others').onclick = ev => { ev.stopPropagation(); $('others').setAttribute('aria-expanded', document.body.classList.toggle('more')); };
 addEventListener('click', () => { document.body.classList.remove('more'); $('others').setAttribute('aria-expanded', false); });
 $('close').onclick = unpick; $('action').onclick = () => action(true); $('strategy').onclick = () => action(false); $('next2').onclick = () => $('next').click();
-function levelUp(t) { const was = makes(t.l); if (upgrade(g, t)) { if (t.k === 'forge' && makes(t.l) !== was) say(`The forge makes ${SENDS[makes(t.l)].name[1]} now.`); fx('upgrade', t); burst(t, 40, 2, rgb.gold, .7, .08); keep(); return true; } if (upCost(t)) say(`This upgrade needs ${upCost(t) - g.coins} more credits.`); return false; }
+// Auto upgrade: spends spare credits, one level at a time. It never touches the credits for a tower the crew asks for, keeps 100 for a new tower while there is room for one, and leaves the special powers to the player.
+const worth = t => { const b = TOWERS[t.k], late3 = g.total ? g.wave / g.total : 0; return (b.dmg || t.k === 'pulse' || t.k === 'forge' || t.k === 'mind' || t.k === 'cryo' ? .4 + reach(g, t.k, t.rock) * .12 : t.k === 'boost' ? .5 + .4 * g.towers.filter(o => o !== t && helps(t, o, o.k)).length : t.k === 'mine' ? 1.6 * (1 - late3) : .7) / upCost(t); };
+function autoUpgrade(dt) {
+  if (!autoUp || mode !== 'play' || g.over || holding || laying || (upRest -= dt) > 0) return; upRest = .8; const o = g.order, asked = o && (o.up ? g.towers.find(t => t.rock === o.spot && upCost(t)) : null);
+  if (asked) { if (g.coins >= upCost(asked)) levelUp(asked, true); return; }
+  const spare = g.coins - (o ? TOWERS[o.k].cost : g.rt.rocks.some((_, i) => free(g, i)) ? 100 : 0), best3 = g.towers.filter(t => upCost(t) && upCost(t) <= spare).sort((a, b) => worth(b) - worth(a))[0]; if (best3) levelUp(best3, true);
+}
+$('autoup').onclick = () => { autoUp = !autoUp; upRest = .8; store.set('autoup', autoUp); say(autoUp ? 'Auto upgrade is on. Spare credits go into your towers. You still choose the special powers.' : 'Auto upgrade is off.'); };
+function levelUp(t, self) { const was = makes(t.l); if (upgrade(g, t)) { if (t.k === 'forge' && makes(t.l) !== was) say(`The forge makes ${SENDS[makes(t.l)].name[1]} now.`); fx('upgrade', t, self ? .5 : 1); burst(t, 40, 2, rgb.gold, .7, .08); keep(); return true; } if (upCost(t)) say(`This upgrade needs ${upCost(t) - g.coins} more credits.`); return false; }
 $('up').onclick = () => { if (isPad(sel)) { const i = sel.pad; unpick(); site = i; say('Pick the tower to build here.'); } else if (isTower(sel)) levelUp(sel); };
 for (const n of [1, 2]) $('sp' + n).onclick = () => { if (!isTower(sel) || !special(g, sel, n)) return; const q = SPECIALS[sel.k][n - 1]; say(`${TOWERS[sel.k].name}: ${q.name}. ${q.tip}.`); fx('upgrade', sel, 1.2, .8, 'special'); burst(sel, 60, 2.4, rgb.blue, .8, .09); keep(); show(); };
 $('sell').onclick = () => { if (isPad(sel)) return padSell(sel.pad); if (!isTower(sel)) return; sell(g, sel); unpick(); keep(); };
@@ -724,7 +730,7 @@ let padShown = null, padInfo = [];
 function labels() {
   $('home').hidden = mode !== 'play' || film3.on || !moved() || (onPhone() && !!sel); orderCard(); guest.hud(); if (mode !== 'play') return;
   put('place', g.q !== undefined ? `${g.q + 1}. ${STORY[g.q].name}` : MAPS[g.m].name); put('lives', g.lives + ''); put('coins', g.coins + ''); put('wave', g.wave + (g.won ? '' : ' / ' + g.total));
-  put('pause', paused ? 'Play' : 'Pause'); for (const b of speeds) b.setAttribute('aria-pressed', +b.dataset.s === speed); $('auto').setAttribute('aria-pressed', auto); put('line', lineOn ? 'Path on' : 'Path off'); put('sound', mute ? 'Sound off' : 'Sound on');
+  put('pause', paused ? 'Play' : 'Pause'); for (const b of speeds) b.setAttribute('aria-pressed', +b.dataset.s === speed); $('auto').setAttribute('aria-pressed', auto); $('autoup').setAttribute('aria-pressed', autoUp); put('autoup', autoUp ? 'Auto upgrade on' : 'Auto upgrade off'); put('line', lineOn ? 'Path on' : 'Path off'); put('sound', mute ? 'Sound off' : 'Sound on');
   for (const k of KINDS) { const b = $('c-' + k); b.classList.toggle('on', holding === k); b.classList.toggle('poor', g.coins < costOf(g, k)); }
   const n = g.wave + 1, last3 = g.q !== undefined && g.wave >= g.total, wait = g.queue.length > 0 || last3; $('next').disabled = wait || g.over;
   put('nextt', last3 ? 'Last wave' : wait ? `Wave ${g.wave}` : busy(g) ? `Call wave ${n}` : `Start wave ${n}`);
@@ -765,7 +771,7 @@ function tick(dt) {
   if (mode === 'play') { if (!radioWaits()) radioTick(dt); orders(); if (g.q !== undefined && g.wave !== g.heard) { if (g.heard !== undefined || g.wave) { radio(STORY[g.q].radio[g.wave]); guest.radio(g.wave); } g.heard = g.wave; } }
   shake = Math.max(0, shake - dt * 2.5); const quick = mode === 'play' ? speed : 1; acc += dt * film3.pace * (film3.pace < 1 ? Math.min(quick, 1 + film3.pace * (quick - 1)) : quick); dt *= film3.pace; clock += dt;
   while (acc >= 1 / 60) { step(g, 1 / 60); acc -= 1 / 60; }
-  gather(dt * speed); events(); for (let i = later.length; i--;) if ((later[i][0] -= dt) <= 0) later.splice(i, 1)[0][1]();
+  autoUpgrade(dt); gather(dt * speed); events(); for (let i = later.length; i--;) if ((later[i][0] -= dt) <= 0) later.splice(i, 1)[0][1]();
   if (mode === 'play' && auto && g.wave && !g.over && !g.queue.length && (g.won || g.wave < g.total) && $('end').hidden) { if ((rest += dt * speed) > 1.5) { rest = 0; $('next').click(); } } else rest = 0;   // auto skip: calls the next wave once the last one has fully launched
   if (mode === 'menu') { g.lives = 20; if (!busy(g)) { g.wave = 7; callWave(g); } }
   for (const b of bits) {
@@ -775,14 +781,16 @@ function tick(dt) {
   drift(dt);
   bits = bits.filter(b => b.t > 0);
 }
+const tablet = !lite && matchMedia('(pointer: coarse)').matches; let thrift = lite;      // thrift: shadows for every second picture
 let slow = 0, seen = 0, drawn = 0, late = 0;                   // drops resolution, then shadow detail, then the film look, on slow devices
 function frame(n) {
   const dt = Math.min(.1, (n - last) / 1000); last = n; tick(dt); clipTick(dt); mixTick(dt); if (!filmOn) { labels(); draw(dt); } if (++drawn === 120) window.gfxOK = true; requestAnimationFrame(frame);
   if (dt < .1) slow += dt; if (++seen < 90) return;
   const floor = innerWidth * innerHeight < 6e5 ? 1.5 : 1;      // never below this: a phone that saves power draws 30 frames a second whatever the resolution, and a coarse picture only looks broken
-  late = slow / seen > .04 ? late + 1 : 0;
+  const ms = slow / seen; late = ms > (tablet && (!thrift || gl.getPixelRatio() > 1.26) ? .0222 : .04) ? late + 1 : 0;      // a tablet reacts below 45 pictures a second, first with steps that hardly show
+  window.sceneNote = `${mode}${tale.on ? ', scene' : ''}, ${g.towers.length} towers, ${g.foes.length} foes, ${g.sent.length + g.turned.length} sent, ${g.units.length} drones, ${bits.length} bits, ${speed}x`;
   if (lite) $('perf').textContent = `${onGPU ? 'WebGPU' : 'WebGL'}, ${Math.round(seen / Math.max(.001, slow))} frames a second, detail ${+gl.getPixelRatio().toFixed(2)}${belt.visible ? '' : ', fewer rocks'}`;
-  if (late > 1) { late = 0; if (lite && belt.visible) belt.visible = false; else if (quality > floor) { quality = Math.max(floor, quality - .5); resize(); } else if (onGPU) {} else if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } else bloom = false; }
+  if (late > 1) { late = 0; if (lite && belt.visible) belt.visible = false; else if (tablet && !thrift) { thrift = true; belt.children.forEach(q => { q.count = q.count >> 1; }); } else if (tablet && gl.getPixelRatio() > 1.26) { quality = 1.25; resize(); } else if (quality > floor) { quality = Math.max(floor, quality - .5); resize(); } else if (onGPU) {} else if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } else bloom = false; }
   slow = seen = 0;
 }
 const hot = window.claude?.hot; hot?.snapshot(() => mode === 'play' && !g.over ? { orbit: tale.on || filmOn || busy(g) ? (g.q === undefined ? saved : savedTale) : pack(), speed } : {});

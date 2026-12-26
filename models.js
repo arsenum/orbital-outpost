@@ -1,6 +1,6 @@
 // The machines: towers, drones, mines and enemy ships. Hard edges, small parts, dull paint, bare metal and very small lamps.
 // Everything points along +x. A tower is a fixed base and a moving top that turns around y = .5.
-const { MODEL, UNIT, MINE, JETMINE, RAMSHIP, MENDER, DECK, pylons } = (() => {
+const { MODEL, UNIT, MINE, JETMINE, RAMSHIP, MENDER, DECK, pylons, SHAPES } = (() => {
 const PAINT = '#a9a59a', STEEL = '#565b62', IRON = '#363a40', DARK = '#1e2125', PIPE = '#6d655a', BRASS = '#7d6038';
 const flat = geo => { geo = geo.index ? geo.toNonIndexed() : geo; geo.computeVertexNormals(); return geo; };
 // A hull through cross-sections [x, half width, half height, y, z] with cut corners.
@@ -138,5 +138,5 @@ const DECK = [hex(IRON, .72, 1, .95, .1), hex(PAINT, .76, .93, .97, .06), hex(DA
   ...spin(6, i => [stick(STEEL, [.86, .66, 0], [.2, .18, 0], .022), stick(STEEL, [.62, .62, .3], [.5, .4, 0], .014), stick(STEEL, [.62, .62, -.3], [.5, .4, 0], .014), slab(STEEL, .9, .79, 0, .09, .035, .16, .012), bit('#9fe0ff', .9, .81, 0, .04, .006, .06), slab(HUE.mine, .845, .775, .27, .05, .02, .2, .006, [0, -.0, 0]), ...grit(i + 300, 12, .72, .84, -.3, .3, .785, .06), ...grit(i + 320, 10, .5, .78, -.25, .25, .54, .06)], TAU / 12),
   ...spin(3, i => [stick(IRON, [.8, .66, .04], [1.08, .5, .03], .03), stick(IRON, [.8, .66, -.04], [1.08, .5, -.03], .03), rise(PAINT, [[.34, .07, .07, 1.13], [.4, .1, .1, 1.13], [.52, .1, .1, 1.13], [.58, .06, .06, 1.13]], .5), bit(HUE.mine, 1.235, .46, 0, .01, .08, .1), turn(DARK, [[.05, .34], [.09, .24], [.08, .24], [.04, .32]], 14, at(1.13, 0, 0)), part(new T.CylinderGeometry(.05, .05, .01, 12), '#ff8a3c', [1.13, .29, 0]), tube(PIPE, [[.84, .7, .1], [1.0, .66, .1], [1.1, .57, .05]], .012)], TAU / 6)];
 const pylons = l => [...spin(4, i => [loft(IRON, [[.36, .05, .02, .02], [.46, .04, .03, .05], [.49, .02, .02, .07]]), loft(PAINT, [[.44, .035, .04, .1], [.47, .03, .08, .16 + l * .02], [.485, .02, .03, .26 + l * .02]], .3), bit('#9fe0ff', .447, .17 + l * .02, 0, .006, .08, .012), stick(STEEL, [.36, .06, .04], [.46, .18, .02], .01), ...(l > 3 ? [stick(BRASS, [.47, .28, 0], [.45, .42, 0], .008), bit('#9fe0ff', .45, .42, 0, .012, .02, .012)] : [])]), turn('#9fe0ff', [[.5, .02], [.508, .02], [.508, .028], [.5, .028]], 40)];
-return { MODEL, UNIT, MINE, JETMINE, RAMSHIP, MENDER, DECK, pylons };
+return { MODEL, UNIT, MINE, JETMINE, RAMSHIP, MENDER, DECK, pylons, SHAPES: { loft, turn, rise, bit, tube, spin, both, mast, slab, at, put, lampBall, grit, PAINT, STEEL, IRON, DARK, PIPE, BRASS } };
 })();
