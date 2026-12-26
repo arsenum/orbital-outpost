@@ -104,16 +104,16 @@ function rock(size, seed, c1 = '#5e4a40', c2 = '#c7a78f', c3 = '#9a7c69', fine =
 }
 // Ice: the same lumps, sharpened with crystals.
 const frost = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: .16, metalness: 0, emissive: '#1c6fb0', emissiveIntensity: .3 }), 'ice');
-const iceRock = (size, seed, n, fine = lite ? 7 : 13) => { let s = seed; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(); return [rock(size, seed, '#2f78a8', '#e6f6ff', '#8cc6e6', fine), ...[...Array(n)].map(() => { v.set(rnd() - .5, rnd() - .5, rnd() - .5).normalize(); e.setFromQuaternion(q.setFromUnitVectors(new T.Vector3(0, 1, 0), v)); const h = size * (.4 + rnd() * .6); return part(smooth(new T.ConeGeometry(size * (.1 + rnd() * .12), h, 5), .95), rnd() < .5 ? '#c9ecff' : '#7cc3ee', v.multiplyScalar(size * .92).toArray(), [1, 1, 1], [e.x, e.y, e.z]); })]; };
+const iceRock = (size, seed, n, fine = lite ? 7 : tablet ? 9 : 13) => { let s = seed; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(); return [rock(size, seed, '#2f78a8', '#e6f6ff', '#8cc6e6', fine), ...[...Array(n)].map(() => { v.set(rnd() - .5, rnd() - .5, rnd() - .5).normalize(); e.setFromQuaternion(q.setFromUnitVectors(new T.Vector3(0, 1, 0), v)); const h = size * (.4 + rnd() * .6); return part(smooth(new T.ConeGeometry(size * (.1 + rnd() * .12), h, 5), .95), rnd() < .5 ? '#c9ecff' : '#7cc3ee', v.multiplyScalar(size * .92).toArray(), [1, 1, 1], [e.x, e.y, e.z]); })]; };
 const BUG = {
   ice: [iceRock(.44, 913, 13)], chunk: [iceRock(.2, 377, 5)], comet: [iceRock(.27, 551, 7)],
-  rock: [[rock(.42, 77, undefined, undefined, undefined, lite ? 8 : 13)]],
-  shard: [[rock(.2, 1234, undefined, undefined, undefined, lite ? 5 : 13)]],
+  rock: [[rock(.42, 77, undefined, undefined, undefined, lite ? 8 : tablet ? 10 : 13)]],
+  shard: [[rock(.2, 1234, undefined, undefined, undefined, lite ? 5 : tablet ? 7 : 13)]],
 };
 
 // Large asteroids that carry towers: several layers of noise, craters, and a flattened landing spot on top.
 function bigRock(seed) {
-  let s0 = seed * 7919 + 13; const rnd = () => (s0 = s0 * 16807 % 2147483647) / 2147483647, v = new T.Vector3(), geo = new T.IcosahedronGeometry(1, lite ? 14 : 28), p = geo.attributes.position, tone = new Map(), pits = [];
+  let s0 = seed * 7919 + 13; const rnd = () => (s0 = s0 * 16807 % 2147483647) / 2147483647, v = new T.Vector3(), geo = new T.IcosahedronGeometry(1, lite ? 14 : tablet ? 20 : 28), p = geo.attributes.position, tone = new Map(), pits = [];
   for (let i = 0; i < 16; i++) pits.push([new T.Vector3(rnd() - .5, rnd() * .8 - .6, rnd() - .5).normalize(), .1 + rnd() * rnd() * .42]);
   const o = seed * 11.3, key = (x, y, z) => `${x.toFixed(4)},${y.toFixed(4)},${z.toFixed(4)}`;
   for (let i = 0; i < p.count; i++) {
