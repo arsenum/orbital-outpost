@@ -124,7 +124,7 @@ function put3(g, f) {                    // every enemy flies its own line throu
   return Object.assign(f, p);
 }
 function newGame(m, q) {
-  const rt = route(m), tale = STORY[q];
+  const way = route(m), rt = { ...way, rocks: way.rocks.map(r => ({ ...r })) }, tale = STORY[q];      // platforms can be sold and added, so every battle has its own
   return { q, total: tale ? tale.waves.length : WAVES, m, rt, len: rt.len, bodies: MAPS[m].bodies, coins: tale ? tale.coins : MAPS[m].coins, lives: 20, wave: 0, t: 0, queue: [], foes: [], towers: [], shots: [], born: [], units: [], fixers: [], mines: [], rams: [], mend: 0, ev: [], owed: 0, over: false, won: false };
 }
 function clear(g, a, b) {                // nothing shoots through a planet
@@ -136,7 +136,26 @@ function clear(g, a, b) {                // nothing shoots through a planet
 }
 const busy = g => g.queue.length > 0 || g.foes.length > 0;
 const towerOn = (g, i) => g.towers.find(t => t.rock === i);
-const free = (g, i) => i >= 0 && i < g.rt.rocks.length && !towerOn(g, i);
+const free = (g, i) => i >= 0 && i < g.rt.rocks.length && !g.rt.rocks[i].gone && !towerOn(g, i);
+// Platforms: an empty asteroid can be sold, each one for a little less, and artificial ones can be bought. A sold one keeps its number, because towers and saves use the numbers.
+const PAD = { cost: 80, most: 12, r: .56, sale: [25, 20, 15, 10, 5], near: 1, far: 2.8 };
+const padsMade = g => g.rt.rocks.filter(r => r.made && !r.gone).length;
+const padSale = (g, i) => g.rt.rocks[i].made ? Math.floor(PAD.cost * .7) : PAD.sale[Math.min(PAD.sale.length - 1, g.sold || 0)];
+function sellPad(g, i) { if (!free(g, i)) return 0; const n = padSale(g, i), r = g.rt.rocks[i]; r.gone = true; if (!r.made) g.sold = (g.sold || 0) + 1; g.coins += n; g.pads = (g.pads || 0) + 1; return n; }
+const padBlocks = g => { const e = at(g, g.len); return [...g.rt.pts.map(p => [p[0], p[1], p[2], PAD.near]), ...g.rt.rocks.filter(r => !r.gone).map(r => [r.x, r.y, r.z, 1.5]), ...g.bodies.map(b => [b.x, b.y, b.z, b.r + .8]), [e.x, e.y, e.z, 1.55]]; };      // what a platform must keep away from: [x, y, z, how far]
+function padSpot(g, p) {                 // the nearest place where it fits: pushed out of whatever it touches
+  const all = padBlocks(g), q = { x: p.x, y: p.y, z: p.z };
+  for (let n = 0; n < 40; n++) { let worst = null, deep = .001; for (const b of all) { const d = b[3] - Math.hypot(q.x - b[0], q.y - b[1], q.z - b[2]); if (d > deep) { deep = d; worst = b; } } if (!worst) break; const dx = q.x - worst[0], dy = (q.y - worst[1]) * .4, dz = q.z - worst[2], l = Math.hypot(dx, dy, dz) || 1, k = (deep + .02) * (1 + (n % 5) * .15) / l; q.x += dx ? dx * k : k * l; q.y += dy * k; q.z += dz * k; }
+  return q;
+}
+function padWhy(g, p) {                  // why a platform cannot stand there, or ''
+  if (g.rt.pts.every(q => Math.hypot(p.x - q[0], p.y - q[1], p.z - q[2]) > PAD.far)) return 'Closer to the flight path, please.';
+  return padBlocks(g).some(b => Math.hypot(p.x - b[0], p.y - b[1], p.z - b[2]) < b[3] - .03) ? 'Something is in the way here.' : '';
+}
+function layPad(g, p) {                  // buys one; gives its number, or -1
+  if (g.coins < PAD.cost || padsMade(g) >= PAD.most || padWhy(g, p)) return -1; g.coins -= PAD.cost; g.pads = (g.pads || 0) + 1;
+  const r = { x: p.x, y: p.y, z: p.z, r: PAD.r, turn: 0, look: 0, made: true }, old = g.rt.rocks.findIndex(o => o.made && o.gone); if (old >= 0) { g.rt.rocks[old] = r; return old; } return g.rt.rocks.push(r) - 1;
+}
 const SPECIALS = {                       // from level 3 each tower can take one of two powers
   blaster: [{ name: 'Rapid barrels', tip: 'Fires 60% faster', fit: s => { s.rate *= 1.6; } }, { name: 'Piercing rounds', tip: 'Ignores armor, 25% more damage', fit: s => { s.pierce = true; s.dmg *= 1.25; } }],
   cryo:    [{ name: 'Wide frost', tip: 'Freezes a 60% wider area', fit: s => { s.splash *= 1.6; } }, { name: 'Deep freeze', tip: 'Slows longer, and works on ice', fit: s => { s.hold = 3.4; s.deep = true; } }],

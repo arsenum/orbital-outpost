@@ -21,7 +21,7 @@ const CrewCall = (() => {
     video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
     video.up{opacity:1}
     figcaption{position:absolute;left:0;right:0;bottom:0;padding:10px 6px 3px;font:600 11px/1.2 system-ui,sans-serif;color:#fff;background:linear-gradient(transparent,#000b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    #words{margin:6px 0 0;max-width:calc(var(--big,168px) + 2*var(--small,72px) + 12px);font:500 14px/1.35 system-ui,sans-serif;color:#eef3fa;text-shadow:0 1px 3px #000;background:#080c12b8;padding:6px 10px;border-radius:5px}
+    #words{margin:6px 0 0;max-width:calc(var(--big,168px) + 3*var(--small,72px) + 18px);font:500 14px/1.35 system-ui,sans-serif;color:#eef3fa;text-shadow:0 1px 3px #000;background:#080c12b8;padding:6px 10px;border-radius:5px}
     #words:empty{display:none}
     @media (prefers-reduced-motion:reduce){figure{transition:none}}`;
   const wait = ms => new Promise(r => setTimeout(r, ms));

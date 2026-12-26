@@ -20,6 +20,20 @@ def bring(clip):
     shutil.copyfile(a, b); changed.append(os.path.basename(b))
 
 
+# Everything Claudia says in battle, and her listening loops, make a pack of their own (packs/claudia), so it can grow, be left out or be swapped.
+ONCE = 'claudia'; hers = {cue: mine for cue, all in table.items() if (mine := [v for v in all if v['who'] == ONCE])}
+table = {cue: rest for cue, all in table.items() if (rest := [v for v in all if v['who'] != ONCE])}; loops = idle.pop(ONCE, [])
+if loops:
+    pack = f'{game}/packs/{ONCE}'; os.makedirs(pack, exist_ok=True); path = f'{pack}/pack.json'; was = open(path).read() if os.path.exists(path) else ''
+    data = dict(format=1, id=ONCE, version=json.loads(was)['version'] if was else 1, title='Claudia', cast={ONCE: dict(name='Claudia', role='Station computer', hue='#b9a8ff', idles=loops)}, comments={c: [{k: v[k] for k in ('clip', 'who', 'words')} for v in a] for c, a in hers.items()})
+    clips = {f'clip-{c}.mp4': f'{src}/clips/{c}.mp4' for c in loops + [v['clip'] for a in hers.values() for v in a]}
+    for name, a in clips.items():
+        b = f'{pack}/{name}'
+        if not os.path.exists(b) or not filecmp.cmp(a, b, shallow=False): shutil.copyfile(a, b); changed.append(f'packs/{ONCE}/{name}')
+    for f in os.listdir(pack):
+        if f.endswith('.mp4') and f not in clips: os.remove(f'{pack}/{f}')
+    if was and (changed or json.loads(was) != data): data['version'] += 1
+    open(path, 'w').write(json.dumps(data, ensure_ascii=False, indent=1) + '\n')
 for versions in table.values():
     for v in versions: bring(v['clip'])
 for loops in idle.values():

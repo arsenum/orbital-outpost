@@ -74,7 +74,13 @@
      "hurt": ["tam", "Some of them got through. That happens. Let's change one thing and run it again."],
      "better": ["pip", "You changed something, and it went better! Pip is writing that down."],
      "same": ["pip", "That did not help. Now we know! Pip likes knowing things."],
-     "both": ["pip", "Two plans, and both of them worked! Sometimes there is more than one good answer."]
+     "both": ["pip", "Two plans, and both of them worked! Sometimes there is more than one good answer."],
+     "challenge": {
+      "doubts": [["claudia", "I disagree, Captain. Scouts are fast, and a blaster cannot slow them. Why this plan?"], ["claudia", "I disagree, Captain. A cryo pod barely scratches them. Why this plan?"]],
+      "reasons": [["More shots can stop a big crowd", "It hits them early, far from home"], ["Slow enemies are easier to hit", "It helps every tower, not just one"]],
+      "swap": ["claudia", "You thought again and changed your mind. That is not losing. That is thinking."],
+      "held": ["claudia", "I doubted your plan, and it held. Good. Being wrong is how I get smarter."]
+     }
     }
    ]
   },

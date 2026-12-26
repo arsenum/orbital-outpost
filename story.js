@@ -3,6 +3,7 @@ const THANKS = {                         // said when it is built on the marked 
   marsh: ['Right where I wanted it. Thank you, Captain.', 'Good. That spot works too.', 'Much better. Thank you, Captain.'],
   tam:   ['Perfect spot. Nice work!', 'Not where I would have put it, but I like it.', 'Now that is an upgrade.'],
   pip:   ['Exactly there! Pip is so happy.', 'Pip likes it there too!', 'Shiny! Pip approves.'],
+  claudia: ['Exactly on the mark. I would smile, but I am still practicing.', 'Not the spot I marked. I ran the numbers again. It works.', 'Stronger. I approve. This is my excited voice.'],
 };
 const ORDER_PAY = 20;
 const starsFor = lives => lives >= 18 ? 3 : lives >= 10 ? 2 : 1;
@@ -13,7 +14,7 @@ function voice(who, text, call) {         // every line is spoken by its talking
   hushVoice(); const id = lineId(who, text), solo = call === talkers.scene, box = $('sbox').classList;
   const plain = () => { tale.heard = tale.video = null; if (solo) box.add('plain'); else { call.note(CAST[who].name, text); tale.left = 3.5 + text.length * .06; } };
   if (!LINES.has(id)) return plain(); if (solo) { box.remove('plain'); call.focus(who); }
-  const mine = tale.video = { id }; tale.heard = id; const v = solo ? { clip: 'line-' + id, who, words: '' } : version('line-' + id, who, text); call.say(v.who, v.clip, { weight: solo ? 9 : 3, ttl: 20, words: v.words }).then(how => { if (tale.video !== mine) return; tale.heard = tale.video = null; if (how === 'played') tale.gap = 1.1; else plain(); });
+  const mine = tale.video = { id }; tale.heard = id; const v = solo ? { clip: 'line-' + id, who, words: '' } : version('line-' + id, who, text); if (!v) { tale.heard = tale.video = null; tale.left = 0; return; } call.say(v.who, v.clip, { weight: solo ? 9 : 3, ttl: 20, words: v.words }).then(how => { if (tale.video !== mine) return; tale.heard = tale.video = null; if (how === 'played') tale.gap = 1.1; else plain(); });
 }
 function hushVoice() { if (tale.video) for (const c of [talkers.scene, talkers.battle]) c.cut(); tale.heard = tale.video = null; talkers.battle.note(); }
 async function fetchLines(...lists) { for (const [who, text] of lists.flat()) { const id = lineId(who, text); if (LINES.has(id)) await CrewCall.fetch(clipUrl('line-' + id)); } }   // a mission's videos load ahead, one by one
@@ -68,8 +69,8 @@ function orders() {                      // runs every frame of a mission
   if (g.q === undefined || g.over || g.won) { g.order = null; return; }
   if (learn.asks()) return; const list = ORDERS[g.q], o = g.order;
   if (o) {
-    if (lived(o.k, o.up) > o.base) { const spot = g.towers.at(-1)?.rock === o.spot, said = THANKS[o.who][o.up ? 2 : spot ? 0 : 1]; g.coins += ORDER_PAY; bits.push({ k: 'text', x: station.position.x, y: station.position.y + 1, z: station.position.z, s: '+' + ORDER_PAY, life: 1.4, t: 1.4 }); radio([o.who, said]); g.order = null; g.oi++; keep(); return; }
-    if (g.towers.length !== o.seen || o.lv !== lived(o.k, true)) { o.seen = g.towers.length; o.lv = lived(o.k, true); o.spot = suggest(o.raw); }
+    if (lived(o.k, o.up) > o.base) { const spot = g.towers.at(-1)?.rock === o.spot; g.coins += ORDER_PAY; bits.push({ k: 'text', x: station.position.x, y: station.position.y + 1, z: station.position.z, s: '+' + ORDER_PAY, life: 1.4, t: 1.4 }); thank(o.who, o.up ? 2 : spot ? 0 : 1); g.order = null; g.oi++; keep(); return; }
+    if (g.towers.length + (g.pads || 0) * 100 !== o.seen || o.lv !== lived(o.k, true)) { o.seen = g.towers.length + (g.pads || 0) * 100; o.lv = lived(o.k, true); o.spot = suggest(o.raw); }
   }
   let i = g.oi || 0; while (list[i + 1] && list[i + 1][0] <= g.wave + (busy(g) ? 0 : 1) && list[i][0] < list[i + 1][0]) i++;   // a newer request replaces one that was not met
   if (i !== g.oi) { g.oi = i; g.order = null; }
@@ -83,7 +84,7 @@ function orderCard() {                   // the small card that says what is wan
   const c = CAST[o.who], t = o.up && g.towers.find(t => t.rock === o.spot), cost = o.up ? (t ? upCost(t) : 0) : TOWERS[o.k].cost; $('order').style.setProperty('--hue', c.hue);
   put('oname', o.up ? `Upgrade the ${TOWERS[o.k].name.toLowerCase()}` : `Build: ${TOWERS[o.k].name}`); put('otext', o.note ? o.note : g.coins < cost ? `Needs ${cost - g.coins} more credits` : `${cost} credits, ${ORDER_PAY} back as thanks`);
 }
-function orderTap() { const o = g.order; if (!o) return; if (o.up) { sel = g.towers.find(t => t.rock === o.spot) || null; holding = null; show(); } else take(o.k); }
+function orderTap() { const o = g.order; if (!o) return; if (o.up) { sel = g.towers.find(t => t.rock === o.spot) || null; holding = null; layStop(); show(); } else take(o.k); }
 function orderMark() {                   // a marker over the suggested asteroid
   const o = g.order; if (!o || !(o.spot >= 0) || film3.on || mode !== 'play') return; const r = g.rt.rocks[o.spot], [x, y0, ok] = tag(r.x, perch(r) + (o.up ? 1.5 : .35), r.z); if (!ok) return;
   const hue = CAST[o.who].hue, y = y0 - (o.up ? 16 : 0) - (calm ? 0 : Math.abs(Math.sin(clock * 3)) * 7), s = o.up ? 'Upgrade this' : TOWERS[o.k].name + ' here'; tx.font = '600 14px "Barlow Semi Condensed",sans-serif'; tx.textAlign = 'center'; const w = tx.measureText(s).width + 16;
