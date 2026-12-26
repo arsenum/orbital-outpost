@@ -16,6 +16,27 @@
 // Lets the game open its page in the iPad's Settings, for a microphone that was refused.
 window.openSettings = () => parent.document.getElementById('open-settings')?.click();
 
+// In the background the game draws no frames, so it can't turn its own sound down. Silence everything here, and go on where it was.
+(() => {
+  const used = new Set(), play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () { used.add(this); return play.call(this); };
+  let resting = null, held = [];
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      try { resting = (0, eval)('ac'); } catch {}
+      if (resting?.state !== 'running') resting = null;
+      resting?.suspend().catch(() => {});
+      for (const m of document.querySelectorAll('video,audio')) used.add(m);
+      held = [...used].filter(m => !m.paused); used.clear();
+      for (const m of held) m.pause();
+    } else {
+      resting?.resume().catch(() => {});
+      for (const m of held) m.play().catch(() => {});
+      resting = null; held = [];
+    }
+  });
+})();
+
 // Listening switches the iPad's sound to its call mode, and WebKit stays there for as long as anything plays. So ask for
 // that mode only while the player speaks, and rest the game's mixer meanwhile, so that it starts cleanly afterwards.
 let spoken = 0;
