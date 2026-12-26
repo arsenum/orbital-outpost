@@ -47,11 +47,11 @@ const world = new T.Group(); scene.add(world); const starlight = new T.Vector3(-
   const moonAt = (R, x, y, z) => { const m = globe(R, cook(512, 256, 'float f=fbm(d*5.),k=smoothstep(.5,.62,fbm(d*2.3+4.));c=mix(vec3(.42,.4,.37),vec3(.2,.19,.18),k)*(.55+f*.8);'), { bump: .7, data: cook(1024, 512, 'c=vec3(0.,0.,pit(d*5.)*.5+pit(d*11.)*.3+fbm(d*9.)*.25);', true) }); m.position.set(x, y, z); return m; };
 
   makeSky.earth = () => {
-    const form = 'float e=fbm(d*1.9+3.)+.3*(fbm(d*6.5)-.5), t=abs(d.y), h=fbm(d*9.+2.), dry=fbm(d*3.+20.), dirt=smoothstep(.508,.522,e);';
+    const form = 'float e=fbm(d*1.9+3.)+.3*(fbm(d*6.5)-.5), t=abs(d.y), h=fbm(d*9.+2.), dry=fbm(d*3.+20.), dirt=smoothstep(.505,.526,e), rise=smoothstep(.508,.62,e);';
     const land = globe(17, cook(4096, 2048, form + `
       vec3 sea=mix(vec3(.003,.018,.07),vec3(.01,.12,.2),smoothstep(.43,.51,e)); vec3 soil=mix(vec3(.02,.075,.015),vec3(.34,.23,.11),smoothstep(.44,.6,dry)*smoothstep(.75,.15,t)); soil=mix(soil,vec3(.16,.13,.1),smoothstep(.55,.72,h)); soil*=.55+h;
       c=mix(sea,soil,dirt); c=mix(c,vec3(.8,.86,.92),smoothstep(.84,.9,t+(h-.5)*.2));`), {
-      bump: 1.1, rim: [.16, .42, 1], data: cook(4096, 2048, form + 'float town=pow(ns(d*95.),5.)*smoothstep(.5,.66,fbm(d*8.+40.))*3.+pow(ns(d*210.),7.)*smoothstep(.52,.62,fbm(d*8.+40.))*2.; c=vec3((1.-dirt)*step(t,.86),town*dirt*step(t,.8),dirt*(.25+h*.9));', true),
+      bump: 1.1, rim: [.16, .42, 1], data: cook(4096, 2048, form + 'float town=pow(ns(d*95.),5.)*smoothstep(.5,.66,fbm(d*8.+40.))*3.+pow(ns(d*210.),7.)*smoothstep(.52,.62,fbm(d*8.+40.))*2.; c=vec3((1.-dirt)*step(t,.86),town*dirt*step(t,.8),rise*(.3+h*.85));', true),
       cloud: cook(4096, 2048, 'vec3 q=d*vec3(1.7,3.2,1.7); float a=fbm(q*1.5+vec3(fbm(q*2.1),fbm(q*2.1+9.),0.)*2.4), b=fbm(d*16.); c=vec3(smoothstep(.5,.78,a+(b-.5)*.22)*.96);', true) });
     spin.push([land, .006, .0009]); return [dust('.01,.02,.05', '.015,.02,.03'), place3([0, 0, 0], [-.3, 0, .38], .1, land), place3([0, 0, 0], [0, 0, 0], .1, haze(17, '.25,.55,1.')), moonAt(1.3, -9, 5, -17)];
   };
