@@ -86,7 +86,7 @@ fn App() -> Element {
         style { {SHELL_CSS} }
         iframe {
             title: "Orbital Outpost",
-            allow: "autoplay; fullscreen",
+            allow: "autoplay; fullscreen; microphone",
             srcdoc: page,
         }
     }

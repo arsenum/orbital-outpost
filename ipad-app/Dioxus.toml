@@ -8,3 +8,6 @@ publisher = "Orbital Outpost"
 [ios.plist]
 UIStatusBarHidden = true
 UIViewControllerBasedStatusBarAppearance = false
+# "Ask the crew" by voice. Without these two texts the web view refuses speech recognition.
+NSMicrophoneUsageDescription = "Lets you ask the crew a question by speaking."
+NSSpeechRecognitionUsageDescription = "Turns your spoken question into words. The game keeps only the words."
