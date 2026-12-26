@@ -100,7 +100,7 @@ fn App() -> Element {
         link { rel: "stylesheet", href: "{FONTS}/fonts.css" }
         iframe {
             title: "Orbital Outpost",
-            allow: "autoplay; fullscreen; microphone",
+            allow: "autoplay; fullscreen; microphone; clipboard-write",
             srcdoc: page,
         }
         settings::SettingsLink {}
