@@ -76,14 +76,23 @@ for (const name of ['SpeechRecognition', 'webkitSpeechRecognition']) {
   const count = t => { if (last && !document.hidden) longest = Math.max(longest, t - last); last = t; frames++; requestAnimationFrame(count); };
   requestAnimationFrame(count);
   document.addEventListener('visibilitychange', () => { last = 0; });
-  setInterval(() => {
-    if (document.hidden) { frames = longest = 0; clock = null; parent.__health ||= JSON.stringify({ version: document.getElementById('ver')?.textContent, background: true }); return; }
+  let since = performance.now();
+  const note = () => {
+    const now = performance.now(), seconds = (now - since) / 1e3; since = now;
+    if (document.hidden) { frames = longest = 0; clock = null; return; }
     parent.__health = JSON.stringify({
       version: document.getElementById('ver')?.textContent, minutes: Math.round(performance.now() / 6e4),
       graphics: read('onGPU') ? 'WebGPU' : 'WebGL', lost: localStorage.getItem('orbit-gfxlost'),
-      fps: Math.round(frames / 60), longestGapMs: Math.round(longest), quality: read('quality'),
+      fps: Math.round(frames / seconds), longestGapMs: Math.round(longest), quality: read('quality'),
       videoDecoder: 'VideoDecoder' in window, faceRetries: read('Decoded.retries'), faceProblem: read('Decoded.why'), clipTrouble: read('CrewCall.trouble'), sound: sound(), speech: 'webkitSpeechRecognition' in window, said,
     });
     frames = longest = 0;
-  }, 6e4);
+  };
+  // Early, so that a start shows; then each minute; and when the game goes to the background, where iPadOS soon freezes it.
+  setTimeout(note, 1e4);
+  setInterval(note, 6e4);
+  document.addEventListener('visibilitychange', () => {
+    const last = JSON.parse(parent.__health || '{}');
+    parent.__health = JSON.stringify({ version: document.getElementById('ver')?.textContent, ...last, background: document.hidden });
+  });
 })();

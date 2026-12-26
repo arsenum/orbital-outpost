@@ -55,15 +55,17 @@ pub fn UpdateNotice() -> Element {
     // Facts about the last minute, so that a problem can be looked into without interrupting the game.
     // Only on a device that gets its updates from the Mac.
     use_future(|| async {
+        let mut last = String::new();
         loop {
-            sleep(Duration::from_secs(60)).await;
+            sleep(Duration::from_secs(2)).await;
             let Some(folder) = documents().filter(|f| f.join("update.txt").exists()) else {
                 continue;
             };
             let health = document::eval("return window.__health || ''").join::<String>().await;
             // Empty right after the start: keep the note from the run before.
-            if let Some(text) = health.ok().filter(|text| !text.is_empty()) {
-                let _ = fs::write(folder.join("health.txt"), text);
+            if let Some(text) = health.ok().filter(|text| !text.is_empty() && *text != last) {
+                let _ = fs::write(folder.join("health.txt"), &text);
+                last = text;
             }
         }
     });
