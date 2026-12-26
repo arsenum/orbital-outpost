@@ -1,20 +1,25 @@
-"""Makes smaller copies of the story films for the live page, which may hold 256 MiB in all. The films in the packs stay as they are.
-Usage: python3 small-films.py <game folder> <folder that keeps the copies>    A film is made once and again only when it changed. Give the folder to release.js as its third argument."""
+"""Makes smaller copies of the story films and the crew clips for the live page, which may hold 256 MiB in all. The files in the game folder stay as they are.
+Usage: python3 small-films.py <game folder> <folder that keeps the copies>    A copy is made once and again only when it changed. Give the folder to release.js as its third argument."""
 import hashlib
 import os
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
-game, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True); before = after = 0
-for pack in sorted(os.listdir(f'{game}/packs')):
-    folder = f'{game}/packs/{pack}'
-    for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
-        if not f.startswith('film-') or not f.endswith('.mp4'): continue
-        a = f'{folder}/{f}'; b = f'{out}/{hashlib.sha256(open(a, "rb").read()).hexdigest()[:20]}.mp4'
-        if not os.path.exists(b):
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', a, '-c:v', 'libx264', '-preset', 'slow', '-crf', '29', '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', b + '.part.mp4'], check=True, stdin=subprocess.DEVNULL)
-            if os.path.getsize(b + '.part.mp4') > .9 * os.path.getsize(a): os.remove(b + '.part.mp4'); shutil.copyfile(a, b)
-            else: os.rename(b + '.part.mp4', b)
-        before += os.path.getsize(a); after += os.path.getsize(b)
-print(f'{before / 1e6:.0f} MB of films, {after / 1e6:.0f} MB in the small copies')
+game, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True)
+
+
+def shrink(a):                             # films keep a little less detail than faces; sound is never touched
+    b = f'{out}/{hashlib.sha256(open(a, "rb").read()).hexdigest()[:20]}.mp4'
+    if not os.path.exists(b):
+        film = os.path.basename(a).startswith('film-'); part = b + '.part.mp4'
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', a, '-c:v', 'libx264', '-preset', 'slow' if film else 'slower', '-crf', '29' if film else '28', '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', part], check=True, stdin=subprocess.DEVNULL)
+        if os.path.getsize(part) > .9 * os.path.getsize(a): os.remove(part); shutil.copyfile(a, b)
+        else: os.rename(part, b)
+    return os.path.getsize(a), os.path.getsize(b)
+
+
+files = sorted(os.path.join(d, f) for d in [game] + [f'{game}/packs/{p}' for p in os.listdir(f'{game}/packs')] if os.path.isdir(d) for f in os.listdir(d) if f.startswith(('film-', 'clip-')) and f.endswith('.mp4'))
+with ThreadPoolExecutor(3) as pool: sizes = list(pool.map(shrink, files))
+print(f'{len(files)} videos: {sum(a for a, _ in sizes) / 1e6:.0f} MB, {sum(b for _, b in sizes) / 1e6:.0f} MB in the small copies')
