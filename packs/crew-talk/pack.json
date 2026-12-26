@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "crew-talk",
- "version": 13,
+ "version": 14,
  "title": "Crew talk",
  "about": "The crew answer each other.",
  "comments": {
@@ -6009,6 +6009,911 @@
       "clip": "scene-pd3-12b",
       "who": "tam",
       "words": "Just the machine, buddy. The sky knows what to do."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl1-13a",
+    "who": "pip",
+    "words": "Is there a captain's hat?",
+    "with": [
+     "pip",
+     "tam"
+    ],
+    "mission": [
+     "far-line",
+     1
+    ],
+    "then": [
+     {
+      "clip": "scene-fl1-13b",
+      "who": "tam",
+      "words": "There was, buddy. I sat on it."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl2-13a",
+    "who": "claudia",
+    "words": "Every ring and every spoon began as a rock like this.",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "mission": [
+     "far-line",
+     2
+    ],
+    "then": [
+     {
+      "clip": "scene-fl2-13b",
+      "who": "pip",
+      "words": "Hello, future spoon!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl3-13a",
+    "who": "tam",
+    "words": "What do you miss most, boss?",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "mission": [
+     "far-line",
+     3
+    ],
+    "then": [
+     {
+      "clip": "scene-fl3-13b",
+      "who": "marsh",
+      "words": "Rain on a tin roof."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl4-13a",
+    "who": "marsh",
+    "words": "They never change course. Not even for a good reason.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "mission": [
+     "far-line",
+     4
+    ],
+    "then": [
+     {
+      "clip": "scene-fl4-13b",
+      "who": "claudia",
+      "words": "Nobody ever gave them one."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl5-13a",
+    "who": "pip",
+    "words": "Does lava have a favorite color?",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "mission": [
+     "far-line",
+     5
+    ],
+    "then": [
+     {
+      "clip": "scene-fl5-13b",
+      "who": "claudia",
+      "words": "It only owns one. It wears it beautifully."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl6-13a",
+    "who": "marsh",
+    "words": "Everything about that ship says stay away.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "mission": [
+     "far-line",
+     6
+    ],
+    "then": [
+     {
+      "clip": "scene-fl6-13b",
+      "who": "claudia",
+      "words": "Then somebody ought to ask it why."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl7-13a",
+    "who": "tam",
+    "words": "Even light can't get out of there?",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "mission": [
+     "far-line",
+     7
+    ],
+    "then": [
+     {
+      "clip": "scene-fl7-13b",
+      "who": "claudia",
+      "words": "Not one ray. Imagine how rude that feels to a star."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl8-13a",
+    "who": "claudia",
+    "words": "I saved everybody's favorite song for the trip home.",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "mission": [
+     "far-line",
+     8
+    ],
+    "then": [
+     {
+      "clip": "scene-fl8-13b",
+      "who": "tam",
+      "words": "Did you save mine?"
+     },
+     {
+      "clip": "scene-fl8-13c",
+      "who": "claudia",
+      "words": "Yes. I will play it very quietly."
+     }
+    ]
+   },
+   {
+    "clip": "scene-cw1-13a",
+    "who": "pip",
+    "words": "Where do clouds go to sleep?",
+    "with": [
+     "pip",
+     "tam"
+    ],
+    "mission": [
+     "cloud-whales",
+     1
+    ],
+    "then": [
+     {
+      "clip": "scene-cw1-13b",
+      "who": "tam",
+      "words": "On other clouds, buddy."
+     }
+    ]
+   },
+   {
+    "clip": "scene-cw2-13a",
+    "who": "marsh",
+    "words": "My knee cracked, and the whale looked at me.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "mission": [
+     "cloud-whales",
+     2
+    ],
+    "then": [
+     {
+      "clip": "scene-cw2-13b",
+      "who": "claudia",
+      "words": "It thought you were talking."
+     }
+    ]
+   },
+   {
+    "clip": "scene-cw3-13a",
+    "who": "claudia",
+    "words": "I sent Dora a private message. She read it to everybody.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "mission": [
+     "cloud-whales",
+     3
+    ],
+    "then": [
+     {
+      "clip": "scene-cw3-13b",
+      "who": "marsh",
+      "words": "And what was the message, Claudia?"
+     },
+     {
+      "clip": "scene-cw3-13c",
+      "who": "claudia",
+      "words": "Please be discreet."
+     }
+    ]
+   },
+   {
+    "clip": "scene-cw4-13a",
+    "who": "tam",
+    "words": "Do storms ever get tired?",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "mission": [
+     "cloud-whales",
+     4
+    ],
+    "then": [
+     {
+      "clip": "scene-cw4-13b",
+      "who": "marsh",
+      "words": "I've never seen one sit down."
+     }
+    ]
+   },
+   {
+    "clip": "scene-cw5-13a",
+    "who": "marsh",
+    "words": "Could you write this song down, Claudia?",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "mission": [
+     "cloud-whales",
+     5
+    ],
+    "then": [
+     {
+      "clip": "scene-cw5-13b",
+      "who": "claudia",
+      "words": "I could. But I would only be holding it still."
+     }
+    ]
+   },
+   {
+    "clip": "scene-ll1-13a",
+    "who": "tam",
+    "words": "I'd mail myself home, if the box had legroom.",
+    "with": [
+     "pip",
+     "tam"
+    ],
+    "mission": [
+     "last-letter",
+     1
+    ],
+    "then": [
+     {
+      "clip": "scene-ll1-13b",
+      "who": "pip",
+      "words": "Pip will buy the stamps!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-ll2-13a",
+    "who": "claudia",
+    "words": "I have imagined forty endings for that letter.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "mission": [
+     "last-letter",
+     2
+    ],
+    "then": [
+     {
+      "clip": "scene-ll2-13b",
+      "who": "marsh",
+      "words": "Any good ones?"
+     },
+     {
+      "clip": "scene-ll2-13c",
+      "who": "claudia",
+      "words": "One of them has a dog."
+     }
+    ]
+   },
+   {
+    "clip": "scene-ll3-13a",
+    "who": "pip",
+    "words": "Did a dog ever live in our walls?",
+    "with": [
+     "pip",
+     "tam"
+    ],
+    "mission": [
+     "last-letter",
+     3
+    ],
+    "then": [
+     {
+      "clip": "scene-ll3-13b",
+      "who": "tam",
+      "words": "There are scratches on the kitchen door. So, yes."
+     }
+    ]
+   },
+   {
+    "clip": "scene-ds1-13a",
+    "who": "tam",
+    "words": "How long does that kid have to work?",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "mission": [
+     "dark-star",
+     1
+    ],
+    "then": [
+     {
+      "clip": "scene-ds1-13b",
+      "who": "claudia",
+      "words": "Until it is light. Nobody told her how long that takes here."
+     }
+    ]
+   },
+   {
+    "clip": "scene-ds2-13a",
+    "who": "marsh",
+    "words": "I burned the first dinner I ever cooked for a crew.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "mission": [
+     "dark-star",
+     2
+    ],
+    "then": [
+     {
+      "clip": "scene-ds2-13b",
+      "who": "tam",
+      "words": "Only the first, boss?"
+     }
+    ]
+   },
+   {
+    "clip": "scene-ds3-13a",
+    "who": "pip",
+    "words": "Pip's eyes are the night light now!",
+    "with": [
+     "marsh",
+     "pip"
+    ],
+    "mission": [
+     "dark-star",
+     3
+    ],
+    "then": [
+     {
+      "clip": "scene-ds3-13b",
+      "who": "marsh",
+      "words": "Best one I ever had."
+     }
+    ]
+   },
+   {
+    "clip": "scene-pd1-13a",
+    "who": "claudia",
+    "words": "Somebody wrote to say that they have lost their shadow.",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "mission": [
+     "perfect-day",
+     1
+    ],
+    "then": [
+     {
+      "clip": "scene-pd1-13b",
+      "who": "pip",
+      "words": "Maybe it is right behind them!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-pd2-13a",
+    "who": "tam",
+    "words": "My mom wrote in. She wants to know if I'm eating.",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "mission": [
+     "perfect-day",
+     2
+    ],
+    "then": [
+     {
+      "clip": "scene-pd2-13b",
+      "who": "claudia",
+      "words": "I told her the truth. A parcel is coming."
+     }
+    ]
+   },
+   {
+    "clip": "scene-pd3-13a",
+    "who": "marsh",
+    "words": "It takes nerve to undo your best work.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "mission": [
+     "perfect-day",
+     3
+    ],
+    "then": [
+     {
+      "clip": "scene-pd3-13b",
+      "who": "claudia",
+      "words": "It was not my best. It was only my biggest."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl1-14a",
+    "who": "tam",
+    "words": "Boss practices speeches in the elevator.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "mission": [
+     "far-line",
+     1
+    ],
+    "then": [
+     {
+      "clip": "scene-fl1-14b",
+      "who": "marsh",
+      "words": "The elevator never once interrupted me."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl2-14a",
+    "who": "marsh",
+    "words": "Dig carefully. We're guests on that rock.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "mission": [
+     "far-line",
+     2
+    ],
+    "then": [
+     {
+      "clip": "scene-fl2-14b",
+      "who": "tam",
+      "words": "I wiped my feet, boss."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl3-14a",
+    "who": "claudia",
+    "words": "Every cloud down there is somebody's weather.",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "mission": [
+     "far-line",
+     3
+    ],
+    "then": [
+     {
+      "clip": "scene-fl3-14b",
+      "who": "pip",
+      "words": "Pip hopes it is somebody's good weather!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl4-14a",
+    "who": "pip",
+    "words": "Who tells those ships good night?",
+    "with": [
+     "marsh",
+     "pip"
+    ],
+    "mission": [
+     "far-line",
+     4
+    ],
+    "then": [
+     {
+      "clip": "scene-fl4-14b",
+      "who": "marsh",
+      "words": "Nobody, Pip. That's what's wrong with them."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl5-14a",
+    "who": "claudia",
+    "words": "Tam talks to the furnace when he thinks I am not listening.",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "mission": [
+     "far-line",
+     5
+    ],
+    "then": [
+     {
+      "clip": "scene-fl5-14b",
+      "who": "tam",
+      "words": "She works harder when I'm polite."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl6-14a",
+    "who": "tam",
+    "words": "How long do you think that thing took to build?",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "mission": [
+     "far-line",
+     6
+    ],
+    "then": [
+     {
+      "clip": "scene-fl6-14b",
+      "who": "claudia",
+      "words": "Longer than it would have taken to say hello."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl7-14a",
+    "who": "marsh",
+    "words": "I keep wanting to drop something in, just to see.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "mission": [
+     "far-line",
+     7
+    ],
+    "then": [
+     {
+      "clip": "scene-fl7-14b",
+      "who": "tam",
+      "words": "Can it be the exercise bike?"
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl8-14a",
+    "who": "pip",
+    "words": "Pip hid a cookie for after the battle.",
+    "with": [
+     "marsh",
+     "pip"
+    ],
+    "mission": [
+     "far-line",
+     8
+    ],
+    "then": [
+     {
+      "clip": "scene-fl8-14b",
+      "who": "marsh",
+      "words": "Where did you hide it?"
+     },
+     {
+      "clip": "scene-fl8-14c",
+      "who": "pip",
+      "words": "In the captain's chair!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-cw1-14a",
+    "who": "marsh",
+    "words": "Some whales hold their breath for an hour. I can't last a meeting.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "mission": [
+     "cloud-whales",
+     1
+    ],
+    "then": [
+     {
+      "clip": "scene-cw1-14b",
+      "who": "claudia",
+      "words": "I have noticed you sigh a great deal."
+     }
+    ]
+   },
+   {
+    "clip": "scene-cw2-14a",
+    "who": "tam",
+    "words": "Think it likes music?",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "mission": [
+     "cloud-whales",
+     2
+    ],
+    "then": [
+     {
+      "clip": "scene-cw2-14b",
+      "who": "claudia",
+      "words": "It is music, Tam. Try not to clap."
+     }
+    ]
+   },
+   {
+    "clip": "scene-cw3-14a",
+    "who": "marsh",
+    "words": "Dora hugged the station this morning.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "mission": [
+     "cloud-whales",
+     3
+    ],
+    "then": [
+     {
+      "clip": "scene-cw3-14b",
+      "who": "tam",
+      "words": "So that's what happened to door number six."
+     }
+    ]
+   },
+   {
+    "clip": "scene-cw4-14a",
+    "who": "claudia",
+    "words": "Every storm began as a small warm breeze that nobody noticed.",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "mission": [
+     "cloud-whales",
+     4
+    ],
+    "then": [
+     {
+      "clip": "scene-cw4-14b",
+      "who": "tam",
+      "words": "So did my last haircut."
+     }
+    ]
+   },
+   {
+    "clip": "scene-cw5-14a",
+    "who": "pip",
+    "words": "Why do they sing it again and again?",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "mission": [
+     "cloud-whales",
+     5
+    ],
+    "then": [
+     {
+      "clip": "scene-cw5-14b",
+      "who": "claudia",
+      "words": "So that the youngest one can learn it."
+     }
+    ]
+   },
+   {
+    "clip": "scene-ll1-14a",
+    "who": "marsh",
+    "words": "Good news can wait for the mail. Bad news always calls.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "mission": [
+     "last-letter",
+     1
+    ],
+    "then": [
+     {
+      "clip": "scene-ll1-14b",
+      "who": "tam",
+      "words": "Remind me to stop answering."
+     }
+    ]
+   },
+   {
+    "clip": "scene-ll2-14a",
+    "who": "tam",
+    "words": "I shook it. It doesn't rattle.",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "mission": [
+     "last-letter",
+     2
+    ],
+    "then": [
+     {
+      "clip": "scene-ll2-14b",
+      "who": "claudia",
+      "words": "It is a letter, Tam. Not a birthday present."
+     }
+    ]
+   },
+   {
+    "clip": "scene-ll3-14a",
+    "who": "marsh",
+    "words": "Whoever lived here planted flowers under that window.",
+    "with": [
+     "marsh",
+     "pip"
+    ],
+    "mission": [
+     "last-letter",
+     3
+    ],
+    "then": [
+     {
+      "clip": "scene-ll3-14b",
+      "who": "pip",
+      "words": "Pip will water the window!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-ds1-14a",
+    "who": "claudia",
+    "words": "She brought one match, for one star. I admire the optimism.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "mission": [
+     "dark-star",
+     1
+    ],
+    "then": [
+     {
+      "clip": "scene-ds1-14b",
+      "who": "marsh",
+      "words": "That's how every big job starts."
+     }
+    ]
+   },
+   {
+    "clip": "scene-ds2-14a",
+    "who": "tam",
+    "words": "I would've kicked something by now.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "mission": [
+     "dark-star",
+     2
+    ],
+    "then": [
+     {
+      "clip": "scene-ds2-14b",
+      "who": "marsh",
+      "words": "You kicked the heater on Tuesday, Tam."
+     }
+    ]
+   },
+   {
+    "clip": "scene-ds3-14a",
+    "who": "tam",
+    "words": "I've walked into the same pipe three times.",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "mission": [
+     "dark-star",
+     3
+    ],
+    "then": [
+     {
+      "clip": "scene-ds3-14b",
+      "who": "claudia",
+      "words": "Four. I was not going to mention it."
+     }
+    ]
+   },
+   {
+    "clip": "scene-pd1-14a",
+    "who": "tam",
+    "words": "My ice cream has already melted.",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "mission": [
+     "perfect-day",
+     1
+    ],
+    "then": [
+     {
+      "clip": "scene-pd1-14b",
+      "who": "claudia",
+      "words": "Then it is a drink. You are welcome."
+     }
+    ]
+   },
+   {
+    "clip": "scene-pd2-14a",
+    "who": "claudia",
+    "words": "One letter asks me to bring back Mondays.",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "mission": [
+     "perfect-day",
+     2
+    ],
+    "then": [
+     {
+      "clip": "scene-pd2-14b",
+      "who": "tam",
+      "words": "Who on earth misses Mondays?"
+     },
+     {
+      "clip": "scene-pd2-14c",
+      "who": "claudia",
+      "words": "A teacher. I believe her."
+     }
+    ]
+   },
+   {
+    "clip": "scene-pd3-14a",
+    "who": "claudia",
+    "words": "I practiced saying sorry in nine hundred languages.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "mission": [
+     "perfect-day",
+     3
+    ],
+    "then": [
+     {
+      "clip": "scene-pd3-14b",
+      "who": "marsh",
+      "words": "Start with one, and mean it."
      }
     ]
    }
