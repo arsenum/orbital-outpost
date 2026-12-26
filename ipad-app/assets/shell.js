@@ -73,8 +73,13 @@ for (const name of ['SpeechRecognition', 'webkitSpeechRecognition']) {
   console.info = (...a) => { if (/^Ask the crew:/.test(a[0]) && said.length < 20) said.push(a[0]); info.apply(console, a); };
   console.warn = (...a) => { if (said.length < 20) said.push(String(a[0]).slice(0, 160)); warn.apply(console, a); };
   // How long the game itself computes for each picture. Near the whole frame time, the processor is the limit; far below it, the graphics are.
-  let busy = 0; const ask = window.requestAnimationFrame;
-  window.requestAnimationFrame = f => ask.call(window, t => { const t0 = performance.now(); try { f(t); } finally { busy += performance.now() - t0; } });
+  // And about once a second, how long the graphics chip needs to finish a picture (WebGPU only). It shows the load even at a full 60 pictures a second.
+  let busy = 0, waits = [], probed = 0; const ask = window.requestAnimationFrame;
+  const probe = () => {
+    const now = performance.now(); if (now - probed < 1e3) return; probed = now;
+    try { read('gl.backend.device')?.queue.onSubmittedWorkDone().then(() => waits.push(performance.now() - now), () => {}); } catch {}
+  };
+  window.requestAnimationFrame = f => ask.call(window, t => { const t0 = performance.now(); try { f(t); } finally { busy += performance.now() - t0; if (f !== count) probe(); } });
   let frames = 0, longest = 0, last = 0;
   const count = t => { if (last && !document.hidden) longest = Math.max(longest, t - last); last = t; frames++; requestAnimationFrame(count); };
   requestAnimationFrame(count);
@@ -84,15 +89,15 @@ for (const name of ['SpeechRecognition', 'webkitSpeechRecognition']) {
   const table = parent.__minutes ||= [];
   const note = () => {
     const now = performance.now(), seconds = (now - since) / 1e3; since = now;
-    if (document.hidden) { frames = longest = busy = 0; clock = null; return; }
-    const fps = Math.round(frames / seconds), longestGapMs = Math.round(longest), workMs = +(busy / Math.max(1, frames)).toFixed(1), quality = read('quality'), scene = window.sceneNote;
-    table.push([Math.round(now / 6e4), fps, longestGapMs, workMs, quality, scene]); if (table.length > 90) table.shift();
+    if (document.hidden) { frames = longest = busy = 0; waits = []; clock = null; return; }
+    const fps = Math.round(frames / seconds), longestGapMs = Math.round(longest), workMs = +(busy / Math.max(1, frames)).toFixed(1), quality = read('quality'), scene = window.sceneNote, gpuMs = waits.length ? +waits.sort((a, b) => a - b)[waits.length >> 1].toFixed(1) : null; waits = [];
+    table.push([Math.round(now / 6e4), fps, longestGapMs, workMs, gpuMs, quality, scene]); if (table.length > 90) table.shift();
     parent.__health = JSON.stringify({
       version: document.getElementById('ver')?.textContent, minutes: Math.round(performance.now() / 6e4),
       graphics: read('onGPU') ? 'WebGPU' : 'WebGL', lost: localStorage.getItem('orbit-gfxlost'), chosen: localStorage.getItem('orbit-gfx'), notStarted: localStorage.getItem('orbit-gfxwhy'),
-      fps, longestGapMs, workMs, quality, detail: read('gl.getPixelRatio()'), scene,
+      fps, longestGapMs, workMs, gpuMs, quality, detail: read('gl.getPixelRatio()'), scene,
       videoDecoder: 'VideoDecoder' in window, faceRetries: read('Decoded.retries'), faceProblem: read('Decoded.why'), clipTrouble: read('CrewCall.trouble'), sound: sound(), speech: 'webkitSpeechRecognition' in window, said,
-      table: { columns: 'minute, fps, longestGapMs, workMs, quality, scene', rows: table },
+      table: { columns: 'minute, fps, longestGapMs, workMs, gpuMs, quality, scene', rows: table },
     });
     frames = longest = busy = 0;
   };
