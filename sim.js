@@ -30,7 +30,7 @@ const TOWERS = {
   forge:   { name: 'Cosmic Forge', short: 'Forge', tip: 'Sends asteroids up the path, then comets, moons, planets and black holes', cost: 200, range: 0, dmg: 80, rate: .2 },   // dmg is the hull of what it makes: a crash takes the same amount off both sides. It works upstream from where it stands
   laser:   { name: 'Laser dish', tip: 'Beam cuts armor, melts ice', cost: 160, range: 3.5, dmg: 13, rate: 0 },
   bay:     { name: 'Drone bay', tip: 'Launches units that hunt', cost: 140, range: 4.1, dmg: 7, rate: 1.5, squad: 3 },
-  layer:   { name: 'Mine layer', tip: 'Drops mines on the flight path', cost: 110, range: 2.9, dmg: 34, rate: .4, splash: .9, mines: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13] },   // keeps this many mines out, and lays them between waves too
+  layer:   { name: 'Mine layer', tip: 'Keeps up to 50 mines on the flight path', cost: 110, range: 2.9, dmg: 34, rate: .4, splash: .9 },   // lays them between waves too
   ram:     { name: 'Ram ships', tip: 'Launch from the station and fly at the enemy', cost: 150, range: 0, dmg: 38, rate: .2 },   // dmg is the ship's hull: ramming takes the same amount off both sides
   repair:  { name: 'Repair bay', tip: 'Drones thaw towers, mend the station', cost: 130, range: 0, dmg: 0, rate: 0, squad: 1, mend: 16 },   // reaches the whole map; a drone mends one core cell in 16 seconds of battle
   mine:    { name: 'Mining rig', tip: 'Digs credits out of its asteroid', cost: 100, range: 0, dmg: 0, rate: 0, pay: [5, 9, 15, 23, 33, 44, 57, 72, 90, 112], every: 3.5, loads: 5 },   // up to five loads a wave, so waiting around earns nothing
@@ -122,12 +122,24 @@ function at(g, d) {
 }
 function spotOf(g, f, d) {
   const p = at(g, d), h = Math.hypot(p.dx, p.dz) || 1, near = Math.min(1, Math.max(0, (g.rt.len - d) / 1.5)), [ox, oy] = lane(f, d);
-  p.x -= p.dz / h * ox * near; p.z += p.dx / h * ox * near; p.y += oy * near; if (f.q) { p.x += f.q.x * near; p.y += f.q.y * near; p.z += f.q.z * near; }
+  p.x -= p.dz / h * ox * near; p.z += p.dx / h * ox * near; p.y += oy * near;
   return f.way && near > .6 ? dodge(g, p, FOES[f.k].r * .8) : p;
 }
 function put3(g, f) {                    // every enemy flies its own line through space, near the plotted one, and points where it is going (looking a little ahead, so a swerve around an asteroid never snaps the nose around)
   const p = spotOf(g, f, f.d); if (f.way) { const n = spotOf(g, f, f.d + .45), x = n.x - p.x, y = n.y - p.y, z = n.z - p.z, l = Math.hypot(x, y, z); if (l > .001) { p.dx = x / l; p.dy = y / l; p.dz = z / l; } }
   return Object.assign(f, p);
+}
+const paceAt = (g, d) => { const p = g.rt.pace, s = Math.max(0, Math.min(p.length - 1.001, d / g.rt.step)), i = s | 0; return p[i] + (p[i + 1] - p[i]) * (s - i); };
+// A ship has weight: it does not jump to the point its pilot wants, it accelerates toward it like a mass on a soft spring without a bounce, and it steers early, so rocks bend its course in a wide curve. The nose shows where it really goes.
+const FEEL = { scout: 2.6, fighter: 2.5, mini: 2.6, tank: 1.7, carrier: 1.4, boss: 1.2 };      // how quickly each kind answers
+function fly(g, f, go, dt) {
+  if (!(dt > 0)) return; const w = FEEL[f.k] || 2, v = go / dt, ahead = f.d + v * 2 / w, c = at(g, f.d), q = at(g, ahead), t = spotOf(g, f, ahead);
+  let o = f.o; if (!o) { o = f.o = { x: f.x - c.x, y: f.y - c.y, z: f.z - c.z, vx: 0, vy: 0, vz: 0 }; if (f.sp) { o.vx = f.dx * f.sp - c.dx * v; o.vy = f.dy * f.sp - c.dy * v; o.vz = f.dz * f.sp - c.dz * v; } }      // back from a strafing run it keeps its speed and direction
+  let ax = w * w * (t.x - q.x - o.x) - 2 * w * o.vx, ay = w * w * (t.y - q.y - o.y) - 2 * w * o.vy, az = w * w * (t.z - q.z - o.z) - 2 * w * o.vz;
+  const x = c.x + o.x, y = c.y + o.y, z = c.z + o.z, r = FOES[f.k].r * .6; for (const b of g.rt.rocks.concat(g.bodies)) { const X = x - b.x, Y = y - b.y, Z = z - b.z, l = Math.hypot(X, Y, Z) || 1, m = b.r + r + .42; if (l < m) { const k = 9 * (m - l) / l; ax += X * k; ay += Y * k; az += Z * k; } }      // a soft cushion around everything solid
+  o.vx += ax * dt; o.vy += ay * dt; o.vz += az * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt;
+  f.x = c.x + o.x; f.y = c.y + o.y; f.z = c.z + o.z;
+  const X = c.dx * v + o.vx, Y = c.dy * v + o.vy, Z = c.dz * v + o.vz, l = Math.hypot(X, Y, Z); f.sp = l; if (l > .05) { f.dx = X / l; f.dy = Y / l; f.dz = Z / l; }
 }
 function newGame(m, q) {
   const way = route(m), rt = { ...way, rocks: way.rocks.map(r => ({ ...r })) }, tale = STORY[q];      // platforms can be sold and added, so every battle has its own
@@ -183,7 +195,7 @@ function special(g, t, n) { const c = specialCost(t); if (!c || g.coins < c || t
 const loadPay = (t, l = t.l) => Math.round(TOWERS.mine.pay[l] * (stats(t.k, l, t.sp).pay || 1));
 function stats(k, l, sp) {
   const b = TOWERS[k];
-  const s = { dmg: b.dmg * [1, 1.8, 3.2, 5, 7.5, 10.5, 14.5, 19.5, 26, 35][l], range: b.range && b.range + [0, .3, .6, .8, 1, 1.1, 1.2, 1.3, 1.4, 1.5][l], rate: b.rate * [1, 1.15, 1.35, 1.5, 1.65, 1.75, 1.85, 1.95, 2.05, 2.2][l], splash: (b.splash || 0) + .1 * Math.min(l, 4) + .04 * Math.max(0, l - 4), push: b.push ? b.push + .03 * Math.min(l, 4) + .01 * Math.max(0, l - 4) : 0, slow: b.slow ? b.slow + [0, .1, .2, .25, .3, .31, .32, .33, .34, .35][l] : 0, squad: b.squad ? b.squad + Math.min(l, 4) + (Math.max(0, l - 4) >> 1) : 0, mines: b.mines ? b.mines[l] : 0, boost: b.boost ? b.boost[Math.min(l, b.boost.length - 1)] : 0, aura: b.aura ? b.aura + .3 * Math.max(0, l - 4) : 0 };      // a booster stops at 35%, as Arsen asked; after level 5 it reaches farther instead
+  const s = { dmg: b.dmg * [1, 1.8, 3.2, 5, 7.5, 10.5, 14.5, 19.5, 26, 35][l], range: b.range && b.range + [0, .3, .6, .8, 1, 1.1, 1.2, 1.3, 1.4, 1.5][l], rate: b.rate * [1, 1.15, 1.35, 1.5, 1.65, 1.75, 1.85, 1.95, 2.05, 2.2][l], splash: (b.splash || 0) + .1 * Math.min(l, 4) + .04 * Math.max(0, l - 4), push: b.push ? b.push + .03 * Math.min(l, 4) + .01 * Math.max(0, l - 4) : 0, slow: b.slow ? b.slow + [0, .1, .2, .25, .3, .31, .32, .33, .34, .35][l] : 0, squad: b.squad ? b.squad + Math.min(l, 4) + (Math.max(0, l - 4) >> 1) : 0, boost: b.boost ? b.boost[Math.min(l, b.boost.length - 1)] : 0, aura: b.aura ? b.aura + .3 * Math.max(0, l - 4) : 0 };      // a booster stops at 35%, as Arsen asked; after level 5 it reaches farther instead
   if (b.steady) { s.dmg *= s.rate / b.rate; s.rate = b.rate; s.thru = b.thru; }      // upgrades go into the hit, the cooldown stays
   if (k === 'forge') { const q = SENDS[makes(l)]; s.dmg *= q.hull; s.rate *= q.rate; }
   SPECIALS[k].forEach((q, i) => { if (sp & 1 << i) q.fit(s); }); return s;
@@ -243,7 +255,7 @@ function callWave(g) {
 function spawn(g, k, hp, d, near) {
   const f = { k, hp, max: hp, d: Math.max(0, d), ox: (near ? near.ox : 0) + (Math.random() - .5) * (FOES[k].r > .4 ? .55 : 1.35), oy: (near ? near.oy : 0) + (Math.random() - .5) * (FOES[k].r > .4 ? .4 : 1.05), slowT: 0, slow: 0, hit: 0, w: Math.random() * 6 };
   f.way = swerve(f); if (Math.random() < STYLE[k][2]) f.raidAt = g.rt.len * (.12 + Math.random() * .55); put3(g, f);
-  if (near && near.x !== undefined) { f.q = { x: near.x - f.x, y: near.y - f.y, z: near.z - f.z }; const w = () => (Math.random() - .5) * 2.6; f.qv = { x: w(), y: w(), z: w() }; put3(g, f); }   // pieces are thrown out of the blast, then gravity bends them back
+  if (near && near.x !== undefined) { const p = at(g, f.d), w = () => (Math.random() - .5) * (near.hp > 0 ? .5 : 2.2); f.o = { x: near.x - p.x, y: near.y - p.y, z: near.z - p.z, vx: w(), vy: w(), vz: w() }; f.x = near.x; f.y = near.y; f.z = near.z; }   // pieces are thrown out of the blast, then find their way back to the stream
   return f;
 }
 function hurt(g, f, dmg, pierce) {
@@ -258,7 +270,7 @@ function hurt(g, f, dmg, pierce) {
 // and between waves it circles where the next wave comes in. A mothership takes longer to turn. When its hull is gone, its crew gets away in four ships and stays on our side.
 const HOLD = .9, HOLD_BOSS = 4, BOSS_HULL = 8, ALLIES = 60, swayed = (g, t, f, s) => f.hp <= s.dmg * (f.k === 'boss' ? BOSS_HULL : 1) && f.d < g.len - 1 && g.turned.length < ALLIES && !g.towers.some(o => o !== t && o.k === 'mind' && o.tgt === f);
 function enlist(g, f, fury) {
-  f.ours = true; f.fury = fury || 1; f.max = f.k === 'boss' ? f.max : f.hp; f.slowT = 0; f.raid = f.q = f.prey = null; f.ax = f.dx; f.ay = f.dy; f.az = f.dz; f.chase = 0; f.cd = .5; f.twist = .6; f.trip = f.d;
+  f.ours = true; f.fury = fury || 1; f.max = f.k === 'boss' ? f.max : f.hp; f.slowT = 0; f.raid = f.o = f.prey = null; f.ax = f.dx; f.ay = f.dy; f.az = f.dz; f.chase = 0; f.cd = .5; f.twist = .6; f.trip = f.d;
   f.post = { d: Math.min(g.len * .4, 1.8 + Math.random() * 3.2), r: .6 + Math.random() * .7, turn: Math.random() < .5 ? 1 : -1, up: (Math.random() - .5) * 1.1 }; g.turned.push(f);
 }
 function sway(g, t, f, s) {
@@ -331,7 +343,7 @@ function rollOn(g, dt) {
     if (b.storm && !u.from && (u.bolt = (u.bolt || 0) - dt) <= 0) { let o = null, m = b.storm * wide; for (const q of g.foes) { const r = dist(q, u); if (q.hp > 0 && !q.ours && q.d > .8 && r < m) { m = r; o = q; } } if (o) { u.bolt = .45; g.ev.push({ e: 'storm', x: o.x, y: o.y, z: o.z, u }); hurt(g, o, u.max * .04, true); } }
     if (b.pull && !u.from) for (const o of g.foes) {      // its gravity drags the ships near it off their course and into it
       const r = dist(o, u), far = b.pull * wide; if (o.hp <= 0 || o.ours || r > far || o.d < .8) continue; if (o.raid) { o.raid = null; o.q = o.qv = null; }
-      const w = FOES[o.k].r > .45 ? .35 : 1, a = 9 * w * (1 - r / far) * dt / (r || 1); o.q ||= { x: 0, y: 0, z: 0 }; o.qv ||= { x: 0, y: 0, z: 0 }; o.qv.x += (u.x - o.x) * a; o.qv.y += (u.y - o.y) * a; o.qv.z += (u.z - o.z) * a;
+      const w = FOES[o.k].r > .45 ? .35 : 1, a = 16 * w * (1 - r / far) * dt / (r || 1); if (o.o) { o.o.vx += (u.x - o.x) * a; o.o.vy += (u.y - o.y) * a; o.o.vz += (u.z - o.z) * a; }
     }
     for (const o of g.foes) {
       if (u.hp <= 0) break; if (o.hp <= 0 || o.ours || dist(o, u) > FOES[o.k].r + (b.bite || b.r) + .1) continue;
@@ -343,23 +355,24 @@ function rollOn(g, dt) {
   }
   g.sent = g.sent.filter(u => u.hp > 0 && u.d > .4); g.sent.push(...bits);
 }
-function layMine(g, t, s) {               // picks a free spot on the path that the tower can see
-  const mine = g.mines.filter(o => o.home === t); if (mine.length >= s.mines) return null;
-  const spots = []; for (let d = 1.2; d < g.len - .9; d += .2) { const p = at(g, d); if (dist(p, t) <= s.range && !g.mines.some(o => dist(o.to, p) < .42) && clear(g, t, p)) spots.push(p); }
-  if (!spots.length) return null;
-  const p = spots[Math.floor(Math.random() * spots.length)], w = () => (Math.random() - .5) * .8, m = { home: t, from: { x: t.x, y: t.y, z: t.z }, to: { x: p.x + w(), y: p.y + w(), z: p.z + w() }, x: t.x, y: t.y, z: t.z, t: 0, w: Math.random() * 6 };
+// Arsen, 2026-12-26: "50's the max", instead of 4 to 13 by level. The mines stay from wave to wave; a better layer lays them faster and they hit harder.
+const MOST_MINES = 50, mineRoom = (g, t) => MOST_MINES - g.mines.filter(o => o.home === t).length;
+function mineSpots(g, t, s) { const all = []; for (let d = 1.2; d < g.len - .9; d += .2) { const p = at(g, d); if (dist(p, t) <= s.range && clear(g, t, p)) all.push(p); } return all; }      // where on the path the tower can see
+function layMine(g, t, s, all = mineSpots(g, t, s)) {      // picks an empty spot, and once the path is full any spot
+  if (!all.length) return null; const empty = all.filter(p => !g.mines.some(o => dist(o.to, p) < .42)), spots = empty.length ? empty : all;
+  const p = spots[Math.floor(Math.random() * spots.length)], w = () => (Math.random() - .5) * (empty.length ? .8 : 1.1), m = { home: t, from: { x: t.x, y: t.y, z: t.z }, to: { x: p.x + w(), y: p.y + w(), z: p.z + w() }, x: t.x, y: t.y, z: t.z, t: 0, w: Math.random() * 6 };
   g.mines.push(m); return m;
 }
-function stockMines(g) { for (const t of g.towers) if (t.k === 'layer') { let m; while ((m = layMine(g, t, live(g, t)))) { m.t = 1; Object.assign(m, m.to); } } }   // a loaded game starts with its mines in place
+function stockMines(g) { for (const t of g.towers) if (t.k === 'layer') { const s = live(g, t), all = mineSpots(g, t, s); for (let n = Math.min(MOST_MINES, t.out ?? 10); n-- > 0;) { const m = layMine(g, t, s, all); if (!m) break; m.t = 1; Object.assign(m, m.to); } } }   // a loaded game starts with its mines in place
 function point3(t, f) { const r = dist(t, f) || 1; t.ax = (f.x - t.x) / r; t.ay = (f.y - t.y) / r; t.az = (f.z - t.z) / r; }
 function raid(g, f, pace, dt) {          // a strafing run: dive at a tower with guns firing, pull out past it, turn around and rejoin the others
   const q = f.raid, home = q.leg === 2 && spotOf(g, f, f.d), v = Math.max(2.1, FOES[f.k].speed * 1.7) * pace * (home && dist(home, f) > 2 ? 1.5 : 1); q.time += dt;
-  const to = q.leg === 0 ? { x: q.t.x, y: q.t.y + .75, z: q.t.z } : q.leg === 1 ? q.out : home, l = steer(g, f, to, v, q.leg === 2 ? 3 + q.time * .5 : 3.4, dt); f.dx = f.ax; f.dy = f.ay; f.dz = f.az;
+  const to = q.leg === 0 ? { x: q.t.x, y: q.t.y + .75, z: q.t.z } : q.leg === 1 ? q.out : home, go = f.sp = (f.sp || v) + (v - (f.sp || v)) * Math.min(1, dt * 2.5), l = steer(g, f, to, go, 2.8, dt); f.dx = f.ax; f.dy = f.ay; f.dz = f.az;
   if (q.leg === 0) {
     const face3 = ((to.x - f.x) * f.ax + (to.y - f.y) * f.ay + (to.z - f.z) * f.az) / l; if (l < 2.6 && face3 > .8 && (q.cd -= dt) <= 0) { q.cd = .13; g.ev.push({ e: 'strafe', x: f.x, y: f.y, z: f.z, t: q.t, dx: f.ax, dy: f.ay, dz: f.az }); }
     if (l < .6 || q.time > 3) { q.leg = 1; q.out = beyond(f, to, 1.7); q.time = 0; }
   } else if (q.leg === 1) { if (l < .5 || q.time > 1.3) { q.leg = 2; q.time = 0; } }
-  else if (l < .35 || q.time > 3.5) { f.raid = null; f.q = { x: f.x - home.x, y: f.y - home.y, z: f.z - home.z }; f.qv = { x: 0, y: 0, z: 0 }; }
+  else if (l < 1.3 || q.time > 2.5) { f.raid = null; }
 }
 // A guest near the station (missions with `guest`): towers that fire make noise. While a wave is on, quiet brings the guest closer and too much noise sends it back.
 const NOISE = { blaster: 1, cryo: 0, missile: 3, pulse: 3, sling: 3, forge: 2, laser: 1, bay: 2, layer: 1, ram: 3, repair: 0, mine: 1, boost: 0, mind: 0 }, ECHO = 1.8;      // a shot is heard for this many seconds
@@ -371,21 +384,17 @@ function listen(g, dt) {
 function step(g, dt) {
   if (g.over) return;
   g.t += dt;
-  while (g.queue.length && g.queue[0].at <= g.t) { const q = g.queue.shift(); q.f.rush = 0; put3(g, q.f); g.foes.push(q.f); g.ev.push({ e: 'arrive', k: q.f.k, x: q.f.x, y: q.f.y, z: q.f.z }); }
+  while (g.queue.length && g.queue[0].at <= g.t) { const q = g.queue.shift(); q.f.rush = 0; if (dist(q.f, spotOf(g, q.f, 0)) > .5) put3(g, q.f); q.f.sp = FOES[q.f.k].speed * g.rt.pace[0]; g.foes.push(q.f); g.ev.push({ e: 'arrive', k: q.f.k, x: q.f.x, y: q.f.y, z: q.f.z }); }
   for (const f of g.foes) {
     f.slowT -= dt; f.hit -= dt;
     const pace = f.slowT > 0 ? 1 - f.slow : 1, bay = FOES[f.k].launch;
-    const go = FOES[f.k].speed * pace * g.rt.pace[Math.min(g.rt.pace.length - 1, Math.max(0, f.d / g.rt.step | 0))] * dt * (f.way?.surge ? 1 + f.way.surge * Math.sin(g.t * f.way.beat + f.way.p) : 1); f.d += f.raid ? go * .4 : go;
-    if (f.q) { const a = pull(g, f), k = Math.exp(-1.1 * dt), e = Math.exp(-1.3 * dt); for (const c of ['x', 'y', 'z']) { f.qv[c] = f.qv[c] * e + a[c] * dt; f.q[c] = f.q[c] * k + f.qv[c] * dt; } if (Math.abs(f.q.x) + Math.abs(f.q.y) + Math.abs(f.q.z) < .02) f.q = null; }
-    if (f.raidAt && f.d > f.raidAt) { f.raidAt = 0; let t = null, s = 3.4; for (const o of g.towers) { const r = dist(o, f); if (r < s && r > .8 && clear(g, f, o)) { s = r; t = o; } } if (t) { f.raid = { t, leg: 0, time: 0, cd: 0 }; f.ax = f.dx; f.ay = f.dy; f.az = f.dz; f.q = null; } }
+    const go = FOES[f.k].speed * pace * paceAt(g, f.d) * dt * (f.way?.surge ? 1 + f.way.surge * Math.sin(g.t * f.way.beat + f.way.p) : 1); f.d += f.raid ? go * .4 : go;
+    if (f.raidAt && f.d > f.raidAt) { f.raidAt = 0; let t = null, s = 3.4; for (const o of g.towers) { const r = dist(o, f); if (r < s && r > .8 && clear(g, f, o)) { s = r; t = o; } } if (t) { f.raid = { t, leg: 0, time: 0, cd: 0 }; f.ax = f.dx; f.ay = f.dy; f.az = f.dz; } }
     if (bay && f.d > 1.5 && (f.sent || 0) < bay.max && (f.next = (f.next ?? 1.2) - dt * pace) <= 0) {   // carriers launch drones; frost slows the launches too
       f.next = bay.every; f.sent = (f.sent || 0) + 1;
       g.born.push(spawn(g, bay.k, FOES[bay.k].hp * f.max / FOES[f.k].hp, f.d + .5, f)); g.ev.push({ e: 'launch', x: f.x, y: f.y, z: f.z });
     }
-    if (f.raid) raid(g, f, pace, dt); else {
-      const x = f.x, y = f.y, z = f.z; put3(g, f); const j = Math.hypot(f.x - x, f.y - y, f.z - z), most = go * 2.2 + .012;
-      if (j > most) { const k = 1 - most / j, q = f.q ||= { x: 0, y: 0, z: 0 }; f.qv ||= { x: 0, y: 0, z: 0 }; q.x -= (f.x - x) * k; q.y -= (f.y - y) * k; q.z -= (f.z - z) * k; f.x -= (f.x - x) * k; f.y -= (f.y - y) * k; f.z -= (f.z - z) * k; }   // no sudden sidesteps
-    }
+    if (f.raid) { raid(g, f, pace, dt); f.o = null; } else fly(g, f, go, dt);
     const z = FOES[f.k].freeze;
     if (z && f.d > 1.2 && (f.chill = (f.chill ?? .8) - dt) <= 0) {   // a tower that has just thawed is safe for a moment
       let t = null, s = z.range; for (const o of g.towers) { const r = dist(o, f); if (r < s && !(o.frozen > -2.5) && !(o.k === 'mine' && o.sp & 2) && !warmed(g, o)) { s = r; t = o; } }
@@ -417,7 +426,7 @@ function step(g, dt) {
     if (t.cd > 0) continue;
     if (t.k === 'ram') { if (g.foes.some(f => f.d > .8)) { t.cd = 1 / s.rate; t.kick = 1; const u = put3(g, { hp: s.dmg, max: s.dmg, s, d: g.len - .5, ox: 0, oy: 0, w: Math.random() * 6 }); g.rams.push(u); g.ev.push({ e: 'scramble', x: u.x, y: u.y, z: u.z, t }); } continue; }
     if (t.k === 'forge') { sendRock(g, t, s); continue; }
-    if (t.k === 'layer') { const m = layMine(g, t, s); t.cd = m ? 1 / s.rate : .3; if (m) { t.kick = 1; point3(t, m.to); g.ev.push({ e: 'lay', t }); } continue; }
+    if (t.k === 'layer') { const m = mineRoom(g, t) > 0 ? layMine(g, t, s) : null; t.cd = m ? 1 / s.rate : .3; if (m) { t.kick = 1; point3(t, m.to); g.ev.push({ e: 'lay', t }); } continue; }
     if (t.k === 'pulse') { if (g.foes.some(f => f.hp > 0 && f.d > .8 && dist(f, t) < s.range * .85 && clear(g, t, f))) { t.cd = 1 / s.rate; t.kick = 1; g.pulses.push({ t, s, x: t.x, y: t.y, z: t.z, r: .2, hit: new Set() }); g.ev.push({ e: 'pulse', x: t.x, y: t.y, z: t.z, r: s.range }); } continue; }
     const f = choose(g, t, s);
     if (s.squad) {                       // drone bay: keeps a squad in the air while enemies are near
@@ -463,10 +472,11 @@ function step(g, dt) {
   }
   g.rams = g.rams.filter(u => u.hp > 0 && u.d > .8);
   g.mines = g.mines.filter(m => g.towers.includes(m.home));
+  const force = new Map(), of = t => force.get(t) || (force.set(t, live(g, t)), force.get(t));      // there can be hundreds of mines, so each layer's numbers are worked out once
   for (const m of g.mines) {             // a mine flies out to its spot, then waits for an enemy to come close
     if (m.t < 1) { m.t = Math.min(1, m.t + dt * 1.3); const k = m.t * m.t * (3 - 2 * m.t); m.x = m.from.x + (m.to.x - m.from.x) * k; m.y = m.from.y + (m.to.y - m.from.y) * k + Math.sin(k * Math.PI) * .5; m.z = m.from.z + (m.to.z - m.from.z) * k; continue; }
     let f = null, s = 9; for (const o of g.foes) if (o.hp > 0) { const r = dist(o, m) - FOES[o.k].r * .6; if (r < s) { s = r; f = o; } }
-    if (!f) continue; const q = live(g, m.home);
+    if (!f) continue; const q = of(m.home);
     if (s < (q.pull || .85)) { const r = dist(f, m) || 1, go = Math.min(r, (q.pull ? 2.6 : 1.7) * dt);   // the jetpack fires toward whoever flies by
       m.x += (f.x - m.x) / r * go; m.y += (f.y - m.y) / r * go; m.z += (f.z - m.z) / r * go; }
     if (s > .4) continue;
