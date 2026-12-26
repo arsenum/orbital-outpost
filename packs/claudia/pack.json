@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "claudia",
- "version": 8,
+ "version": 9,
  "title": "Claudia",
  "cast": {
   "claudia": {
@@ -16,7 +16,8 @@
     "idle-claudia-5",
     "idle-claudia-6",
     "idle-claudia-7",
-    "idle-claudia-8"
+    "idle-claudia-8",
+    "idle-claudia-9"
    ]
   }
  },

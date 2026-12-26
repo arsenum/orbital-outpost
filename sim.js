@@ -33,7 +33,7 @@ const TOWERS = {
   ram:     { name: 'Ram ships', tip: 'Launch from the station and fly at the enemy', cost: 150, range: 0, dmg: 38, rate: .2 },   // dmg is the ship's hull: ramming takes the same amount off both sides
   repair:  { name: 'Repair bay', tip: 'Drones thaw towers, mend the station', cost: 130, range: 0, dmg: 0, rate: 0, squad: 1, mend: 16 },   // reaches the whole map; a drone mends one core cell in 16 seconds of battle
   mine:    { name: 'Mining rig', tip: 'Digs credits out of its asteroid', cost: 100, range: 0, dmg: 0, rate: 0, pay: [5, 9, 15, 23, 33, 44, 57, 72, 90, 112], every: 3.5, loads: 5 },   // up to five loads a wave, so waiting around earns nothing
-  mind:    { name: 'Brainwasher', short: 'Brainwash', tip: 'Turns comets, asteroids and ships against the others', cost: 180, range: 3.1, dmg: 150, rate: 1 / 6 },   // dmg is the strongest hull it can take over, so a bigger enemy has to be shot down to that first
+  mind:    { name: 'Brainwasher', short: 'Brainwash', tip: 'Turns comets, asteroids and ships to your side for good', cost: 180, range: 3.1, dmg: 150, rate: 1 / 6 },   // dmg is the strongest hull it can take over, so a bigger enemy has to be shot down to that first
   boost:   { name: 'Booster', tip: 'Nearby towers hit harder, fire faster and reach farther', cost: 130, range: 0, dmg: 0, rate: 0, aura: 3.6, boost: [.15, .2, .25, .3, .35] },   // helps every tower that attacks within its aura; boosters do not add up, the strongest one counts
 };
 const FOES = {
@@ -69,13 +69,13 @@ const mass = (map, b) => map.sky === 'hole' ? 4 : b.r * 1.1;
 function pull(g, p) {                    // the acceleration that planets, moons and the black hole give anything that is loose
   const o = { x: 0, y: 0, z: 0 }, map = MAPS[g.m]; for (const b of g.bodies) { const x = b.x - p.x, y = b.y - p.y, z = b.z - p.z, l = Math.max(b.r * .7, Math.hypot(x, y, z)), k = mass(map, b) / (l * l * l); o.x += x * k; o.y += y * k; o.z += z * k; } return o;
 }
-// How each kind flies: how far it strays from the plotted line, how often it weaves, how likely it is to break off for a strafing run, and how likely it is to fly a corkscrew somewhere on the way.
-const STYLE = { scout: [.72, .5, .3, .55], fighter: [.85, .62, .75, .7], mini: [.62, .8, .45, .4], tank: [.5, .3, 0, 0], carrier: [.4, .22, 0, 0], boss: [.24, .16, 0, 0], comet: [.42, .3, 0, 0], rock: [.4, .2, 0, 0], ice: [.4, .2, 0, 0], shard: [.58, .4, 0, 0], chunk: [.58, .4, 0, 0] };
-const swerve = f => { const [a, k] = STYLE[f.k], w = () => Math.random() * 6.28, v = () => .75 + Math.random() * .5; return { a: a * (.45 + Math.random() * .75), k: k * v(), k2: k * 2.7 * v(), p: w(), q: w(), p2: w(), q2: w(), roll: Math.random() < STYLE[f.k][3] ? { at: 2 + Math.random() * 12, long: 1.8 + Math.random(), r: .28 + Math.random() * .22, turn: Math.random() < .5 ? 1 : -1 } : null, beat: .5 + Math.random() * .6, surge: FOES[f.k].rock ? 0 : .1 + Math.random() * .12 }; };
+// How each kind flies: how far it strays from the plotted line, how often it weaves, how likely it is to break off for a strafing run, and how likely it is to fly one wide, slow barrel roll on the way (tight ones looked like tumbling).
+const STYLE = { scout: [.72, .5, .3, .55], fighter: [.85, .5, .75, .7], mini: [.62, .6, .45, .4], tank: [.5, .3, 0, 0], carrier: [.4, .22, 0, 0], boss: [.24, .16, 0, 0], comet: [.42, .3, 0, 0], rock: [.4, .2, 0, 0], ice: [.4, .2, 0, 0], shard: [.58, .4, 0, 0], chunk: [.58, .4, 0, 0] };
+const swerve = f => { const [a, k] = STYLE[f.k], w = () => Math.random() * 6.28, v = () => .75 + Math.random() * .5; return { a: a * (.45 + Math.random() * .75), k: k * v(), k2: k * 2.7 * v(), p: w(), q: w(), p2: w(), q2: w(), roll: Math.random() < STYLE[f.k][3] ? { at: 2 + Math.random() * 12, long: 4 + Math.random() * 2, r: .22 + Math.random() * .16, turn: Math.random() < .5 ? 1 : -1 } : null, beat: .5 + Math.random() * .6, surge: FOES[f.k].rock ? 0 : .1 + Math.random() * .12 }; };
 function lane(f, d) {                    // where this pilot flies, sideways and up, at one point of the trip
   const w = f.way; if (!w) return [f.ox, f.oy];
-  let x = 0, y = 0; if (w.roll) { const k = (d - w.roll.at) / w.roll.long; if (k > 0 && k < 1) { const r = w.roll.r * Math.sin(k * Math.PI) ** 2, a = k * 12.566 * w.roll.turn; x = Math.cos(a) * r; y = Math.sin(a) * r; } }
-  return [x + f.ox + w.a * (Math.sin(d * w.k + w.p) + .3 * Math.sin(d * w.k2 + w.p2)), y + f.oy + w.a * .8 * (Math.sin(d * w.k * 1.17 + w.q) + .3 * Math.sin(d * w.k2 * .9 + w.q2))];
+  let x = 0, y = 0; if (w.roll) { const k = (d - w.roll.at) / w.roll.long; if (k > 0 && k < 1) { const r = w.roll.r * Math.sin(k * Math.PI) ** 2, a = k * 6.283 * w.roll.turn; x = Math.cos(a) * r; y = Math.sin(a) * r; } }
+  return [x + f.ox + w.a * (Math.sin(d * w.k + w.p) + .16 * Math.sin(d * w.k2 + w.p2)), y + f.oy + w.a * .8 * (Math.sin(d * w.k * 1.17 + w.q) + .16 * Math.sin(d * w.k2 * .9 + w.q2))];
 }
 function dodge(g, p, r) {                // keeps a ship out of planets and off the asteroids
   for (const b of g.bodies) { const x = p.x - b.x, y = p.y - b.y, z = p.z - b.z, l = Math.hypot(x, y, z) || 1, m = b.r + r + .12; if (l < m) { p.x = b.x + x / l * m; p.y = b.y + y / l * m; p.z = b.z + z / l * m; } }
@@ -124,8 +124,8 @@ function spotOf(g, f, d) {
   p.x -= p.dz / h * ox * near; p.z += p.dx / h * ox * near; p.y += oy * near; if (f.q) { p.x += f.q.x * near; p.y += f.q.y * near; p.z += f.q.z * near; }
   return f.way && near > .6 ? dodge(g, p, FOES[f.k].r * .8) : p;
 }
-function put3(g, f) {                    // every enemy flies its own line through space, near the plotted one, and points where it is going
-  const p = spotOf(g, f, f.d); if (f.way) { const n = spotOf(g, f, f.d + .08), x = n.x - p.x, y = n.y - p.y, z = n.z - p.z, l = Math.hypot(x, y, z); if (l > .001) { p.dx = x / l; p.dy = y / l; p.dz = z / l; } }
+function put3(g, f) {                    // every enemy flies its own line through space, near the plotted one, and points where it is going (looking a little ahead, so a swerve around an asteroid never snaps the nose around)
+  const p = spotOf(g, f, f.d); if (f.way) { const n = spotOf(g, f, f.d + .45), x = n.x - p.x, y = n.y - p.y, z = n.z - p.z, l = Math.hypot(x, y, z); if (l > .001) { p.dx = x / l; p.dy = y / l; p.dz = z / l; } }
   return Object.assign(f, p);
 }
 function newGame(m, q) {
@@ -139,7 +139,7 @@ function clear(g, a, b) {                // nothing shoots through a planet
   }
   return true;
 }
-const busy = g => g.queue.length > 0 || g.foes.length > 0 || g.turned.some(u => u.k === 'boss');      // a turned mothership comes back
+const busy = g => g.queue.length > 0 || g.foes.length > 0;
 const towerOn = (g, i) => g.towers.find(t => t.rock === i);
 const free = (g, i) => i >= 0 && i < g.rt.rocks.length && !g.rt.rocks[i].gone && !towerOn(g, i);
 // Platforms: an empty asteroid can be sold, each one for a little less, and artificial ones can be bought. A sold one keeps its number, because towers and saves use the numbers.
@@ -251,33 +251,39 @@ function hurt(g, f, dmg, pierce) {
   if (b.crew) b.crew.forEach((k, i) => g.born.push(spawn(g, k, FOES[k].hp * f.max / b.hp, f.d + (i - 1.5) * .4, f)));
   g.coins += b.pay; g.ev.push({ e: 'pop', x: f.x, y: f.y, z: f.z, dx: f.dx, dy: f.dy, dz: f.dz, d: f.d, k: f.k, pay: b.pay });
 }
-// The brainwasher: holds one enemy in its beam for a moment, then that enemy turns around, flies back against the others and rams them. Its hull is worth the same amount of damage.
-// A mothership takes longer to turn, stays for seven seconds only, and is safe for a while afterwards, longer each time. It pays nothing for changing sides.
-const HOLD = .9, HOLD_BOSS = 4, BOSS_HULL = 8, swayed = (g, t, f, s) => f.hp <= s.dmg * (f.k === 'boss' ? BOSS_HULL : 1) && !(f.wise > g.t) && f.d < g.len - 1 && !g.towers.some(o => o !== t && o.k === 'mind' && o.tgt === f);
-function sway(g, t, f, s) {
-  const boss = f.k === 'boss', pay = boss ? 0 : FOES[f.k].pay; f.ours = true; f.fury = s.fury || 1; if (!boss) f.max = f.hp; f.life = boss ? 7 : 16; f.slowT = 0; f.raid = f.q = null; f.ax = f.dx; f.ay = f.dy; f.az = f.dz; f.prey = null; f.chase = 0; f.cd = .5; f.twist = .6; g.turned.push(f); g.coins += pay; t.won = (t.won || 0) + 1;
-  g.ev.push({ e: 'sway', k: f.k, x: f.x, y: f.y, z: f.z, pay, t });
+// The brainwasher: holds one enemy in its beam for a moment, and that enemy changes sides for good, motherships too. It hunts the others and rams them until its hull is used up,
+// and between waves it circles where the next wave comes in. A mothership takes longer to turn. When its hull is gone, its crew gets away in four ships and stays on our side.
+const HOLD = .9, HOLD_BOSS = 4, BOSS_HULL = 8, ALLIES = 60, swayed = (g, t, f, s) => f.hp <= s.dmg * (f.k === 'boss' ? BOSS_HULL : 1) && f.d < g.len - 1 && g.turned.length < ALLIES && !g.towers.some(o => o !== t && o.k === 'mind' && o.tgt === f);
+function enlist(g, f, fury) {
+  f.ours = true; f.fury = fury || 1; f.max = f.k === 'boss' ? f.max : f.hp; f.slowT = 0; f.raid = f.q = f.prey = null; f.ax = f.dx; f.ay = f.dy; f.az = f.dz; f.chase = 0; f.cd = .5; f.twist = .6; f.trip = f.d;
+  f.post = { d: Math.min(g.len * .4, 1.8 + Math.random() * 3.2), r: .6 + Math.random() * .7, turn: Math.random() < .5 ? 1 : -1, up: (Math.random() - .5) * 1.1 }; g.turned.push(f);
 }
-function obey(g, dt) {                   // everyone who changed sides: hunt what is near, otherwise fly the path backwards
+function sway(g, t, f, s) {
+  const pay = FOES[f.k].pay; enlist(g, f, s.fury); g.coins += pay; t.won = (t.won || 0) + 1; g.ev.push({ e: 'sway', k: f.k, x: f.x, y: f.y, z: f.z, pay, t });
+}
+function obey(g, dt) {                   // everyone who changed sides: hunt what is near, go after what got past, otherwise wait for the next wave
+  const fled = []; let last = null; for (const f of g.foes) if (f.hp > 0 && !f.ours && f.d > .8 && (!last || f.d > last.d)) last = f;
   for (const u of g.turned) {
-    const b = FOES[u.k], boss = u.k === 'boss', v = boss ? 1.1 : Math.max(1.75, b.speed * 1.35); u.life -= dt; u.hit -= dt; u.cd -= dt; u.twist -= dt;
+    const b = FOES[u.k], boss = u.k === 'boss', v = boss ? 1.1 : Math.max(1.75, b.speed * 1.35), o = u.post; u.hit -= dt; u.cd -= dt; u.twist -= dt; u.trip -= v * dt;
     if (u.prey && (u.prey.hp <= 0 || u.prey.ours || dist(u.prey, u) > 6)) u.prey = null;
-    if (!u.prey) { let s = 4.2; for (const f of g.foes) { const r = dist(f, u); if (f.hp > 0 && !f.ours && f.d > .8 && r < s && clear(g, u, f)) { s = r; u.prey = f; } } if (u.prey) u.chase = 0; }
-    if (u.prey) { u.d = u.prey.d; u.chase += dt; } else u.d -= v * dt;
-    steer(g, u, u.prey || at(g, Math.max(0, u.d)), v, boss ? 1.6 : 3 + u.chase * 1.6, dt); u.dx = u.ax; u.dy = u.ay; u.dz = u.az;
-    if (boss && (u.life <= 0 || u.hp <= 0)) {      // it comes to its senses, or its hull gives way
-      u.ours = false; u.turns = (u.turns || 0) + 1; u.wise = g.t + 15 * 1.6 ** (u.turns - 1); u.d = Math.max(.9, Math.min(g.len - 1, u.d)); if (u.hp <= 0) { u.hp = 1; hurt(g, u, 9, true); continue; } const p = spotOf(g, u, u.d); u.q = { x: u.x - p.x, y: u.y - p.y, z: u.z - p.z }; u.qv = { x: 0, y: 0, z: 0 }; g.born.push(u); g.ev.push({ e: 'awake', x: u.x, y: u.y, z: u.z }); continue;
+    if (!u.prey) { let m = 4.2; for (const f of g.foes) { const r = dist(f, u); if (f.hp > 0 && !f.ours && f.d > .8 && r < m && clear(g, u, f)) { m = r; u.prey = f; } } if (u.prey) u.chase = 0; }
+    let to = u.prey; if (to) { u.d = to.d; u.chase += dt; }
+    else {
+      const goal = last ? last.d : o.d, far = goal - u.d; u.d += Math.sign(far) * Math.min(Math.abs(far), v * dt); to = at(g, u.d);
+      if (!last && Math.abs(far) < .2) { const a = g.t * v / o.r * .62 * o.turn + u.w; to.x += Math.cos(a) * o.r; to.y += o.up + Math.sin(a * .6) * .12; to.z += Math.sin(a) * o.r; }
     }
-    if (u.d <= 0 && boss) u.d = 0; else if (u.d <= 0 && !u.prey) { u.hp = 0; u.left = true; continue; }
+    steer(g, u, to, v, boss ? 1.6 : 3 + (u.prey ? u.chase * 1.6 : 0), dt); u.dx = u.ax; u.dy = u.ay; u.dz = u.az;
     const f = u.prey; if (f) {
       const r = dist(f, u) || 1, face3 = ((f.x - u.x) * u.ax + (f.y - u.y) * u.ay + (f.z - u.z) * u.az) / r;
-      if (!b.rock && u.cd <= 0 && r < 2.6 && face3 > .8) { u.cd = .4; g.shots.push({ k: 'blaster', ours: true, x: u.x, y: u.y, z: u.z, vx: u.ax * 14, vy: u.ay * 14, vz: u.az * 14, v: 14, f, to: f, s: {}, dmg: Math.max(3, Math.min(80, u.max * .06)) * u.fury, t: 0 }); g.ev.push({ e: 'fire', k: 'unit', t: u }); }
+      if (!b.rock && u.cd <= 0 && r < 2.6 && face3 > .8) { u.cd = .4; g.shots.push({ k: 'blaster', ours: true, x: u.x, y: u.y, z: u.z, vx: u.ax * 14, vy: u.ay * 14, vz: u.az * 14, v: 14, f, to: f, s: {}, dmg: Math.max(3, Math.min(40, u.max * .06)) * u.fury, t: 0 }); g.ev.push({ e: 'fire', k: 'unit', t: u }); }
       if (r < (b.r + FOES[f.k].r) * .8 + .1) { const n = Math.min(u.hp * u.fury, f.hp); u.hp -= n / u.fury; u.hit = .1; hurt(g, f, n, true); g.ev.push({ e: 'ram', x: (f.x + u.x) / 2, y: (f.y + u.y) / 2, z: (f.z + u.z) / 2 }); }
     }
-    if (boss) continue; if (u.life <= 0) u.hp = 0; if (u.hp <= 0) g.ev.push({ e: 'splat', k: 'mind', icy: b.icy, x: u.x, y: u.y, z: u.z, r: b.r * 1.6 });
+    if (u.hp <= 0) { g.ev.push({ e: 'splat', k: 'mind', boss, icy: b.icy, x: u.x, y: u.y, z: u.z, r: b.r * 1.6 }); if (b.crew) fled.push(u); }
   }
-  g.turned = g.turned.filter(u => u.hp > 0 && u.ours);
+  g.turned = g.turned.filter(u => u.hp > 0);
+  for (const u of fled) FOES.boss.crew.forEach((k, i) => { const f = spawn(g, k, FOES[k].hp * u.max / FOES.boss.hp, u.d); f.x = u.x + (i % 2 - .5) * .6; f.y = u.y + (i >> 1) * .4 - .2; f.z = u.z + (i % 3 - 1) * .4; f.dx = u.dx; f.dy = u.dy; f.dz = u.dz; enlist(g, f, u.fury); });
 }
+function muster3(g, list) { for (const [k, hp, max, fury] of list) if (FOES[k]) { const f = spawn(g, k, hp, 1.8 + Math.random() * 3); enlist(g, f, fury); f.max = max; f.twist = 0; } }      // a loaded game gets its turned ships back
 function choose(g, t, s) {
   let best = null, score = -Infinity;
   for (const f of g.foes) {

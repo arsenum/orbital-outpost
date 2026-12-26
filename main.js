@@ -257,9 +257,17 @@ const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const perch = r => r.y + r.r * .79;
 function range3(o, r, ok) { dome.visible = true; dome.position.set(o.x, o.y, o.z); dome.scale.setScalar(r); dome.material.uniforms.col.value.set(ok ? '#4a9cff' : '#ff4030'); lineMat.uniforms.spot.value.set(o.x, o.y, o.z, ok ? r : 0); }
 function tag(x, y, z) { probe.set(x, y, z).project(cam); return [(probe.x + 1) / 2 * innerWidth, (1 - probe.y) / 2 * innerHeight, probe.z < 1]; }
-function bankOf(f, run) {                // leans into the turn it is making
-  if (f.raid || f.ours) return f.bank = f.roll || 0; const [x, z] = f.was || [f.dx, f.dz], t = run ? (x * f.dz - z * f.dx) / run : 0; f.was = [f.dx, f.dz]; if (!run) return f.bank || 0;
-  const k = { scout: .8, fighter: 1.1, mini: 1.1, tank: .4 }[f.k] || .25; return f.bank = (f.bank || 0) + (Math.max(-1.2, Math.min(1.2, t * k)) - (f.bank || 0)) * Math.min(1, run * 4);
+// A ship keeps its nose on its course and leans into turns. Nose and wings follow smoothly, and a steep climb never flips it over.
+const N1 = V(), U1 = V(), W1 = V(), LEAN = { scout: .5, fighter: .7, mini: .7, tank: .25, boss: .12, carrier: .15 };
+function pose(m, u, x, y, z, run, sway = 0) {
+  N1.set(x, y, z).normalize(); const o = u.pose ||= { n: N1.clone(), u: V(0, 1, 0), b: 0 }, k = 1 - Math.exp(-run * 5), flat = Math.hypot(o.n.x, o.n.z);
+  if (k > 0) {
+    const ox = o.n.x, oz = o.n.z; if (o.n.dot(N1) < -.95) o.n.addScaledVector(W1.crossVectors(o.n, o.u), .2); o.n.lerp(N1, k).normalize();
+    const lean = LEAN[u.k] || .5, t = (ox * o.n.z - oz * o.n.x) / Math.max(run, .004) * lean; o.b += (Math.max(-lean * 1.2, Math.min(lean * 1.2, t)) - o.b) * (1 - Math.exp(-run * 4));
+    U1.set(0, 1, 0).addScaledVector(o.n, -o.n.y); if (flat > .2) o.u.lerp(U1.normalize(), (1 - Math.exp(-run * 4)) * Math.min(1, (flat - .2) * 2));
+  }
+  o.u.addScaledVector(o.n, -o.u.dot(o.n)); if (o.u.lengthSq() < 1e-4) o.u.crossVectors(W1.set(.3, .2, 1), o.n); o.u.normalize(); W1.crossVectors(o.n, o.u);
+  const c = Math.cos(o.b + sway), q = Math.sin(o.b + sway); U1.copy(o.u).multiplyScalar(c).addScaledVector(W1, q); W1.multiplyScalar(c).addScaledVector(o.u, -q); return m.makeBasis(o.n, U1, W1);
 }
 const X1 = V(), Y1 = V(), Z1 = V(); function heading(m, x, y, z, roll = 0) { X1.set(x, y, z).normalize(); Z1.crossVectors(X1, up3).normalize(); Y1.crossVectors(Z1, X1); if (roll) { const c = Math.cos(roll), s = Math.sin(roll), a = Y1.clone(); Y1.multiplyScalar(c).addScaledVector(Z1, s); Z1.multiplyScalar(c).addScaledVector(a, -s); } return m.makeBasis(X1, Y1, Z1); }
 function label(x, y, z, s, lift3 = 0) { const [a, b, ok] = tag(x, y, z); if (!ok) return; tx.font = '600 13px "Barlow Semi Condensed",sans-serif'; tx.textAlign = 'left'; tx.globalAlpha = .8; tx.strokeStyle = 'rgba(200,220,245,.55)'; tx.lineWidth = 1; tx.beginPath(); tx.moveTo(a, b - lift3); tx.lineTo(a + 14, b - lift3 - 14); tx.lineTo(a + 22, b - lift3 - 14); tx.stroke(); tx.fillStyle = '#dfe8f4'; tx.shadowColor = '#000'; tx.shadowBlur = 5; tx.fillText(s, a + 26, b - lift3 - 10); tx.shadowBlur = 0; tx.globalAlpha = 1; }
@@ -314,8 +322,8 @@ function draw(dt) {
   for (const f of g.foes.concat(mine3, coming)) {
     const far = nth++ >= here, i = n[f.k]; if (i >= CAP) continue; n[f.k]++;
     const b = FOES[f.k], st = sizeOf[f.k] * (b.rock ? 1 + f.w * .04 : 1);
-    if (b.rock) { dummy.rotation.set(f.d * 1.1 + f.w, f.w * 3, f.d * .9); base.makeRotationFromEuler(dummy.rotation); } else heading(base, f.dx, f.dy, f.dz, bankOf(f, run) + (f.k === 'boss' ? 0 : Math.sin(clock + f.w) * .1));
-    if (f.k === 'scout') base.multiply(limb.makeRotationY(clock * 2)); base.scale(probe.set(st, st, st)).setPosition(f.x, f.y, f.z);
+    if (b.rock) { const q = f.ours ? f.trip : f.d; dummy.rotation.set(q * 1.1 + f.w, f.w * 3, q * .9); base.makeRotationFromEuler(dummy.rotation); } else pose(base, f, f.dx, f.dy, f.dz, run, f.k === 'boss' ? 0 : Math.sin(clock + f.w) * .06);
+    base.scale(probe.set(st, st, st)).setPosition(f.x, f.y, f.z);
     if (f.ours) { const k = .8 + Math.sin(clock * 7 + f.w) * .2; tint.setRGB(1.5 + k, .75, 1.3 + k); lum.spot('muzzle', f, b.r * st * 1.9, [1.7 * k, .3, 1.4 * k], 11 + f.w, .45, .3); if (f.twist > 0) lum.spot('gate', f, b.r * 5, [3, .7, 2.4], f.w, 1 - f.twist / .6, .5); if (run && !calm && R() < .7) emit(f.x, f.y, f.z, (R() - .5) * .5, (R() - .5) * .5, (R() - .5) * .5, 1.6, .35, 1.3, .7, .1); } else if (f.slowT > 0) tint.setRGB(.6, 1.6, 2.8); else if (f.hit > 0 && f.k !== 'boss') tint.setRGB(1.7, 1.7, 1.7); else tint.setRGB(1, 1, 1);
     swarm[f.k].forEach(m => { m.setMatrixAt(i, base); m.setColorAt(i, tint); }); if (ENGINES[f.k]) burn(base, ENGINES[f.k], f.ours ? FLAME.mind : f.slowT > 0 ? FLAME.cold : FLAME[f.k], (f.slowT > 0 ? 5 : 9) * (1 + (f.rush || 0) * 5), f.w, far && !f.rush ? .45 : 1 + (f.rush || 0));
     if (far && run && !calm && !(f.rush > .05)) { if (!b.rock && R() < .25) emit(f.x - f.dx * b.r, f.y, f.z - f.dz * b.r, -f.dx * .5, 0, -f.dz * .5, .9, .5, .3, .6, .2); }
@@ -336,7 +344,7 @@ function draw(dt) {
   for (const k in swarm) for (const m of swarm[k]) { m.count = n[k]; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
 
   squad.count = Math.min(CAP, g.units.length);
-  for (let i = 0; i < squad.count; i++) { const u = g.units[i]; heading(base, u.ax, u.ay, u.az, u.roll || 0).scale(probe.setScalar(.95)).setPosition(u.x, u.y, u.z); squad.setMatrixAt(i, base); burn(base, DRONE, FLAME.ours, 11, u.w); if (run && !calm && R() < .4) emit(u.x - u.ax * .2, u.y - u.ay * .2, u.z - u.az * .2, -u.ax, -u.ay, -u.az, ...rgb.blue, .3, .08); }
+  for (let i = 0; i < squad.count; i++) { const u = g.units[i]; pose(base, u, u.ax, u.ay, u.az, run).scale(probe.setScalar(.95)).setPosition(u.x, u.y, u.z); squad.setMatrixAt(i, base); burn(base, DRONE, FLAME.ours, 11, u.w); if (run && !calm && R() < .4) emit(u.x - u.ax * .2, u.y - u.ay * .2, u.z - u.az * .2, -u.ax, -u.ay, -u.az, ...rgb.blue, .3, .08); }
   squad.instanceMatrix.needsUpdate = true;
   menders.count = Math.min(40, g.fixers.length);
   for (let i = 0; i < menders.count; i++) {
@@ -355,7 +363,7 @@ function draw(dt) {
   jets.count = field3.count * 2; jets.instanceMatrix.needsUpdate = true;
   rammers.count = Math.min(80, g.rams.length);
   for (let i = 0; i < rammers.count; i++) {
-    const u = g.rams[i], l = Math.hypot(u.dx, u.dz) || 1; heading(base, -u.dx, -u.dy, -u.dz, Math.sin(clock * 1.6 + u.w) * .25).scale(probe.setScalar(1.15)).setPosition(u.x, u.y, u.z); rammers.setMatrixAt(i, base); burn(base, RAMJETS, FLAME.ours, 10, u.w);
+    const u = g.rams[i], l = Math.hypot(u.dx, u.dz) || 1; pose(base, u, -u.dx, -u.dy, -u.dz, run, Math.sin(clock * 1.6 + u.w) * .06).scale(probe.setScalar(1.15)).setPosition(u.x, u.y, u.z); rammers.setMatrixAt(i, base); burn(base, RAMJETS, FLAME.ours, 10, u.w);
     if (run && !calm) for (const j of [-.3, .3]) emit(u.x + u.dx * .3 - u.dz / l * j, u.y + u.dy * .3, u.z + u.dz * .3 + u.dx / l * j, u.dx * 1.6, u.dy * 1.6, u.dz * 1.6, ...rgb.blue, .4, .1);
     if (u.hp < u.max) { const [a, c, ok] = tag(u.x, u.y + .3, u.z); if (ok) { tx.fillStyle = 'rgba(4,8,14,.75)'; tx.fillRect(a - 12, c - 5, 24, 5); tx.fillStyle = '#6fb8ff'; tx.fillRect(a - 11, c - 4, 22 * u.hp / u.max, 3); } }
   }
@@ -484,13 +492,12 @@ function events() {
     if (e.e === 'pulse') { flash(e, 1.3, .16); lum.add('gate', { x: e.x, y: e.y + .3, z: e.z }, 1.7, .45, [2.2, .9, 4]); lum.add('streak', e, 2.6, .3, [2, 1, 4], .8, .3); burst(e, 26, 3.4, [2.1, 1.1, 3.4], .4, .09); warp(e, e.r * 1.5, .5, .02); shove(e, e.r, 1); fx('pulse', e); }
     if (e.e === 'crack') { shatter(e, e.last ? 9 : 4, 2, e.last ? .1 : .06, '#ffffff'); burst(e, e.last ? 16 : 8, 2.4, rgb.ember, .45, .08); burst(e, e.last ? 5 : 2, .8, rgb.smoke, 1, .25); flash(e, .7, .1); fx('boomS', e, .75, .8); if (e.last) shove(e, 1, .5); }
     if (e.e === 'spark') { fx('spark', e); burst(e, 5, 2.2, e.ours ? rgb.blue : rgb.gold, .3, .06); flash(e, .4, .08); lum.add('impact', e, .42, .26, e.ours ? [.5, 1.3, 3.4] : [3.2, 1.4, .4], .9); }
-    if (e.e === 'splat') { if (e.k === 'cryo') { burst(e, 46, 2.4, rgb.ice, .9, .12); ring3(e, e.r, .5, '#7fd4ff'); flash(e, .9, .15); lum.add('frost', e, e.r * 1.25, .85, [.6, 1.7, 3.2], 1.2); } else { burst(e, 34, 3.2, rgb.fire, .55, .13); burst(e, 14, 1.2, rgb.ember, .9, .3); ring3(e, e.r * 1.1, .4); flash(e, 1.9, .25); fx('boomS', e, 1.1); shove(e, 1.6, .9); boom(e, e.r * 1.15, .95); lum.add('impact', e, e.r * 1.7, .5, [3, 1.2, .35], .6); lum.add('streak', e, e.r * 1.8, .3, [3, 1.5, .7], .5, .25); warp(e, e.r * 1.6, .4, .012); } }
+    if (e.e === 'splat') { if (e.k === 'cryo') { burst(e, 26, 2.2, rgb.ice, .7, .07); shatter(e, 7, 1.7, .045, '#d8f0ff'); flash(e, .7, .12); lum.add('frost', e, e.r * 1.3, .95, [.6, 1.7, 3.2], 1.2); } else { burst(e, 34, 3.2, rgb.fire, .55, .13); burst(e, 14, 1.2, rgb.ember, .9, .3); ring3(e, e.r * 1.1, .4); flash(e, 1.9, .25); fx('boomS', e, 1.1); shove(e, 1.6, .9); boom(e, e.r * 1.15, .95); lum.add('impact', e, e.r * 1.7, .5, [3, 1.2, .35], .6); lum.add('streak', e, e.r * 1.8, .3, [3, 1.5, .7], .5, .25); warp(e, e.r * 1.6, .4, .012); } }
     if (e.x !== undefined) note(e, e.e === 'pop' ? (e.k === 'boss' ? 14 : FOES[e.k].r > .4 ? 5 : 1.4) : e.e === 'bite' ? 5 : e.e === 'splat' ? 1.2 : e.e === 'freeze' ? 2.5 : .25);
     if (e.e === 'pop' && e.k === 'boss') { film3.rest = 0; slowdown(e, 2.6, .16); } else if (e.e === 'pop' && FOES[e.k].r > .4 && Math.hypot(e.x - eye.look.x, e.y - eye.look.y, e.z - eye.look.z) < 5) slowdown(e, 1.1, .3);
     if (e.e === 'scramble') { lum.add('gate', e, .8, .4, [.6, 1.5, 4], .8); ring3(e, .9, .45, '#58b4ff'); burst(e, 20, 2, rgb.blue, .5, .1); flash(e, .9, .15); fx('launch', e); }
     if (e.e === 'grip') fx('zap', e, 1.4, .45);
-    if (e.e === 'sway') { lum.add('gate', e, 1.7, .6, [3, .7, 2.4], .8); lum.add('streak', e, 2.2, .35, [2.6, .7, 2.2], .6, .3); burst(e, 34, 2.2, [2.4, .5, 1.9], .7, .1); ring3(e, 1.1, .5, '#ff8ae6'); if (e.pay) bits.push({ k: 'text', x: e.x, y: e.y + .2, z: e.z, s: '+' + e.pay, life: 1, t: 1 }); fx('mend', e, 1.1, .62); if (e.k === 'boss') { if (mode === 'play') say('The mothership fights for you, but only for seven seconds.'); } else if (mode === 'play' && !swayTold) { swayTold = true; say(`That ${FOES[e.k].name[0]} is on your side now. It flies back and rams the others.`); } if (sel && sel.ours) unpick(); }
-    if (e.e === 'awake') { lum.add('streak', e, 5, .5, [3, 1, .5], .6, .2); fx('launch', e, 1.2, .6); if (mode === 'play') say('The mothership is itself again. Fire!'); }
+    if (e.e === 'sway') { lum.add('gate', e, 1.7, .6, [3, .7, 2.4], .8); lum.add('streak', e, 2.2, .35, [2.6, .7, 2.2], .6, .3); burst(e, 34, 2.2, [2.4, .5, 1.9], .7, .1); ring3(e, 1.1, .5, '#ff8ae6'); if (e.pay) bits.push({ k: 'text', x: e.x, y: e.y + .2, z: e.z, s: '+' + e.pay, life: 1, t: 1 }); fx('mend', e, 1.1, .62); if (e.k === 'boss') { if (mode === 'play') say('The mothership is yours now, for good.'); } else if (mode === 'play' && !swayTold) { swayTold = true; say(`That ${FOES[e.k].name[0]} is yours for good now. It hunts the others until its hull gives out.`); } if (sel && sel.ours) unpick(); }
     if (e.e === 'ram') { lum.add('impact', e, .9, .35, [2, 2, 3.4], 1.2); burst(e, 14, 3, rgb.gold, .4, .08); flash(e, .8, .1); fx('boomS', e, .8, 1.2); }
     if (e.e === 'lay') { fx('lay', e.t); flash(e.t, .4, .08); }
     if (e.e === 'splat' && e.cold) { burst(e, 34, 2.2, rgb.ice, .9, .11); ring3(e, e.r * 1.3, .55, '#7fd4ff'); }
@@ -502,7 +509,7 @@ function events() {
     if (e.e === 'pop') {
       const b = FOES[e.k], boss = e.k === 'boss', big = b.r > .4, s = boss ? 5 : big ? 2 : b.r > .3 ? 1.4 : 1, v = [e.dx * .8, e.dy * .8, e.dz * .8];
       flash(e, boss ? 4.5 : big ? 2.4 : 1.4, boss ? .5 : .2); burst(e, 26 * s, 2.6 * Math.sqrt(s), b.icy ? rgb.ice : b.rock ? rgb.ember : rgb.fire, .6 * Math.sqrt(s), .1, ...v); burst(e, 10 * s, .9 * Math.sqrt(s), b.icy ? rgb.ice : rgb.ember, .8 * Math.sqrt(s), .3 * Math.sqrt(s), ...v); burst(e, 6 * s, .7, rgb.smoke, 2, .5, ...v);
-      const cold = b.icy ? 1 : b.rock ? 2 : 0; if (cold === 1) lum.add('frost', e, b.r * 4.5, 1.1, [.6, 1.7, 3.2], 1.1); else if (!cold) { lum.add('impact', e, b.r * (boss ? 6 : 3.6), boss ? 1.3 : .6, [3, 1.2, .35], .55); if (big || boss) lum.add('streak', e, boss ? 9 : 4, boss ? 1.1 : .5, [3, 1.8, 1], .6, .2); } if (boss) { boom(e, 3.6, 3.4); for (let i = 0; i < 4; i++) later.push([.25 + i * .22 + R() * .2, () => { const o = { x: e.x + (R() - .5) * 3, y: e.y + (R() - .5) * 2, z: e.z + (R() - .5) * 3 }; boom(o, 1.1 + R() * .7, 1.5 + R()); burst(o, 30, 3, rgb.fire, .8, .1); }]); ringOut(e, 6, 1.5); warp(e, 7, 1.2, .02); } else { boom(e, b.r * (b.rock ? 3.6 : 4.2), .9 + b.r * 1.7, cold); if (big) { if (!b.rock) ringOut(e, b.r * 5, .8); warp(e, b.r * 6, .6, .015); boom({ x: e.x + (R() - .5) * b.r * 1.5, y: e.y + (R() - .5) * b.r, z: e.z + (R() - .5) * b.r * 1.5, dx: e.dx, dy: e.dy, dz: e.dz }, b.r * 2.6, 1.2, cold); } }
+      const cold = b.icy ? 1 : b.rock ? 2 : 0; if (cold === 1) lum.add('frost', e, b.r * 4.6, 1.3, [.6, 1.6, 2.9], 1); else if (!cold) { lum.add('impact', e, b.r * (boss ? 6 : 3.6), boss ? 1.3 : .6, [3, 1.2, .35], .55); if (big || boss) lum.add('streak', e, boss ? 9 : 4, boss ? 1.1 : .5, [3, 1.8, 1], .6, .2); } if (boss) { boom(e, 3.6, 3.4); for (let i = 0; i < 4; i++) later.push([.25 + i * .22 + R() * .2, () => { const o = { x: e.x + (R() - .5) * 3, y: e.y + (R() - .5) * 2, z: e.z + (R() - .5) * 3 }; boom(o, 1.1 + R() * .7, 1.5 + R()); burst(o, 30, 3, rgb.fire, .8, .1); }]); ringOut(e, 6, 1.5); warp(e, 7, 1.2, .02); } else { boom(e, b.r * (b.rock ? 3.6 : 4.2), .9 + b.r * 1.7, cold); if (big) { if (!b.rock) ringOut(e, b.r * 5, .8); warp(e, b.r * 6, .6, .015); boom({ x: e.x + (R() - .5) * b.r * 1.5, y: e.y + (R() - .5) * b.r, z: e.z + (R() - .5) * b.r * 1.5, dx: e.dx, dy: e.dy, dz: e.dz }, b.r * 2.6, 1.2, cold); } }
       if (!big && b.r > .3) ring3(e, b.r * 3.2, .5); if (boss) { jolt(.6); if (mode === 'play') say('Four ships escaped the wreck. Finish them off.'); }
       shove(e, boss ? 7 : big ? 3 : 1.6, boss ? 3 : big ? 1.4 : .7);
       shatter(e, b.rock ? 10 * s : 4 * s, 1.4, b.r * (b.rock ? .32 : .2), HULL[e.k]); bits.push({ k: 'text', x: e.x, y: e.y, z: e.z, s: '+' + e.pay, life: 1, t: 1 }); fx(b.icy ? 'ice' : boss ? 'boomL' : big ? 'boomM' : 'boomS', e, 1, b.k === 'mini' ? 1.25 : 1); if (b.icy && big) fx('boomM', e, .7); if (boss) { fx('hit', e, .6, .7); cue('bossdown'); } else if (big) cue('praise');
@@ -518,13 +525,13 @@ function events() {
 }
 
 // ---------- Saving: the state between waves ----------
-const pack = () => ({ q: g.q, oi: g.oi || 0, m: g.m, coins: g.coins, lives: g.lives, wave: g.wave, won: g.won, l: g.L, near: g.guest?.near, asked: g.asked, sold: g.sold || 0, gone: g.rt.rocks.flatMap((r, i) => r.gone ? [i] : []), made: g.rt.rocks.flatMap((r, i) => r.made ? [[i, r.x, r.y, r.z]] : []), towers: g.towers.map(t => [t.k, t.rock, t.l, t.aim, t.spent, t.earned || 0, t.sp || 0]) });
+const pack = () => ({ q: g.q, oi: g.oi || 0, m: g.m, coins: g.coins, lives: g.lives, wave: g.wave, won: g.won, l: g.L, near: g.guest?.near, asked: g.asked, sold: g.sold || 0, mine: g.turned.map(u => [u.k, Math.ceil(u.hp), Math.ceil(u.max), u.fury]), gone: g.rt.rocks.flatMap((r, i) => r.gone ? [i] : []), made: g.rt.rocks.flatMap((r, i) => r.made ? [[i, r.x, r.y, r.z]] : []), towers: g.towers.map(t => [t.k, t.rock, t.l, t.aim, t.spent, t.earned || 0, t.sp || 0]) });
 function keep(now) { if (mode === 'play' && (now || !busy(g)) && !g.over) store3(pack()); }
 function store3(s) { if (g.q === undefined) store.set('save', saved = s); else store.set(mine('tsave'), savedTale = s); }   // story and free play each keep their own save
 function load(s) {
   begin(s.m, s.q); Object.assign(g, { oi: s.oi || 0, coins: s.coins, lives: s.lives, wave: s.wave, won: s.won, L: s.l, asked: s.asked || {}, sold: s.sold || 0 }); if (g.guest && s.near >= 0) g.guest.near = s.near;
   for (const [i, x, y, z] of s.made || []) g.rt.rocks[i] = { x, y, z, r: PAD.r, turn: 0, look: 0, made: true }; for (const i of s.gone || []) if (g.rt.rocks[i]) g.rt.rocks[i].gone = true; setRocks();
-  g.towers = s.towers.filter(t => g.rt.rocks[t[1]]).map(([k, i, l, aim, spent, earned, sp]) => makeSeat(g, k, i, { l, aim, spent, earned, sp })); stockMines(g); store3(s); say(`Welcome back. Wave ${s.wave + 1} is next.`);
+  g.towers = s.towers.filter(t => g.rt.rocks[t[1]]).map(([k, i, l, aim, spent, earned, sp]) => makeSeat(g, k, i, { l, aim, spent, earned, sp })); stockMines(g); muster3(g, s.mine || []); store3(s); say(`Welcome back. Wave ${s.wave + 1} is next.`);
 }
 
 // ---------- Screens ----------
