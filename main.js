@@ -41,8 +41,22 @@ const rockGeo = [1, 2, 3].map(bigRock), rockMesh = rockGeo.map(q => inst(q, 24, 
 }
 const lineMat = shader('line', { transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { time: { value: 0 }, col: { value: new T.Color() }, len: { value: 1 }, spot: { value: new T.Vector4() }, pw: { value: 1 } },
   vertexShader: 'varying vec2 vUv; varying vec3 w; void main(){vUv=uv;w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
-  fragmentShader: 'uniform float time,len,pw; uniform vec3 col; uniform vec4 spot; varying vec2 vUv; varying vec3 w; void main(){ float d=vUv.x*len, f=fract(d*.8-time*.7), dash=smoothstep(0.,.75,f)*(1.-smoothstep(.93,1.,f)); float hit=spot.w>0.?1.-smoothstep(spot.w-.06,spot.w+.06,distance(w,spot.xyz)):0.; vec3 k=col*(.22+dash*1.5)*pw; k=mix(k,(col*.4+vec3(.35,.6,.9))*(1.2+dash*2.2)*(.25+.75*pw),hit); gl_FragColor=vec4(k*smoothstep(0.,.05,vUv.x),1.); }' });
-const curve = pts => ({ __proto__: T.Curve.prototype, arcLengthDivisions: 1, getPoint: (t, o = V()) => { const s = Math.min(pts.length - 1.001, Math.max(0, t) * (pts.length - 1)), i = Math.floor(s), k = s - i, a = pts[i], b = pts[i + 1]; return o.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k); }, getPointAt(t, o) { return this.getPoint(t, o); }, getTangentAt(t, o = V()) { return this.getPoint(Math.min(1, t + .004), o).sub(this.getPoint(Math.max(0, t - .004), V())).normalize(); } });
+  fragmentShader: 'uniform float time,len,pw; uniform vec3 col; uniform vec4 spot; varying vec2 vUv; varying vec3 w; void main(){ float d=vUv.x*len, b=fract(vUv.y), f=fract(d*.16-time*.13+b*37.), dash=smoothstep(0.,.8,f)*(1.-smoothstep(.86,1.,f))*step(1.,vUv.y); float hit=spot.w>0.?1.-smoothstep(spot.w-.06,spot.w+.06,distance(w,spot.xyz)):0.; vec3 k=col*(.5+dash*1.1)*pw; k=mix(k,(col*.4+vec3(.35,.6,.9))*(.7+dash*1.3)*(.25+.75*pw),hit*step(1.,vUv.y)); gl_FragColor=vec4(k*b*smoothstep(0.,.06,vUv.x)*(1.-smoothstep(.97,1.,vUv.x)),1.); }' });
+// The flight path, drawn like the field of a magnet: many faint lines that run along the route, close together where gravity is strong and far apart where it is weak, and closed loops around each planet.
+// uv.x is the way along a line. The whole part of uv.y is 1 for the route and 0 for the loops, the rest is how bright the line is.
+function fieldLines(g) {
+  const at = [], uv = [], pts = g.rt.pts, last = pts.length - 1, N = 420, put = (line, v) => { for (let i = 1; i < line.length; i++) for (const k of [i - 1, i]) { at.push(...line[k]); uv.push(k / (line.length - 1), v); } }, rnd = () => Math.random();
+  const spine = Array.from({ length: N + 1 }, (_, i) => { const p = pts[Math.round(i / N * last)], a = pts[Math.max(0, Math.round(i / N * last) - 3)], b = pts[Math.min(last, Math.round(i / N * last) + 3)], x = b[0] - a[0], z = b[2] - a[2], l = Math.hypot(x, z) || 1, q = pull(g, { x: p[0], y: p[1], z: p[2] }), s = i / N; return { p, x: z / l, z: -x / l, w: Math.min(1.3, Math.max(.2, .17 / Math.sqrt(Math.hypot(q.x, q.y, q.z)))) * (1 + .7 * Math.max(0, 1 - s / .12)) * Math.min(1, .12 + (1 - s) / .07) }; });
+  for (let i = 1; i < N; i++) spine[i].w = (spine[i - 1].w * 3 + spine[i].w) / 4;
+  for (const [n, r] of [[1, 0], [5, .34], [7, .68], [9, 1]]) for (let j = 0; j < n; j++) { const t = (j + r) / n * TAU, c = Math.cos(t) * r, u = Math.sin(t) * r * .7; put(spine.map(o => [o.p[0] + o.x * c * o.w, o.p[1] + u * o.w, o.p[2] + o.z * c * o.w]), 1 + (r ? .62 - .42 * r : .8) + rnd() * .03); }
+  const map = MAPS[g.m], field = (x, y, z) => { let a = 0, b = 0, c = 0; for (const o of g.bodies) { const X = x - o.x, Y = y - o.y, Z = z - o.z, l = Math.hypot(X, Y, Z) || 1, k = mass(map, o) / l ** 3, d = 3 * Y / (l * l); a += k * d * X; b += k * (d * Y - 1); c += k * d * Z; } const l = Math.hypot(a, b, c) || 1; return [a / l, b / l, c / l]; };
+  for (const o of g.bodies) for (const [tilt, n] of [[.72, 12], [.56, 12], [.43, 10]]) for (let j = 0; j < n; j++) {      // from pole to pole: each step follows the field of all bodies together
+    const w = (j + tilt) / n * TAU, line = []; let p = [o.x + Math.cos(w) * Math.sin(tilt) * o.r * 1.03, o.y + Math.cos(tilt) * o.r * 1.03, o.z + Math.sin(w) * Math.sin(tilt) * o.r * 1.03];
+    for (let i = 0; i < 260; i++) { line.push(p); const d = field(...p), h = .035 * o.r + .02 * i ** .5, m = field(p[0] + d[0] * h / 2, p[1] + d[1] * h / 2, p[2] + d[2] * h / 2); p = [p[0] + m[0] * h, p[1] + m[1] * h, p[2] + m[2] * h]; if (i > 4 && g.bodies.some(q => Math.hypot(p[0] - q.x, p[1] - q.y, p[2] - q.z) < q.r)) break; }
+    put(line, .3 + tilt * .4);
+  }
+  return new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(at, 3)).setAttribute('uv', new T.Float32BufferAttribute(uv, 2)).setAttribute('normal', new T.Float32BufferAttribute(new Float32Array(at.length), 3));
+}
 const grid = new T.Mesh(new T.CircleGeometry(16, 96).rotateX(-Math.PI / 2), shader('grid', { transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
   vertexShader: 'varying vec3 w; void main(){w=position;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',
   fragmentShader: 'varying vec3 w; float ln(float v,float k){float f=abs(fract(v-.5)-.5)/fwidth(v);return (1.-min(f,1.))*k;} void main(){ float r=length(w.xz), a=atan(w.z,w.x)/6.28318*24.; float k=max(ln(r*.5,.5),ln(a,.35)*step(2.,r)); gl_FragColor=vec4(vec3(.22,.42,.7)*k*.32*smoothstep(16.,5.,r),1.); }' })); scene.add(grid);
@@ -68,9 +82,9 @@ function setRocks() {                    // the asteroids and platforms that are
   decks.count = c; decks.instanceMatrix.needsUpdate = true;
 }
 function setField() {                    // lays out the current system
-  const m = MAPS[g.m]; showSky(m.sky); sun.color.set(m.sun); lineMat.uniforms.col.value.set(m.neon); lineMat.uniforms.len.value = g.len; if (onGPU) GPU.system(m);
+  const m = MAPS[g.m]; showSky(m.sky); sun.color.set(m.sun); lineMat.uniforms.col.value.set(m.neon).lerp(new T.Color('#8fb0e6'), .4); lineMat.uniforms.len.value = g.len; if (onGPU) GPU.system(m);
   if (path) { scene.remove(path); path.geometry.dispose(); }
-  path = new T.Mesh(new T.TubeGeometry(curve(g.rt.pts), 700, .022, 6), lineMat); path.frustumCulled = false; path.renderOrder = 2; scene.add(path);
+  path = new T.LineSegments(fieldLines(g), lineMat); path.frustumCulled = false; path.renderOrder = 2; scene.add(path);
   setRocks();
   shades.clear(); for (const b of m.bodies) { const s = new T.Mesh(new T.SphereGeometry(b.r * .97, 32, 20), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); s.position.set(b.x, b.y, b.z); s.castShadow = true; shades.add(s); }   // planets cast real shadows on the rocks
   const e = at(g, g.len); station.position.set(e.x, e.y, e.z); resize();
@@ -252,7 +266,7 @@ const X1 = V(), Y1 = V(), Z1 = V(); function heading(m, x, y, z, roll = 0) { X1.
 function label(x, y, z, s, lift3 = 0) { const [a, b, ok] = tag(x, y, z); if (!ok) return; tx.font = '600 13px "Barlow Semi Condensed",sans-serif'; tx.textAlign = 'left'; tx.globalAlpha = .8; tx.strokeStyle = 'rgba(200,220,245,.55)'; tx.lineWidth = 1; tx.beginPath(); tx.moveTo(a, b - lift3); tx.lineTo(a + 14, b - lift3 - 14); tx.lineTo(a + 22, b - lift3 - 14); tx.stroke(); tx.fillStyle = '#dfe8f4'; tx.shadowColor = '#000'; tx.shadowBlur = 5; tx.fillText(s, a + 26, b - lift3 - 10); tx.shadowBlur = 0; tx.globalAlpha = 1; }
 function draw(dt) {
   shoot(dt); const h = innerHeight, unitPx = h / (2 * Math.tan(cam.fov * Math.PI / 360)), near = p => unitPx / Math.max(.5, cam.position.distanceTo(p)), run = paused ? 0 : Math.min(dt, .05) * film3.pace, m0 = MAPS[g.m];
-  tx.clearRect(0, 0, innerWidth, h); tags.style.opacity = 1 - film3.k; grid.visible = stems.visible = film3.k < .5 && m0.sky !== 'hole'; path.visible = lineOn || ((!!holding || !!laying) && !film3.on); lineMat.uniforms.pw.value = (lineOn ? 1 : .3) * (1 - film3.k * .75); dotMat.uniforms.time.value = clock; dotMat.uniforms.px.value = cv.height / (2 * Math.tan(cam.fov * Math.PI / 360)); lineMat.uniforms.time.value = calm ? 0 : clock; lineMat.uniforms.spot.value.w = 0;
+  tx.clearRect(0, 0, innerWidth, h); tags.style.opacity = 1 - film3.k; grid.visible = stems.visible = film3.k < .5 && m0.sky !== 'hole'; path.visible = !film3.on && (lineOn || !!holding || !!laying); lineMat.uniforms.pw.value = (holding || laying ? .7 : .24) * (1 - film3.k * .75); dotMat.uniforms.time.value = clock; dotMat.uniforms.px.value = cv.height / (2 * Math.tan(cam.fov * Math.PI / 360)); lineMat.uniforms.time.value = calm ? 0 : clock; lineMat.uniforms.spot.value.w = 0;
   cells.forEach((s, i) => s.visible = i < g.lives); hum.scale.setScalar(1 + Math.sin(clock * 4) * .06); hub.rotation.y = clock * .15; belt.rotation.y = clock * .004;
   for (const [o, v, d] of spin) if (o.tick) o.tick(); else { o.rotation.y = clock * v; if (d) o.material.uniforms.drift.value = -clock * d; }
 
@@ -436,7 +450,7 @@ function drawDebris() {
 }
 
 // ---------- Sound ----------
-let lineOn = store.get('line', false); $('line').onclick = () => { store.set('line', lineOn = !lineOn); labels(); };      // the flight path is hidden, except faintly while something is being placed
+let lineOn = store.get('field', true); $('line').onclick = () => { store.set('field', lineOn = !lineOn); labels(); };      // the field lines along the flight path: faint, and brighter while something is being placed
 let ac, iceTold = false;                                // the mixer itself is in sound.js
 const wakeAudio = () => { try { ac ||= new AudioContext(); if (ac.state === 'suspended') ac.resume(); openMix(); } catch {} };
 addEventListener('pointerdown', wakeAudio); addEventListener('keydown', wakeAudio);
@@ -448,7 +462,7 @@ const flash = (o, r, life) => { if (!calm) bits.push({ k: 'flash', x: o.x, y: o.
 function shatter(e, n, v, size, c) { if (calm) return; for (let i = 0; i < n; i++) { const u = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - u * u), s = v * (.3 + R()), life = .9 + R() * 1.2; bits.push({ k: 'chip', x: e.x, y: e.y, z: e.z, vx: q * Math.cos(a) * s + (e.dx || 0), vy: u * s + (e.dy || 0), vz: q * Math.sin(a) * s + (e.dz || 0), r: size * (.3 + R() * R()), c, life, t: life }); } }
 function events() {
   for (const e of g.ev) {
-    learn.see(e); choices.see(e); guest.see(e);
+    learn.see(e); choices.see(e); talk.see(e); guest.see(e);
     if (e.e === 'fire') { if (e.t && e.k !== 'bay') { const t = e.t, o = { x: t.x + t.ax * .45, y: t.y + t.ay * .45, z: t.z + t.az * .45 }; flash(o, e.k === 'missile' ? .9 : .55, .09); burst(o, 3, 1.5, e.k === 'cryo' ? rgb.ice : rgb.fire, .2, .07, t.ax * 2, t.ay * 2, t.az * 2); } fx({ blaster: 'blaster', missile: 'missile', bay: 'zap', cryo: 'cryo', sling: 'lay' }[e.k] || 'zap', e.t || e, e.k === 'sling' ? 2 : 1, e.k === 'sling' ? .7 : 1); }
     if (e.e === 'strafe') { const l = dist(e.t, e), o = { x: e.t.x + (R() - .5) * .5, y: e.t.y + .2 + R() * .4, z: e.t.z + (R() - .5) * .5 }; bits.push({ k: 'bolt', x: e.x, y: e.y, z: e.z, vx: (o.x - e.x) / l * 15, vy: (o.y - e.y) / l * 15, vz: (o.z - e.z) / l * 15, life: l / 15, t: l / 15, free: true, end: o }); fx('zap', e, .8, .75); continue; }
     if (e.e === 'pulse') { flash(e, 1.3, .16); burst(e, 26, 3.4, [2.1, 1.1, 3.4], .4, .09); warp(e, e.r * 1.5, .5, .02); shove(e, e.r, 1); fx('pulse', e); }

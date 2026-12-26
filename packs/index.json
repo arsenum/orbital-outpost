@@ -2,9 +2,10 @@
  {"id": "far-line", "version": 4, "format": 1, "title": "The Far Line", "bytes": 123634906},
  {"id": "name-46vhzy", "version": 1, "format": 1, "title": "Name pack", "bytes": 2325470},
  {"id": "name-1wvjzo2", "version": 1, "format": 1, "title": "Name pack", "bytes": 2319718},
- {"id": "cloud-whales", "version": 1, "format": 1, "title": "The song in the clouds", "bytes": 33825933},
+ {"id": "cloud-whales", "version": 1, "format": 1, "title": "The song in the clouds", "bytes": 35904552},
  {"id": "last-letter", "version": 1, "format": 1, "title": "The last letter", "bytes": 23505476},
- {"id": "claudia", "version": 7, "format": 1, "title": "Claudia", "bytes": 33340892},
+ {"id": "claudia", "version": 8, "format": 1, "title": "Claudia", "bytes": 33839278},
  {"id": "dark-star", "version": 1, "format": 1, "title": "The star that would not light", "bytes": 22958371},
- {"id": "crew-talk", "version": 2, "format": 1, "title": "Crew talk", "bytes": 12549761}
+ {"id": "crew-talk", "version": 3, "format": 1, "title": "Crew talk", "bytes": 17050872},
+ {"id": "ask-crew", "version": 1, "format": 1, "title": "Ask the crew", "bytes": 8110779}
 ]}
