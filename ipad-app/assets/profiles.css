@@ -1,0 +1,26 @@
+#who-back{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;padding:16px;box-sizing:border-box;background:rgba(3,5,12,.82)}
+#who-box{box-sizing:border-box;width:min(600px,100%);padding:32px;border:1px solid rgba(255,255,255,.14);border-radius:6px;background:#11151d;color:#e8eef7;font:500 17px/1.45 Barlow,system-ui,sans-serif}
+#who-box h1{margin:0 0 12px;font:600 32px/1.15 "Barlow Semi Condensed",system-ui,sans-serif}
+#who-box p{margin:0 0 20px;color:#c3ccd8}
+#who-box button{min-height:44px;padding:0 16px;border:0;border-radius:4px;font:600 17px "Barlow Semi Condensed",system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.1);touch-action:manipulation}
+#who-box button:focus-visible,#who-box input:focus-visible{outline:3px solid #8fc4ff;outline-offset:2px}
+#who-box button:disabled{opacity:.6}
+#who-box .go{background:#ff8a3a;color:#1a0d04}
+#who-box .danger{background:#c8372d}
+#who-box .quiet{background:none;color:#c3ccd8}
+#who-box .ways{display:grid;gap:10px}
+#who-box .ways button{min-height:52px}
+#who-box .crew{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:0 0 20px;padding:0;list-style:none}
+#who-box .crew li{display:grid;align-content:start}
+#who-box .card{display:grid;justify-items:center;gap:10px;padding:18px 8px 14px;overflow-wrap:anywhere}
+#who-box .card[aria-current]{box-shadow:inset 0 0 0 2px var(--c)}
+#who-box .emblem{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:var(--c,rgba(255,255,255,.12));font-size:36px;line-height:1}
+#who-box .row{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:24px}
+#who-box .row .quiet:first-child{margin-right:auto;padding-left:0}
+#who-box label,#who-box legend{display:block;margin:0 0 6px;padding:0;font-weight:600}
+#who-box input{box-sizing:border-box;width:100%;min-height:48px;margin-bottom:20px;padding:0 14px;border:1px solid rgba(255,255,255,.3);border-radius:4px;background:#0a0d14;color:#fff;font:500 18px Barlow,system-ui,sans-serif}
+#who-box fieldset{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px;padding:0;border:0}
+#who-box legend{float:left;width:100%}
+#who-box .pick{width:48px;height:48px;padding:0;font-size:24px}
+#who-box .pick[aria-pressed=true]{box-shadow:0 0 0 3px #11151d,0 0 0 6px #fff}
+#who-box .note{margin:0 0 16px;color:#ffb38a}

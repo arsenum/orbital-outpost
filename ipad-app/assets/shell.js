@@ -1,4 +1,26 @@
-// Runs before the game's own scripts, inside the app only.
+// Runs before the game's own scripts, inside the app only. main.rs puts slots.js in front of it.
+
+// Profiles: the game reads and writes its usual names, and each profile gets its own copy of them.
+(() => {
+  const { slot = '', name = null } = window.__player || {};
+  if (slot) for (const f of ['getItem', 'setItem', 'removeItem']) {
+    const plain = Storage.prototype[f];
+    Storage.prototype[f] = function (key, ...rest) { return plain.call(this, this === localStorage ? slotKey(slot, String(key)) : key, ...rest); };
+  }
+  if (name) try {                                        // the crew calls the player by the profile's name
+    const known = JSON.parse(localStorage.getItem('orbit-players') || '[]');
+    if (!known.includes(name)) localStorage.setItem('orbit-players', JSON.stringify([...known, name]));
+    localStorage.setItem('orbit-player', JSON.stringify(name));
+  } catch (e) { console.warn('profile name', e); }
+  // The menu's own list of names gives way to the profiles. Without a sign-in in this build there is no list to open, and the menu stays as it is.
+  document.addEventListener('DOMContentLoaded', () => {
+    const own = document.getElementById('who'); if (!own || !parent.document.getElementById('open-profiles')) return;
+    const b = document.createElement('button'); b.id = 'profile'; b.style.cssText = 'width:100%;margin-bottom:12px;text-align:left';
+    b.textContent = name ? `Playing as ${name}` : 'Sign in or choose a profile';
+    b.onclick = () => parent.document.getElementById('open-profiles')?.click();
+    own.hidden = true; own.before(b);
+  });
+})();
 
 // Music: play each track from memory, because the app's file loader cannot serve parts of a file.
 (() => {

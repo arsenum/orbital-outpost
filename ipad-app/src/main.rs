@@ -7,6 +7,8 @@ use dioxus::prelude::*;
 
 #[cfg(feature = "hosted")]
 mod hosted;
+mod passkey;
+mod profiles;
 mod settings;
 mod update;
 
@@ -39,8 +41,8 @@ fn diagnosing() -> bool {
     std::env::var_os("ORBITAL_DIAG").is_some()
 }
 
-/// The game's page, with its links pointed at the app's own files.
-fn game_page() -> String {
+/// The game's page for this player, with its links pointed at the app's own files.
+fn game_page(player: &profiles::Player) -> String {
     let diag = if diagnosing() {
         include_str!("../assets/diag.js")
     } else {
@@ -51,7 +53,9 @@ fn game_page() -> String {
     #[cfg(not(feature = "hosted"))]
     let hosted = "";
     let head = format!(
-        "<head>\n<script>{diag}</script>\n<base href=\"{GAME}/\">\n<link rel=\"stylesheet\" href=\"{FONTS}/fonts.css\">\n<script>{hosted}</script>\n<script>{}</script>",
+        "<head>\n<script>{diag}</script>\n<base href=\"{GAME}/\">\n<link rel=\"stylesheet\" href=\"{FONTS}/fonts.css\">\n<script>{hosted}</script>\n<script>{}\n{}\n{}</script>",
+        player.script(),
+        include_str!("../assets/slots.js"),
         include_str!("../assets/shell.js")
     );
     include_str!("../assets/game/index.html")
@@ -79,7 +83,8 @@ fn main() {
 
 #[component]
 fn App() -> Element {
-    let page = use_hook(game_page);
+    let player = use_signal(profiles::at_start);
+    let pages = use_memo(move || player().map(|p| (p.slot.clone(), game_page(&p))));
     use_future(|| async {
         if !diagnosing() {
             return;
@@ -98,13 +103,18 @@ fn App() -> Element {
     rsx! {
         style { {SHELL_CSS} }
         link { rel: "stylesheet", href: "{FONTS}/fonts.css" }
-        iframe {
-            title: "Orbital Outpost",
-            allow: "autoplay; fullscreen; microphone; clipboard-write",
-            srcdoc: page,
+        // A list of none or one: with another player's key the frame is made anew, and that game starts.
+        for (slot, page) in pages() {
+            iframe {
+                key: "{slot}",
+                title: "Orbital Outpost",
+                allow: "autoplay; fullscreen; microphone; clipboard-write",
+                srcdoc: page,
+            }
         }
         settings::SettingsLink {}
         {packs}
+        profiles::Profiles { player }
         update::UpdateNotice {}
     }
 }
