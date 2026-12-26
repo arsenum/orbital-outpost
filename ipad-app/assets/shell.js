@@ -89,7 +89,7 @@ for (const name of ['SpeechRecognition', 'webkitSpeechRecognition']) {
     table.push([Math.round(now / 6e4), fps, longestGapMs, workMs, quality, scene]); if (table.length > 90) table.shift();
     parent.__health = JSON.stringify({
       version: document.getElementById('ver')?.textContent, minutes: Math.round(performance.now() / 6e4),
-      graphics: read('onGPU') ? 'WebGPU' : 'WebGL', lost: localStorage.getItem('orbit-gfxlost'),
+      graphics: read('onGPU') ? 'WebGPU' : 'WebGL', lost: localStorage.getItem('orbit-gfxlost'), chosen: localStorage.getItem('orbit-gfx'), notStarted: localStorage.getItem('orbit-gfxwhy'),
       fps, longestGapMs, workMs, quality, detail: read('gl.getPixelRatio()'), scene,
       videoDecoder: 'VideoDecoder' in window, faceRetries: read('Decoded.retries'), faceProblem: read('Decoded.why'), clipTrouble: read('CrewCall.trouble'), sound: sound(), speech: 'webkitSpeechRecognition' in window, said,
       table: { columns: 'minute, fps, longestGapMs, workMs, quality, scene', rows: table },
