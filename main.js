@@ -104,7 +104,7 @@ function arrange() {
 function resize() {
   arrange();
   const w = innerWidth, h = innerHeight; if (!w || !h || !g) return;
-  tall = h > w * .95; gl.setPixelRatio(Math.min(devicePixelRatio || 1, quality)); gl.setSize(w, h, false);
+  tall = h > w * .95; gl.setPixelRatio(Math.min(devicePixelRatio || 1, quality, Math.max(1, Math.sqrt((matchMedia('(pointer: coarse)').matches ? 3.2e6 : 9e6) / (w * h))))); gl.setSize(w, h, false);      // a tablet's whole screen in full detail takes 400 MB; this much looks the same and takes half
   const r = Math.min(devicePixelRatio || 1, 2); tags.width = w * r; tags.height = h * r; tx.setTransform(r, 0, 0, r, 0, 0);
   film.setSize(cv.width, cv.height); for (const l of chain) for (const q of [l.a, l.b]) q.setSize(Math.max(2, cv.width / l.div | 0), Math.max(2, cv.height / l.div | 0)); for (const q of soft) q.setSize(cv.width / 2 | 0, cv.height / 2 | 0); deepT.setSize(cv.width / 2 | 0, cv.height / 2 | 0); for (const q of streak) q.setSize(Math.max(2, cv.width / 8 | 0), Math.max(2, cv.height / 8 | 0));
   cam.aspect = w / h; cam.updateProjectionMatrix();
@@ -305,14 +305,17 @@ function draw(dt) {
   beams.done(); shells.done(); orbs.done();
 
   const n = {}; for (const k in FOES) n[k] = 0;
-  for (const f of g.foes) {
-    const i = n[f.k]; if (i >= CAP) continue; n[f.k]++;
+  const coming = tale.on ? [] : g.queue.map(q => q.f).concat(g.fleet ? g.fleet.list.map(q => q.f) : []), here = g.foes.length; let nth = 0;
+  for (const f of g.foes.concat(coming)) {
+    const far = nth++ >= here, i = n[f.k]; if (i >= CAP) continue; n[f.k]++;
     const b = FOES[f.k], st = sizeOf[f.k] * (b.rock ? 1 + f.w * .04 : 1);
     if (b.rock) { dummy.rotation.set(f.d * 1.1 + f.w, f.w * 3, f.d * .9); base.makeRotationFromEuler(dummy.rotation); } else heading(base, f.dx, f.dy, f.dz, bankOf(f, run) + (f.k === 'boss' ? 0 : Math.sin(clock + f.w) * .1));
     if (f.k === 'scout') base.multiply(limb.makeRotationY(clock * 2)); base.scale(probe.set(st, st, st)).setPosition(f.x, f.y, f.z);
     if (f.slowT > 0) tint.setRGB(.6, 1.6, 2.8); else if (f.hit > 0 && f.k !== 'boss') tint.setRGB(1.7, 1.7, 1.7); else tint.setRGB(1, 1, 1);
     swarm[f.k].forEach(m => { m.setMatrixAt(i, base); m.setColorAt(i, tint); });
-    if (run && !calm) {                  // engine fire, and dust off the rocks
+    if (far && run && !calm && !(f.rush > .05)) { if (!b.rock && R() < .25) emit(f.x - f.dx * b.r, f.y, f.z - f.dz * b.r, -f.dx * .5, 0, -f.dz * .5, .9, .5, .3, .6, .2); }
+    else if (run && !calm) {             // engine fire, and dust off the rocks
+      if (f.rush > .05) for (let j = 0; j < 5; j++) { const q = j * .07 * f.rush * 3; emit(f.x - f.dx * q, f.y - f.dy * q, f.z - f.dz * q, 0, 0, 0, ...(b.rock ? [.5, .3, .16] : [.5, 1.1, 2.4]).map(v => v * f.rush), .35, .1 + .12 * f.rush); }      // a long streak while it races in
       const e = b.r * st, wide = f.k === 'boss' || f.k === 'carrier' || f.k === 'tank';
       if (b.rock) { if (R() < .3) emit(f.x + (R() - .5) * e, f.y + (R() - .5) * e, f.z + (R() - .5) * e, -f.dx * .3, 0, -f.dz * .3, .32, .24, .18, 1.6, .1 + R() * .1); if (f.slowT > 0) emit(f.x, f.y, f.z, R() - .5, R() - .5, R() - .5, ...rgb.ice.map(v => v * .4), .5, .1);
         if (f.k === 'comet') for (let j = 0; j < 11; j++) { const w = () => (R() - .5) * .34, q = R() * run; if (j < 6) emit(f.x + w(), f.y + w(), f.z + w(), -starlight.x * 3.4 + w() * .7, -starlight.y * 3.4 + w() * .7, -starlight.z * 3.4 + w() * .7, .09, .34, .85, 1.1 + R() * .9, .34 + R() * .24); else emit(f.x + w() - f.dx * q, f.y + w(), f.z + w() - f.dz * q, -f.dx * .5 + w(), -f.dy * .5 + w(), -f.dz * .5 + w(), .3, .27, .21, 1.2 + R() * 1.1, .34 + R() * .24); }   // a blue gas tail blown away from the star, and a pale dust tail along the path
@@ -320,7 +323,7 @@ function draw(dt) {
       else for (let j = wide ? 3 : 1; j--;) { const o = wide ? (R() - .5) * e * 1.3 : 0, q = (R() - .5) * .25, l = Math.hypot(f.dx, f.dz) || 1; emit(f.x - f.dx * e * .95 - f.dz / l * o, f.y - f.dy * e * .95, f.z - f.dz * e * .95 + f.dx / l * o, -f.dx * 1.3 + q, -f.dy * 1.3 + q, -f.dz * 1.3 - q, ...(f.slowT > 0 ? rgb.ice : f.k === 'scout' ? [.5, 2.2, 1.7] : rgb.ember).map(v => v * .75), wide ? .7 : .5, wide ? .16 : .11); }
     }
     if (f.k === 'comet') { const m = comas.next(); m.position.set(f.x, f.y, f.z); m.scale.setScalar(1.9 + Math.sin(clock * 9 + f.w) * .08); m.material.color.setRGB(.35, 1, 2); }
-    const [a, c, ok] = tag(f.x, f.y + b.r * 1.35 * st, f.z); if (!ok) continue;
+    if (far) continue; const [a, c, ok] = tag(f.x, f.y + b.r * 1.35 * st, f.z); if (!ok) continue;
     if (f.hp < f.max) { const w = Math.max(20, b.r * 1.9 * near(f)), v = f.hp / f.max; tx.fillStyle = 'rgba(4,8,14,.75)'; tx.fillRect(a - w / 2 - 1, c - 5, w + 2, 5); tx.fillStyle = v > .4 ? '#7fe0a0' : '#ff6a4d'; tx.fillRect(a - w / 2, c - 4, w * v, 3); }
     if (f.k === 'boss') label(f.x, f.y + .5, f.z, 'Mothership', 8);
     if (f === sel) { const r = Math.max(14, b.r * 1.5 * near(f)), [x, y] = tag(f.x, f.y, f.z); tx.strokeStyle = '#7cc0ff'; tx.lineWidth = 1.5; tx.beginPath(); for (let q = 0; q < 4; q++) { const w = q * Math.PI / 2 + Math.PI / 4; tx.moveTo(x + Math.cos(w - .4) * r, y + Math.sin(w - .4) * r); tx.arc(x, y, r, w - .4, w + .4); } tx.stroke(); }
@@ -394,6 +397,12 @@ function draw(dt) {
   }
   if (isPad(sel) && free(g, sel.pad)) { const q = g.rt.rocks[sel.pad]; halo2.visible = true; halo2.position.set(q.x, perch(q) + .05, q.z); } drawPads();
   orderMark();
+  if (mode === 'play' && !holding && !tale.on && g.fleet?.list.length && film3.k < .5) {      // where the next wave waits: a label on it, or an arrow at the edge of the screen that points there
+    const l = g.fleet.list, c = k => l.reduce((n, q) => n + q.f[k], 0) / l.length, p = [c('x'), c('y'), c('z')], text = `Wave ${g.fleet.n}${g.eta > 0 && !busy(g) ? `, here in ${Math.ceil(g.eta)} s` : ''}`; let [x, y, ok] = tag(...p); const W = innerWidth, H = innerHeight, top = H * .3, low = H * .6;
+    if (ok && x > 10 && x < W - 150 && y > top - 40 && y < low + 40) label(...p, text, 10);
+    else { let a = Math.atan2(y - H * .45, x - W / 2); if (!ok) a += Math.PI; const s = Math.min((W / 2 - 24) / Math.max(.001, Math.abs(Math.cos(a))), H * .15 / Math.max(.001, Math.abs(Math.sin(a)))), ex = W / 2 + Math.cos(a) * s, ey = H * .45 + Math.sin(a) * s, left = ex < W / 2;
+      tx.save(); tx.translate(ex, ey); tx.rotate(a); tx.fillStyle = '#ff9a4a'; tx.beginPath(); tx.moveTo(9, 0); tx.lineTo(-5, -7); tx.lineTo(-2, 0); tx.lineTo(-5, 7); tx.fill(); tx.restore(); tx.font = '600 14px "Barlow Semi Condensed",sans-serif'; tx.textAlign = left ? 'left' : 'right'; tx.shadowColor = '#000'; tx.shadowBlur = 5; tx.fillStyle = '#ffd9b8'; tx.fillText(text, ex + (left ? 16 : -16), ey + 5); tx.shadowBlur = 0; }
+  }
   if (mode === 'play' && !holding) { for (const b of m0.bodies) label(b.x, b.y, b.z, b.name, b.r * .75 * near(b)); label(station.position.x, station.position.y, station.position.z, 'Station', .9 * near(station.position)); }
   onGPU ? GPU.run(run, clock, dotMat.uniforms.px.value) : sendDots(); present();
 }
@@ -563,7 +572,7 @@ function finish(win) {
 $('again').onclick = () => { if (g.q !== undefined) { const q = g.q; begin(g.m, q); return; } saved = null; store.set('save', null); begin(g.m); };
 $('more').onclick = () => { if (g.q !== undefined) return mission(g.q + 1); $('end').hidden = true; say('Endless mode. The attackers keep getting tougher.'); };
 $('tomenu').onclick = () => { if (g.q !== undefined) quest = Math.min(g.won ? g.q + 1 : g.q, STORY.length - 1, progress.done); menu(); }; $('tomenu2').onclick = () => { keep(); menu(); };
-$('gfx').textContent = onGPU ? 'Graphics: WebGPU' : navigator.gpu ? 'Graphics: WebGL' : 'Graphics: WebGL (no WebGPU here)'; $('gfx').disabled = !navigator.gpu; $('gfx').onclick = () => { try { localStorage.setItem('orbit-gfx', onGPU ? 'webgl' : 'webgpu'); } catch {} window.name = onGPU ? 'orbit-webgl' : ''; location.reload(); };
+$('gfx').textContent = onGPU ? 'Graphics: WebGPU' : navigator.gpu ? 'Graphics: WebGL' : 'Graphics: WebGL (no WebGPU here)'; $('gfx').disabled = !navigator.gpu; $('gfx').onclick = () => { const b = $('gfx'); if (!b.dataset.sure) { const was = b.textContent; b.dataset.sure = 1; b.textContent = `Tap again to switch to ${onGPU ? 'WebGL, the simpler graphics' : 'WebGPU'}`; setTimeout(() => { delete b.dataset.sure; b.textContent = was; }, 4000); return; } try { localStorage.setItem('orbit-gfx', onGPU ? 'webgl' : 'webgpu'); } catch {} window.name = onGPU ? 'orbit-webgl' : ''; location.reload(); };
 $('start').onclick = () => tab === 'story' ? mission(quest) : begin(mapId); $('resume').onclick = () => load(tab === 'story' ? savedTale : saved);
 for (const [id, t] of [['tabs', 'story'], ['tabf', 'free'], ['tabl', 'lore']]) $(id).onclick = () => { tab = t; store.set('tab', t); menu(); };
 function fillStory() {                   // the mission list and the archive of the chosen story
@@ -677,7 +686,7 @@ function labels() {
   const n = g.wave + 1, last3 = g.q !== undefined && g.wave >= g.total, wait = g.queue.length > 0 || last3; $('next').disabled = wait || g.over;
   put('nextt', last3 ? 'Last wave' : wait ? `Wave ${g.wave}` : busy(g) ? `Call wave ${n}` : `Start wave ${n}`);
   put('next2', wait ? `Wave ${g.wave} incoming` : busy(g) ? `Call wave ${n}` : `Start wave ${n}`); $('next2').disabled = wait || g.over; put('mini', `Wave ${g.wave}${g.won ? '' : ' / ' + g.total}, core ${g.lives}, ${g.coins} credits`);
-  put('nexts', last3 ? 'Hold the station' : wait ? 'Incoming' : (busy(g) ? `+${earlyBonus(g)} credits. ` : '') + waveList(n, g.q).map(([k, q]) => q + ' ' + FOES[k].name[q > 1 ? 1 : 0]).join(', '));
+  put('nexts', last3 ? 'Hold the station' : wait ? 'Incoming' : (busy(g) ? `+${earlyBonus(g)} credits. ` : g.eta > 0 ? `Here in ${Math.ceil(g.eta)} s. ` : '') + waveList(n, g.q).map(([k, q]) => q + ' ' + FOES[k].name[q > 1 ? 1 : 0]).join(', '));
   $('c-pad').classList.toggle('on', !!laying); $('c-pad').classList.toggle('poor', g.coins < PAD.cost);
   if (!sel) return; const r = Math.round; let rows;
   if (isPad(sel)) { if (!free(g, sel.pad)) return unpick(); put('pname', g.rt.rocks[sel.pad].made ? 'Artificial platform' : 'Empty asteroid'); if (padShown !== sel) { padShown = sel; padInfo = padRows(sel.pad); } rows = padInfo; put('up', 'Build a tower here'); $('up').disabled = false; put('sell', `Sell for ${padSale(g, sel.pad)}`); }
@@ -696,6 +705,15 @@ function labels() {
 
 // ---------- Loop ----------
 let last = 0, acc = 0;
+// Between two waves the next one is already on its way: it gathers far out, a clock runs, and it races in when the clock is done or when the player is ready. The first wave of a battle waits for the player.
+const ARRIVE = 45;
+function gather(dt) {
+  if (mode !== 'play' || g.over) { g.fleet = null; approach(g); return; } approach(g); const more = g.won || g.wave < g.total;
+  if (!more || g.queue.length) { g.fleet = null; g.eta = null; return; }
+  if (g.fleet?.n !== g.wave + 1) { g.fleet = muster(g, g.wave + 1); g.eta = g.wave ? ARRIVE : null; }
+  if (g.eta > 0 && !busy(g) && $('end').hidden) { g.eta -= dt; if (g.eta <= 0) { g.eta = null; $('next').click(); if (g.queue.length) return; } }      // a question from the crew can still hold the wave back; then it waits for the player
+  g.fleet.away += ((g.eta ?? ARRIVE) / ARRIVE - g.fleet.away) * Math.min(1, dt); approach(g, g.fleet);
+}
 function tick(dt) {
   if (hintT > 0 && (hintT -= dt) <= 0 && mode === 'play') $('hint').textContent = g.wave < 3 ? HINT : '';
   if (filmOn) return;
@@ -704,7 +722,7 @@ function tick(dt) {
   if (mode === 'play') { if (!radioWaits()) radioTick(dt); orders(); if (g.q !== undefined && g.wave !== g.heard) { if (g.heard !== undefined || g.wave) { radio(STORY[g.q].radio[g.wave]); guest.radio(g.wave); } g.heard = g.wave; } }
   shake = Math.max(0, shake - dt * 2.5); const quick = mode === 'play' ? speed : 1; acc += dt * film3.pace * (film3.pace < 1 ? Math.min(quick, 1 + film3.pace * (quick - 1)) : quick); dt *= film3.pace; clock += dt;
   while (acc >= 1 / 60) { step(g, 1 / 60); acc -= 1 / 60; }
-  events(); for (let i = later.length; i--;) if ((later[i][0] -= dt) <= 0) later.splice(i, 1)[0][1]();
+  gather(dt * speed); events(); for (let i = later.length; i--;) if ((later[i][0] -= dt) <= 0) later.splice(i, 1)[0][1]();
   if (mode === 'play' && auto && g.wave && !g.over && !g.queue.length && (g.won || g.wave < g.total) && $('end').hidden) { if ((rest += dt * speed) > 1.5) { rest = 0; $('next').click(); } } else rest = 0;   // auto skip: calls the next wave once the last one has fully launched
   if (mode === 'menu') { g.lives = 20; if (!busy(g)) { g.wave = 7; callWave(g); } }
   for (const b of bits) {

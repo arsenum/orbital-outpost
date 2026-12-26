@@ -209,12 +209,30 @@ function place(g, k, i) {
 function upgrade(g, t) { const c = upCost(t); if (!c || g.coins < c) return false; g.coins -= c; t.spent += c; t.l++; return true; }
 function sell(g, t) { g.coins += sellFor(t); g.towers.splice(g.towers.indexOf(t), 1); }
 const earlyBonus = g => busy(g) ? 10 + g.wave : 0;
+// A wave gathers far out in space, in line with the start of the flight path. When it is called, each one accelerates and brakes just in time for its turn.
+const TRIP = { scout: 2.3, comet: 2, fighter: 2.1, tank: 3, carrier: 3.6, boss: 4.2, rock: 3.2, ice: 3.2 }, FAR = [30, 52];
+function muster(g, n) {
+  const mul = g.q !== undefined ? STORY[g.q].hp * Math.pow(1.1, n - 1) : hpScale(n) * MAPS[g.m].tough, list = []; let start = 0;
+  for (const [k, c, gap] of waveList(n, g.q)) { for (let i = 0; i < c; i++) list.push({ at: Math.max(0, start + (i + (c > 1 ? (Math.random() - .5) * .8 : 0)) * gap), k }); start += Math.min(c * gap * .6, 7) + .6; }
+  list.sort((a, b) => a.at - b.at); const wide = Math.min(7, Math.ceil(Math.sqrt(list.length * 1.6)));
+  list.forEach((q, i) => { q.f = spawn(g, q.k, FOES[q.k].hp * mul, 0); const w = () => (Math.random() - .5) * .7, c = i % wide - (wide - 1) / 2, big = q.k === 'boss' || q.k === 'carrier'; q.spot = [(c + w()) * 1.7, (Math.floor(i / wide) % 3 - 1 + w()) * 1.3 + (big ? 1.6 : 0), Math.abs(c) * .9 + Math.floor(i / wide) * 1.9 + w()]; });
+  return { n, list, away: 1 };
+}
+function approach(g, w) {                // moves those who are not in the battle yet: the next wave, or what is still on its way of this one
+  const e = at(g, 0), h = Math.hypot(e.dx, e.dz) || 1, fx = e.dx / h, fz = e.dz / h, lift = .12;
+  if (w) { const d = FAR[0] + (FAR[1] - FAR[0]) * w.away; for (const q of w.list) { const [a, b, c] = q.spot, l = d + c, f = q.f; f.x = e.x - fx * l - fz * a; f.y = e.y + l * lift + b + Math.sin(g.t * .6 + f.w) * .12; f.z = e.z - fz * l + fx * a; f.dx = fx; f.dy = -lift; f.dz = fz; } return; }
+  for (const q of g.queue) {
+    const f = q.f; if (!q.from) continue; const u = Math.min(1, (g.t - q.at) / q.trip + 1); if (u <= 0) { f.y = q.from.y + Math.sin(g.t * .6 + f.w) * .12; continue; }
+    const p = spotOf(g, f, 0), v = FOES[q.k].speed * g.rt.pace[0] * q.trip, a = u * u * (3 - 2 * u), c = u * u * (u - 1), x = q.from.x + (p.x - q.from.x) * a + e.dx * v * c, y = q.from.y + (p.y - q.from.y) * a + e.dy * v * c, z = q.from.z + (p.z - q.from.z) * a + e.dz * v * c, l = Math.hypot(x - f.x, y - f.y, z - f.z);
+    if (l > .004) { f.dx = (x - f.x) / l; f.dy = (y - f.y) / l; f.dz = (z - f.z) / l; } f.x = x; f.y = y; f.z = z; f.rush = 4 * u * (1 - u);
+  }
+}
 function callWave(g) {
   if (g.queue.length || g.over || (g.q !== undefined && g.wave >= g.total)) return false;
   g.coins += earlyBonus(g); for (const t of g.towers) if (t.k === 'mine') { t.loads = TOWERS.mine.loads; t.cd = TOWERS.mine.every; }
-  const n = ++g.wave, mul = g.q !== undefined ? STORY[g.q].hp * Math.pow(1.1, n - 1) : hpScale(n) * MAPS[g.m].tough; let start = g.t + .3;
-  for (const [k, c, gap] of waveList(n, g.q)) { for (let i = 0; i < c; i++) g.queue.push({ at: start + (i + (c > 1 ? (Math.random() - .5) * .8 : 0)) * gap, k, mul }); start += Math.min(c * gap * .6, 7) + .6; }
-  g.queue.sort((a, b) => a.at - b.at); g.owed += 24 + n * 3;
+  const n = ++g.wave, w = g.fleet?.n === n ? g.fleet : muster(g, n); g.fleet = null; approach(g, w); let wait = .3; for (const q of w.list) { q.trip = TRIP[q.k] || 2.6; wait = Math.max(wait, q.trip + .15 - q.at); }
+  for (const q of w.list) { q.at += g.t + wait; q.from = { x: q.f.x, y: q.f.y, z: q.f.z }; g.queue.push(q); }
+  g.owed += 24 + n * 3;
   return true;
 }
 function spawn(g, k, hp, d, near) {
@@ -275,7 +293,7 @@ function listen(g, dt) {
 function step(g, dt) {
   if (g.over) return;
   g.t += dt;
-  while (g.queue.length && g.queue[0].at <= g.t) { const q = g.queue.shift(); g.foes.push(spawn(g, q.k, FOES[q.k].hp * q.mul, 0)); }
+  while (g.queue.length && g.queue[0].at <= g.t) { const q = g.queue.shift(); q.f.rush = 0; put3(g, q.f); g.foes.push(q.f); }
   for (const f of g.foes) {
     f.slowT -= dt; f.hit -= dt;
     const pace = f.slowT > 0 ? 1 - f.slow : 1, bay = FOES[f.k].launch;

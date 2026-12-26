@@ -15,7 +15,13 @@ sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0
 Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 2, far: 50 });
 const back = new THREE.DirectionalLight('#5f8cff', 1.1); back.position.set(12, 3, -14);   // cool rim light from behind
 scene.add(fill, sun, back);
-if (onGPU) gl.onDeviceLost = e => { window.gfxOK = false; window.gfxFail(e.message); };
+if (onGPU) gl.onDeviceLost = e => {   // a tablet can stop the graphics while the game is in the background: start again with WebGPU, and use WebGL only if they stop twice within a minute
+  const now = Date.now(), worked = window.gfxOK; let last = 0; window.gfxOK = false;
+  try { last = +sessionStorage.getItem('orbit-lost') || 0; sessionStorage.setItem('orbit-lost', now); } catch { last = now; }
+  store.set('gfxlost', new Date(now).toISOString() + ' ' + e.message);
+  const again = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', again); if (worked && now - last > 6e4) location.reload(); else window.gfxFail(e.message); };
+  document.addEventListener('visibilitychange', again); again();
+};
 window.stageReady = Promise.resolve(onGPU && gl.init()).then(() => {
   if (onGPU) { if (!gl.backend.isWebGPUBackend) throw new Error('no WebGPU backend'); gl.backend.device.addEventListener('uncapturederror', e => window.gfxFail(e.error.message)); }
     // a small lit room, seen only as reflections on metal

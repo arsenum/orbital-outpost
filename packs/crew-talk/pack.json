@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "crew-talk",
- "version": 3,
+ "version": 4,
  "title": "Crew talk",
  "about": "The crew answer each other.",
  "comments": {
@@ -1122,6 +1122,26 @@
       "clip": "scene-ds1-2b",
       "who": "claudia",
       "words": "The star is bigger still. She does not seem to mind either."
+     }
+    ]
+   },
+   {
+    "clip": "scene-ds2-1a",
+    "who": "tam",
+    "words": "Nine tries. I gave up on my guitar after two.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "mission": [
+     "dark-star",
+     2
+    ],
+    "then": [
+     {
+      "clip": "scene-ds2-1b",
+      "who": "marsh",
+      "words": "We were grateful, Tam."
      }
     ]
    },

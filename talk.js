@@ -62,7 +62,7 @@ body.talking #cast{display:none}#task{pointer-events:auto;min-height:44px;paddin
   }
   function understand(text) {
     const t = plain(text).join(' '); if (!t) return ['unheard']; if (TROUBLE.test(t)) return ['grownup']; if (secret(text)) return ['private']; const told = toldOf(text); if (told) return ['told', told];
-    const list = rank(text), low = mind ? .5 : .42, [id, s] = list.find(([k, v]) => k !== 'grownup' || v >= .62) || ['none', 0]; return [id === 'none' || s < low ? 'nofit' : id, list, s];
+    const list = rank(text), low = mind ? .5 : .42, [id, s] = list.find(([k, v]) => k !== 'grownup' || v >= .62) || ['none', 0]; return [id === 'none' || s < low || (id === 'whale' && !(mode === 'play' && g.guest)) ? 'nofit' : id, list, s];
   }
 
   // ---------- What the screen shows beside her ----------
@@ -78,6 +78,7 @@ body.talking #cast{display:none}#task{pointer-events:auto;min-height:44px;paddin
     credits: () => ({ rows: [...(mode === 'play' ? [['You have', `${g.coins} credits`]] : []), ['Every enemy', 'Pays when it is destroyed'], ['Every wave', 'Pays when it is over'], ['Mining rig', `Costs ${TOWERS.mine.cost}, then digs up to five loads a wave`], ['Early call', 'Pays a small bonus']] }),
     special: () => { const k = sel && SPECIALS[sel.k] ? sel.k : 'blaster'; return { title: TOWERS[k].name, rows: SPECIALS[k].map(s => [s.name, s.tip]) }; },
     path: () => ({ rows: [['Path button', onPhone() ? 'Under More, beside the towers' : 'At the top of the screen']] }), sound: () => ({ rows: [['Sound button', onPhone() ? 'Under More, beside the towers' : 'At the top of the screen']] }), menus: () => ({ rows: [['Systems button', onPhone() ? 'Under More, beside the towers' : 'At the top of the screen']] }),
+    whale: () => ({ rows: typeof NOISE === 'undefined' ? [] : [['Silent', Object.keys(TOWERS).filter(k => can(k) && !NOISE[k]).map(k => TOWERS[k].name).join(', ')], ['Makes noise', Object.keys(TOWERS).filter(k => can(k) && NOISE[k]).sort((a, b) => NOISE[a] - NOISE[b]).map(k => `${TOWERS[k].name} ${NOISE[k]}`).join(', ')], ...(g.guest ? [['It can bear', String(g.guest.limit)]] : [])] }),
     towers: () => ({ rows: Object.keys(TOWERS).filter(k => mode !== 'play' || allowed(k)).map(k => [TOWERS[k].name, `${TOWERS[k].tip}. ${TOWERS[k].cost} credits`]) }),
     tower: (_, k) => ({ title: TOWERS[k].name, rows: [['What it does', TOWERS[k].tip], ['Cost', `${TOWERS[k].cost} credits`], ...(mode === 'play' && !allowed(k) ? [['When', 'You get it in a later mission']] : [])] }),
     foe: (_, k) => ({ title: FOES[k].name[0][0].toUpperCase() + FOES[k].name[0].slice(1), rows: [['Watch out', TIP[k]], ['Speed', FOES[k].speed > 2 ? 'Extremely fast' : FOES[k].speed > 1.3 ? 'Fast' : FOES[k].speed > .9 ? 'Normal' : 'Slow'], ['If it gets in', `${cells(FOES[k].bite)} lost`]] }),
