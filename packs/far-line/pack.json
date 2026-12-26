@@ -867,8 +867,7 @@
    "coins": 640,
    "hp": 1.9,
    "fresh": [
-    "layer"
-   ],
+    "layer", "pulse"],
    "waves": [
     [
      [
@@ -1049,8 +1048,7 @@
    "coins": 760,
    "hp": 2.2,
    "fresh": [
-    "ram"
-   ],
+    "ram", "sling"],
    "waves": [
     [
      [

@@ -25,7 +25,7 @@ ONCE = 'claudia'; hers = {cue: mine for cue, all in table.items() if (mine := [v
 table = {cue: rest for cue, all in table.items() if (rest := [v for v in all if v['who'] != ONCE])}; loops = idle.pop(ONCE, [])
 if loops:
     pack = f'{game}/packs/{ONCE}'; os.makedirs(pack, exist_ok=True); path = f'{pack}/pack.json'; was = open(path).read() if os.path.exists(path) else ''
-    data = dict(format=1, id=ONCE, version=json.loads(was)['version'] if was else 1, title='Claudia', cast={ONCE: dict(name='Claudia', role='Station computer', hue='#b9a8ff', idles=loops)}, comments={c: [{k: v[k] for k in ('clip', 'who', 'words', 'with', 'after') if k in v} for v in a] for c, a in hers.items()})
+    data = dict(format=1, id=ONCE, version=json.loads(was)['version'] if was else 1, title='Claudia', cast={ONCE: dict(name='Claudia', role='Station computer', hue='#b9a8ff', idles=loops)}, comments={c: [{k: v[k] for k in ('clip', 'who', 'words', 'with', 'after', 'mission') if k in v} for v in a] for c, a in hers.items()})
     clips = {f'clip-{c}.mp4': f'{src}/clips/{c}.mp4' for c in loops + [v['clip'] for a in hers.values() for v in a]}
     for name, a in clips.items():
         b = f'{pack}/{name}'
@@ -39,7 +39,7 @@ TALKS = 'crew-talk'; path = f'{src}/scenes.json'; scenes = [s for s in json.load
 if scenes:
     pack = f'{game}/packs/{TALKS}'; os.makedirs(pack, exist_ok=True); path = f'{pack}/pack.json'; was = open(path).read() if os.path.exists(path) else ''; comments = {}; new = False
     for s in scenes:
-        first, *rest = [{k: c[k] for k in ('clip', 'who', 'words')} for c in s['clips']]; comments.setdefault(s['cue'], []).append({**first, 'with': s['crew'], **({'after': s['after']} if 'after' in s else {}), 'then': rest})
+        first, *rest = [{k: c[k] for k in ('clip', 'who', 'words')} for c in s['clips']]; comments.setdefault(s['cue'], []).append({**first, 'with': s['crew'], **{k: s[k] for k in ('after', 'mission') if k in s}, 'then': rest})
         for c in s['clips']:
             a, b = f"{src}/clips/{c['clip']}.mp4", f"{pack}/clip-{c['clip']}.mp4"
             if not os.path.exists(b) or not filecmp.cmp(a, b, shallow=False): shutil.copyfile(a, b); changed.append(b[len(game) + 1:]); new = True
@@ -50,7 +50,7 @@ for versions in table.values():
     for v in versions: bring(v['clip'])
 for loops in idle.values():
     for clip in loops: bring(clip)
-rows = ',\n'.join(f'  {json.dumps(cue)}: [' + ', '.join('{ ' + ', '.join(f'{k}: {json.dumps(v[k], ensure_ascii=False)}' for k in ('clip', 'who', 'words', 'with', 'after') if k in v) + ' }' for v in versions) + ']' for cue, versions in table.items())
+rows = ',\n'.join(f'  {json.dumps(cue)}: [' + ', '.join('{ ' + ', '.join(f'{k}: {json.dumps(v[k], ensure_ascii=False)}' for k in ('clip', 'who', 'words', 'with', 'after', 'mission') if k in v) + ' }' for v in versions) + ']' for cue, versions in table.items())
 loops = ', '.join(f"{who}: [{', '.join(repr(RENAMED.get(c, c)) for c in clips)}]" for who, clips in idle.items())
 path = f'{game}/clips.js'; s = open(path).read()
 s, n = re.subn(r'const MORE = \{.*?\n?\};', lambda _: 'const MORE = {\n' + rows + ',\n};', s, count=1, flags=re.S)

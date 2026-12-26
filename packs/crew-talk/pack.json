@@ -1,0 +1,382 @@
+{
+ "format": 1,
+ "id": "crew-talk",
+ "version": 1,
+ "title": "Crew talk",
+ "about": "The crew answer each other.",
+ "comments": {
+  "wave": [
+   {
+    "clip": "scene-wave-1a",
+    "who": "tam",
+    "words": "How many this time, Pip?",
+    "with": [
+     "marsh",
+     "pip",
+     "tam"
+    ],
+    "then": [
+     {
+      "clip": "scene-wave-1b",
+      "who": "pip",
+      "words": "Pip counts all of them. All of them is the answer!"
+     },
+     {
+      "clip": "scene-wave-1c",
+      "who": "marsh",
+      "words": "Good enough. Weapons ready."
+     }
+    ]
+   },
+   {
+    "clip": "scene-wave-2a",
+    "who": "claudia",
+    "words": "I have a prediction about this wave. Do you want to hear it?",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "then": [
+     {
+      "clip": "scene-wave-2b",
+      "who": "marsh",
+      "words": "Is it good news, Claudia?"
+     },
+     {
+      "clip": "scene-wave-2c",
+      "who": "claudia",
+      "words": "It is accurate news, Commander."
+     }
+    ]
+   }
+  ],
+  "clear": [
+   {
+    "clip": "scene-clear-1a",
+    "who": "pip",
+    "words": "Is it over? Can Pip come out now?",
+    "with": [
+     "pip",
+     "tam"
+    ],
+    "then": [
+     {
+      "clip": "scene-clear-1b",
+      "who": "tam",
+      "words": "Were you hiding in my toolbox again?"
+     },
+     {
+      "clip": "scene-clear-1c",
+      "who": "pip",
+      "words": "It is a very good toolbox!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-clear-2a",
+    "who": "marsh",
+    "words": "Claudia, how did we do?",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "then": [
+     {
+      "clip": "scene-clear-2b",
+      "who": "claudia",
+      "words": "Better than I calculated. I checked it three times."
+     },
+     {
+      "clip": "scene-clear-2c",
+      "who": "marsh",
+      "words": "That's the nicest thing you've said all day."
+     }
+    ]
+   }
+  ],
+  "frozen": [
+   {
+    "clip": "scene-frozen-1a",
+    "who": "tam",
+    "words": "A tower's frozen. Nobody lick it.",
+    "with": [
+     "pip",
+     "tam"
+    ],
+    "then": [
+     {
+      "clip": "scene-frozen-1b",
+      "who": "pip",
+      "words": "Pip does not have a tongue."
+     },
+     {
+      "clip": "scene-frozen-1c",
+      "who": "tam",
+      "words": "Then you're the safest one here, buddy."
+     }
+    ]
+   }
+  ],
+  "boss": [
+   {
+    "clip": "scene-boss-1a",
+    "who": "pip",
+    "words": "That ship is very big. Can we ask it to leave?",
+    "with": [
+     "claudia",
+     "marsh",
+     "pip"
+    ],
+    "then": [
+     {
+      "clip": "scene-boss-1b",
+      "who": "claudia",
+      "words": "I asked politely. It did not answer."
+     },
+     {
+      "clip": "scene-boss-1c",
+      "who": "marsh",
+      "words": "Then we answer. All guns on the mothership!"
+     }
+    ]
+   }
+  ],
+  "corehit": [
+   {
+    "clip": "scene-corehit-1a",
+    "who": "tam",
+    "words": "Who left the door open?",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "then": [
+     {
+      "clip": "scene-corehit-1b",
+      "who": "claudia",
+      "words": "Nobody did. They made their own door."
+     },
+     {
+      "clip": "scene-corehit-1c",
+      "who": "tam",
+      "words": "Well, that's just rude."
+     }
+    ]
+   }
+  ],
+  "corelow": [
+   {
+    "clip": "scene-corelow-1a",
+    "who": "pip",
+    "words": "Tam, is the core going to be okay?",
+    "with": [
+     "marsh",
+     "pip",
+     "tam"
+    ],
+    "then": [
+     {
+      "clip": "scene-corelow-1b",
+      "who": "tam",
+      "words": "As long as I'm standing next to it, buddy."
+     },
+     {
+      "clip": "scene-corelow-1c",
+      "who": "marsh",
+      "words": "Then let's make sure nothing else gets near it."
+     }
+    ]
+   }
+  ],
+  "bossdown": [
+   {
+    "clip": "scene-bossdown-1a",
+    "who": "tam",
+    "words": "Tell me somebody recorded that!",
+    "with": [
+     "claudia",
+     "marsh",
+     "tam"
+    ],
+    "then": [
+     {
+      "clip": "scene-bossdown-1b",
+      "who": "claudia",
+      "words": "I recorded it from nine angles."
+     },
+     {
+      "clip": "scene-bossdown-1c",
+      "who": "marsh",
+      "words": "Play it again at dinner."
+     }
+    ]
+   }
+  ],
+  "comet": [
+   {
+    "clip": "scene-comet-1a",
+    "who": "claudia",
+    "words": "A comet. Very fast. Very bad manners.",
+    "with": [
+     "claudia",
+     "pip",
+     "tam"
+    ],
+    "then": [
+     {
+      "clip": "scene-comet-1b",
+      "who": "pip",
+      "words": "Pip blinked! Where did it go?"
+     },
+     {
+      "clip": "scene-comet-1c",
+      "who": "tam",
+      "words": "Don't blink, Pip!"
+     }
+    ]
+   }
+  ],
+  "ice": [
+   {
+    "clip": "scene-ice-1a",
+    "who": "marsh",
+    "words": "Ice coming in. What melts ice, Tam?",
+    "with": [
+     "claudia",
+     "marsh",
+     "tam"
+    ],
+    "then": [
+     {
+      "clip": "scene-ice-1b",
+      "who": "tam",
+      "words": "Lasers, boss. And my chili."
+     },
+     {
+      "clip": "scene-ice-1c",
+      "who": "claudia",
+      "words": "I have seen his chili. Use the lasers."
+     }
+    ]
+   }
+  ],
+  "needupgrade": [
+   {
+    "clip": "scene-needupgrade-1a",
+    "who": "tam",
+    "words": "Captain, that tower could use some love.",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "then": [
+     {
+      "clip": "scene-needupgrade-1b",
+      "who": "claudia",
+      "words": "He means an upgrade, Captain."
+     },
+     {
+      "clip": "scene-needupgrade-1c",
+      "who": "tam",
+      "words": "I mean love. And an upgrade."
+     }
+    ]
+   }
+  ],
+  "chat": [
+   {
+    "clip": "scene-chat-1a",
+    "who": "claudia",
+    "words": "Your move, Commander. You have been thinking for two days.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "then": [
+     {
+      "clip": "scene-chat-1b",
+      "who": "marsh",
+      "words": "I'm letting you worry."
+     },
+     {
+      "clip": "scene-chat-1c",
+      "who": "claudia",
+      "words": "It is working. I hate that."
+     }
+    ]
+   },
+   {
+    "clip": "scene-chat-2a",
+    "who": "pip",
+    "words": "Claudia, do you dream?",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "then": [
+     {
+      "clip": "scene-chat-2b",
+      "who": "claudia",
+      "words": "Only about very large numbers. They are good dreams."
+     },
+     {
+      "clip": "scene-chat-2c",
+      "who": "pip",
+      "words": "Pip dreams about soup!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-chat-3a",
+    "who": "marsh",
+    "words": "Tam, what is that smell?",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "then": [
+     {
+      "clip": "scene-chat-3b",
+      "who": "tam",
+      "words": "That's lunch, boss."
+     },
+     {
+      "clip": "scene-chat-3c",
+      "who": "marsh",
+      "words": "That's not lunch. That's an alarm."
+     }
+    ]
+   }
+  ],
+  "win": [
+   {
+    "clip": "scene-win-1a",
+    "who": "marsh",
+    "words": "We did it. Is everyone still here?",
+    "with": [
+     "claudia",
+     "marsh",
+     "pip",
+     "tam"
+    ],
+    "then": [
+     {
+      "clip": "scene-win-1b",
+      "who": "pip",
+      "words": "Pip is here! All of Pip!"
+     },
+     {
+      "clip": "scene-win-1c",
+      "who": "tam",
+      "words": "Here, and very hungry!"
+     },
+     {
+      "clip": "scene-win-1d",
+      "who": "claudia",
+      "words": "Here. And very proud of you, Captain."
+     }
+    ]
+   }
+  ]
+ }
+}

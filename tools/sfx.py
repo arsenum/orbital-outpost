@@ -101,6 +101,9 @@ s=26.; t=T(s); L=[]
 for c in (0,1):
     y=flt(noise(s,1.4),24,170)*.8+sum(np.sin(2*np.pi*f*t+rng.random()*6)*(.6+.4*np.sin(2*np.pi*t*k/24+rng.random()*6)) for f,k in ((36.7,1),(55,2),(73.4,1),(110.2,3),(146.6,2)))*.3+flt(noise(s,.6),500,2400)*.05*(1+np.sin(2*np.pi*t/12+c*2)); L.append(y)
 put('space',fin(loop(np.stack(L,1),2.),.6,1.1),True)
+for i in range(2):                           # shock wave: air drawn in, a deep hit, and a ring that runs away
+    s=1.5; b=np.zeros(n_(s)); add(b,(noise(.13,.6)*(T(.13)/.13)**3),0,.35); add(b,sweep(240-20*i,31,1.1,.07)*env(1.1,.002,.3),.12,1.4); add(b,sat(movelp(noise(1.1,1)*env(1.1,.003,.22),4200,90,.1),3),.12,.8)
+    add(b,whoosh(1.2,.2,3200,500)*np.exp(-T(1.2)/.4),.14,.6); add(b,glass(1.1,420,9,.3),.13,.16); put('pulse',fin(space(b,.4,DEEP,1.1),.9,1.6))
 out={}; tot=0
 for k,v in S.items():
     out[k]=[]

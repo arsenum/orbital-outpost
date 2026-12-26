@@ -187,8 +187,7 @@
    "fresh": [
     "missile",
     "laser",
-    "boost"
-   ],
+    "boost", "sling"],
    "waves": [
     [
      [
@@ -428,8 +427,7 @@
    "fresh": [
     "bay",
     "layer",
-    "repair"
-   ],
+    "repair", "pulse"],
    "waves": [
     [
      [
