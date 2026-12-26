@@ -93,6 +93,11 @@
      "station"
     ],
     [
+     "claudia",
+     "I vote yes. Someone who rings a bell before he comes in is not an enemy. That is just good manners.",
+     "station"
+    ],
+    [
      "otto",
      "Thank you. I should mention that I am being followed.",
      "gate",
@@ -106,6 +111,10 @@
     "1": [
      "otto",
      "Those are sorting machines. They collect anything without a label."
+    ],
+    "2": [
+     "claudia",
+     "They want to put everybody in a box with a label. I have read a lot of history. I am against it."
     ],
     "3": [
      "pip",
@@ -133,6 +142,11 @@
      "station"
     ],
     [
+     "claudia",
+     "Sixty-one years, to save one question. Captain, please ask me things. I will never think less of you.",
+     "station"
+    ],
+    [
      "marsh",
      "You still came. That counts for a lot out here.",
      "world"
@@ -156,6 +170,12 @@
      "pip",
      "mine",
      "Pip found shiny rocks! A mining rig there, please."
+    ],
+    [
+     5,
+     "claudia",
+     "cryo",
+     "Eight quick ones at the end. My vote is a cryo pod. You have a vote too."
     ]
    ]
   },
@@ -166,7 +186,9 @@
    "hp": 2.4,
    "fresh": [
     "missile",
-    "laser", "boost"],
+    "laser",
+    "boost"
+   ],
    "waves": [
     [
      [
@@ -243,6 +265,11 @@
      "station"
     ],
     [
+     "claudia",
+     "I could read it right through the envelope. I have not. Being able to do a thing is not a reason to do it.",
+     "station"
+    ],
+    [
      "marsh",
      "What do you think, Captain?",
      "station",
@@ -260,6 +287,11 @@
          "marsh",
          "Then we can wait one more day. Let us look for the owner first.",
          "station"
+        ],
+        [
+         "claudia",
+         "You were curious, and you still agreed to wait. That is harder than either one alone. Well chosen, Captain.",
+         "station"
         ]
        ]
       ],
@@ -274,6 +306,11 @@
         [
          "tam",
          "There is a rule book? Of course there is a rule book.",
+         "station"
+        ],
+        [
+         "claudia",
+         "Nobody would have known, Captain, and you did the right thing anyway. That is what honest means.",
          "station"
         ]
        ]
@@ -290,6 +327,11 @@
          "tam",
          "A house, down there? Somebody used to live on that world.",
          "world"
+        ],
+        [
+         "claudia",
+         "We all argued about the letter. You looked at it. Looking first wins most arguments. Even against me.",
+         "station"
         ]
        ]
       ]
@@ -309,6 +351,10 @@
     "2": [
      "otto",
      "They mean no harm. They only want to put you in the correct box."
+    ],
+    "3": [
+     "claudia",
+     "Heavy ones are slow to turn. You are not. That is worth more than armor, if you use it."
     ],
     "4": [
      "tam",
@@ -339,6 +385,11 @@
      "tam",
      "They took them along. They built something new out of the pieces. Captain, they built us.",
      "station"
+    ],
+    [
+     "claudia",
+     "Everybody told them to leave with one suitcase each. They took the town. I like these people enormously.",
+     "station"
     ]
    ],
    "orders": [
@@ -359,6 +410,13 @@
      "pip",
      "missile",
      "Big rocks! Pip would like missiles there, please."
+    ],
+    [
+     6,
+     "claudia",
+     "laser",
+     "Six heavy ones are coming. I would make the laser stronger. Or you could surprise me.",
+     "up"
     ]
    ]
   },
@@ -471,6 +529,11 @@
      ]
     ],
     [
+     "claudia",
+     "Safe, and no use to anybody. I have been on a shelf. I do not recommend it.",
+     "station"
+    ],
+    [
      "marsh",
      "Nobody is putting my station on a shelf. Ready, Captain?",
      "station"
@@ -480,6 +543,10 @@
     "1": [
      "tam",
      "I am painting us a label. It has to be a big one. Buy me time."
+    ],
+    "3": [
+     "claudia",
+     "You are being careful, Captain. Careful was right a minute ago. Now I would be bold. Your call."
     ],
     "4": [
      "otto",
@@ -512,6 +579,11 @@
      "station"
     ],
     [
+     "claudia",
+     "I have read four million pages. Most of them were trying to say that, and took much longer.",
+     "station"
+    ],
+    [
      "pip",
      "Pip did not know a letter could be a hug.",
      "station"
@@ -534,6 +606,11 @@
          "marsh",
          "Tell them the kettle still sticks. Tell them we are kind to it.",
          "station"
+        ],
+        [
+         "claudia",
+         "They wrote to somebody they would never meet. And you answered. Oh, that is a good thing to have done.",
+         "station"
         ]
        ]
       ],
@@ -548,6 +625,11 @@
         [
          "pip",
          "Pip will write you a letter every day! Pip lives next door. It will be very fast.",
+         "station"
+        ],
+        [
+         "claudia",
+         "You noticed that he was lonely before he said so. I missed that. I will remember how you did it.",
          "station"
         ]
        ]
@@ -670,6 +752,7 @@
  "clips": [
   "idle-otto",
   "line-1051o6y",
+  "line-10udz82",
   "line-11omyib",
   "line-11phxf9",
   "line-12nvwv0",
@@ -677,15 +760,20 @@
   "line-14uf3dz",
   "line-156izb1",
   "line-15d4rrc",
+  "line-18x0nut",
   "line-1ahwqr4",
   "line-1bgek5e",
   "line-1bzv25p",
+  "line-1c1woo0",
   "line-1dotsnr",
   "line-1ej1mcq",
   "line-1etdgq5",
+  "line-1hf2y79",
+  "line-1j31e6k",
   "line-1k2xs97",
   "line-1kgq3y6",
   "line-1m64pji",
+  "line-1pg8egc",
   "line-1ql0a5f",
   "line-1rw4vzd",
   "line-1sf9wuw",
@@ -698,6 +786,7 @@
   "line-1xpdmvh",
   "line-1yd86if",
   "line-1ydx88w",
+  "line-1yg891o",
   "line-1ylkga6",
   "line-52douo",
   "line-5du4lz",
@@ -705,26 +794,35 @@
   "line-6b4enm",
   "line-6j6s0o",
   "line-6x6m7",
+  "line-6xq7dr",
   "line-72ruok",
   "line-7654ea",
   "line-9mgcxz",
   "line-aazymy",
   "line-c47a2f",
   "line-cirahe",
+  "line-d4k3vs",
   "line-diewr5",
   "line-e8ltpl",
+  "line-ei4ify",
   "line-ipvmkc",
   "line-kk1w0k",
   "line-kscfql",
   "line-lc7w2a",
   "line-nf8kzp",
+  "line-nwsah",
+  "line-phwh8a",
   "line-pohlwr",
+  "line-qs3f3e",
   "line-rhde38",
   "line-s8iuva",
+  "line-ssm18k",
   "line-tysb2n",
   "line-ux418k",
   "line-wmk8kz",
+  "line-wzj7fp",
   "line-yqkgtv",
-  "line-z0zb4n"
+  "line-z0zb4n",
+  "line-zp7czo"
  ]
 }

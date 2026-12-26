@@ -73,12 +73,12 @@ body.learning #cast{display:none}#lends{display:flex;justify-content:space-betwe
     if (g.order.seen !== g.towers.length + (g.pads || 0) * 100) { g.order.seen = g.towers.length + (g.pads || 0) * 100; g.order.spot = level() === 'explorer' || s.hint > 1 ? suggest(g.order.raw) : -1; }
     hint.hidden = level() === 'explorer' || s.hint > 1 || $('order').hidden; return true;
   };
-  hint.onclick = () => { const l = next(), s = g.L; if (!l || !s) return; s.hint = (s.hint || 0) + 1; if (s.hint === 1) { radio(l.hint); hint.textContent = 'Show me a good rock'; } else if (g.order) { g.order.seen = -1; hint.textContent = 'Give me a hint'; } };
+  hint.onclick = () => { const l = next(), s = g.L; if (!l || !s) return; s.hint = (s.hint || 0) + 1; if (s.hint === 1) { if (fitsCall(...l.hint)) radio(l.hint); else say(l.hint[1]); hint.textContent = 'Show me a good rock'; } else if (g.order) { g.order.seen = -1; hint.textContent = 'Give me a hint'; } };
 
   // ---------- The panel ----------
   function open() { api.open = true; turn++; action(false); holding = null; layStop(); unpick(); hush(); crew.next = null; talkers.battle.cut(); document.body.classList.add('learning'); paused = true; box.className = level(); box.hidden = false; call.start(); call.mute(mute); for (const e of [sky, opts, acts]) e.replaceChildren(); return turn; }
   function close() { api.open = false; turn++; call.stop(); box.hidden = true; document.body.classList.remove('learning'); paused = false; }
-  const choose = (w, text) => { const id = lineId(w, text), clip = 'line-' + id; return MORE[clip] ? version(clip, w, text) || { who: w, words: text } : { clip: LINES.has(id) && clip, who: w, words: text }; };   // a version not heard yet; without `clip` only the words are shown
+  const choose = (w, text) => { const id = lineId(w, text), clip = 'line-' + id; return !onCall(w) ? { who: w, words: text } : MORE[clip] ? version(clip, w, text) || { who: w, words: text } : { clip: LINES.has(id) && clip, who: w, words: text }; };   // a version not heard yet; without `clip` only the words are shown
   async function speak([w, text], mine, v = choose(w, text)) {   // the talking video when there is one, otherwise only the words: never a still face
     if (mine !== turn) return; const c = CAST[w]; text = v.words; panel.style.setProperty('--hue', c.hue); name.textContent = c.name; words.textContent = text; const only = () => { panel.classList.add('plain'); return new Promise(r => setTimeout(r, 1200 + text.length * 55)); };
     if (!v.clip) return only(); panel.classList.remove('plain'); const how = await call.say(w, v.clip, { weight: 9, ttl: 20 }); if (how === 'played' || how === 'cut') markHeard(v.clip, w); if (mine === turn && how !== 'played' && how !== 'cut') return only();

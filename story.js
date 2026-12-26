@@ -13,8 +13,9 @@ const tale = { on: false, lines: [], i: 0, t: 0, done: null, was: '', radio: [],
 function voice(who, text, call) {         // every line is spoken by its talking video; a line that has none yet, or whose video cannot play, is written only
   hushVoice(); const id = lineId(who, text), solo = call === talkers.scene, box = $('sbox').classList;
   const plain = () => { tale.heard = tale.video = null; if (solo) box.add('plain'); else { call.note(CAST[who].name, text); tale.left = 3.5 + text.length * .06; } };
+  if (!solo && !fitsCall(who, text)) { tale.left = 0; return; }
   if (!LINES.has(id)) return plain(); if (solo) { box.remove('plain'); call.focus(who); }
-  const mine = tale.video = { id }; tale.heard = id; const v = solo ? { clip: 'line-' + id, who, words: '' } : version('line-' + id, who, text); if (!v) { tale.heard = tale.video = null; tale.left = 0; return; } call.say(v.who, v.clip, { weight: solo ? 9 : 3, ttl: 20, words: v.words }).then(how => { if (tale.video !== mine) return; tale.heard = tale.video = null; if (how === 'played') tale.gap = 1.1; else plain(); });
+  const mine = tale.video = { id }; tale.heard = id; const v = solo ? { clip: 'line-' + id, who, words: '' } : version('line-' + id, who, text); if (!v) { tale.heard = tale.video = null; tale.left = 0; return; } call.say(v.who, v.clip, { weight: solo ? 9 : 3, ttl: 20, words: v.words, still: solo ? null : () => fitsCall(who, text) }).then(how => { if (tale.video !== mine) return; tale.heard = tale.video = null; if (how === 'played') tale.gap = 1.1; else if (solo || fitsCall(who, text)) plain(); else tale.left = 0; });
 }
 function hushVoice() { if (tale.video) for (const c of [talkers.scene, talkers.battle]) c.cut(); tale.heard = tale.video = null; talkers.battle.note(); }
 async function fetchLines(...lists) { for (const [who, text] of lists.flat()) { const id = lineId(who, text); if (LINES.has(id)) await CrewCall.fetch(clipUrl('line-' + id)); } }   // a mission's videos load ahead, one by one
@@ -50,12 +51,12 @@ function sceneTick(dt) {
   for (const f of g.foes) { f.d += FOES[f.k].speed * .16 * dt; put3(g, f); } const a = g.foes[0]; if (a) { film3.x = a.x; film3.y = a.y - film3.d * (tall ? .2 : .1); film3.z = a.z; }
 }
 // ---------- Radio: short lines during a battle, which never stop the game ----------
-function radio(line) { if (line) tale.radio.push(line); }
+function radio(line) { if (line && fitsCall(line[0], line[1])) { line = [line[0], line[1]]; line.wave = g.wave; tale.radio.push(line); } }      // someone who was dropped from the call stays silent
 function hush() { tale.radio.length = 0; tale.left = 0; hushVoice(); }
 function radioTick(dt) {
   if (tale.heard && tale.left > 0) tale.left = Math.max(tale.left, .9);   // stays up until the voice is done
   if (tale.left > 0 && (tale.left -= dt) <= 0) talkers.battle.note();
-  if (tale.left > 0 || !tale.radio.length) return; const [who, text] = tale.radio.shift();
+  if (tale.left > 0 || !tale.radio.length) return; const line = tale.radio.shift(), [who, text] = line; if (line.wave !== g.wave) return;      // the moment has passed
   voice(who, text, talkers.battle); if (tale.video) tale.left = 1;
 }
 
