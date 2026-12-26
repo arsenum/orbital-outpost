@@ -104,7 +104,7 @@ function arrange() {
 function resize() {
   arrange();
   const w = innerWidth, h = innerHeight; if (!w || !h || !g) return;
-  tall = h > w * .95; gl.setPixelRatio(Math.min(devicePixelRatio || 1, quality, Math.max(1, Math.sqrt((matchMedia('(pointer: coarse)').matches ? 3.2e6 : 9e6) / (w * h)))));      // a tablet's whole screen in full detail takes 400 MB; this much looks the same and takes half gl.setSize(w, h, false);
+  tall = h > w * .95; gl.setPixelRatio(Math.min(devicePixelRatio || 1, quality, Math.max(1, Math.sqrt((matchMedia('(pointer: coarse)').matches ? 3.2e6 : 9e6) / (w * h))))); gl.setSize(w, h, false);      // a tablet's whole screen in full detail takes 400 MB; this much looks the same and takes half
   const r = Math.min(devicePixelRatio || 1, 2); tags.width = w * r; tags.height = h * r; tx.setTransform(r, 0, 0, r, 0, 0);
   film.setSize(cv.width, cv.height); for (const l of chain) for (const q of [l.a, l.b]) q.setSize(Math.max(2, cv.width / l.div | 0), Math.max(2, cv.height / l.div | 0)); for (const q of soft) q.setSize(cv.width / 2 | 0, cv.height / 2 | 0); deepT.setSize(cv.width / 2 | 0, cv.height / 2 | 0); for (const q of streak) q.setSize(Math.max(2, cv.width / 8 | 0), Math.max(2, cv.height / 8 | 0));
   cam.aspect = w / h; cam.updateProjectionMatrix();
