@@ -87,7 +87,7 @@ const CrewCall = (() => {
     function fadeOut(v, ms) { const from = v.volume, t0 = performance.now(); return new Promise(done => { const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); v.volume = from * (1 - k); k < 1 ? setTimeout(step, 16) : done(); }; step(); }); }
 
     async function turn(line) {
-      now = line; const t = tile(line.who), guest = t.f.classList.contains('off'); t.f.classList.remove('off'); t.f.classList.add('on'); rest(t);
+      now = line; const t = tile(line.who); t.f.classList.remove('off'); t.f.classList.add('on'); rest(t);
       if (solo) spot(t); const v = line.v; v.muted = muted; v.volume = 1; t.f.insertBefore(v, t.f.lastChild); line.t = t;
       let how = 'played';
       try {
@@ -99,7 +99,7 @@ const CrewCall = (() => {
         how = await Promise.race([ended, gone]); if (how === 'cut') await fadeOut(v, 90); }
       } catch (e) { how = 'failed'; report(`${line.id} did not play (${e.name} ${e.message})`); }
       words.textContent = ''; if (t.noIdle) t.f.classList.add('wait'); else { rest(t, 0); const a = v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE * 1.4, fill: 'forwards' }); await Promise.race([a.finished.catch(() => {}), wait(FADE * 2)]); }
-      v.pause(); v.remove(); v.removeAttribute('src'); v.load(); if (!solo) t.f.classList.remove('on'); if (guest && !t.stay && !solo) { t.f.classList.add('off'); t.rest.pause(); }
+      v.pause(); v.remove(); v.removeAttribute('src'); v.load(); if (!solo) t.f.classList.remove('on'); if (!t.stay && !solo) { t.f.classList.add('off'); t.rest.pause(); }
       now = null; quietAt = performance.now() + (how === 'cut' ? 60 : GAP); line.done(how);
       if (!queue.length) api.onturn?.(null, null); next();
     }
@@ -121,7 +121,7 @@ const CrewCall = (() => {
     function spot(t) { for (const o of tiles.values()) if (o !== t) { o.f.classList.remove('on'); o.rest.pause(); } t.f.classList.remove('off'); t.f.classList.add('on'); }
     api.focus = who => { const t = tile(who); spot(t); rest(t); };
     api.idle = who => { const t = tile(who); t.stay = true; t.f.classList.remove('off'); rest(t); };
-    api.leave = who => { const t = tiles.get(who); if (!t) return; t.stay = false; if (now?.who !== who) { t.f.classList.add('off'); t.rest.pause(); } };
+    api.leave = who => { const t = tiles.get(who); if (!t) return; t.stay = false; queue = queue.filter(l => l.who !== who || (l.done('dropped'), false)); if (now?.who !== who) { t.f.classList.add('off'); t.rest.pause(); } };
     api.note = (name, text) => { words.textContent = name ? `${name}: ${text}` : ''; };      // a line without a video is written, never shown over a still face
     api.cut = () => { if (solo) { for (const l of queue) l.done('dropped'); queue = []; } now?.cut?.(); };      // in a scene the next line replaces everything that was waiting
     Object.defineProperty(api, 'length', { get: () => now?.begun && isFinite(now.v.duration) ? now.v.duration : 0 });

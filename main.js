@@ -428,7 +428,7 @@ function events() {
       if (sel && sel.hp <= 0) unpick();
     }
     if (mode !== 'play') continue;
-    if (e.e === 'bite') { shake = 1; flash(e, 4, .5); burst(e, 90, 4, rgb.fire, .8, .14); ring3(e, 2.4, .6); boom(e, 2.2, 1.4); warp(e, 5, .7, .035); fx('hit', null, g.lives < 6 ? 1 : .7); g.lives > 0 && cue(g.lives < 6 ? 'corelow' : 'corehit'); if (sel && sel.hp <= 0) unpick(); }
+    if (e.e === 'bite') { shake = 1; flash(e, 4, .5); burst(e, 90, 4, rgb.fire, .8, .14); ring3(e, 2.4, .6); boom(e, 2.2, 1.4); warp(e, 5, .7, .035); fx('hit', null, g.lives < 6 ? 1 : .7); g.lives > 0 && cue(g.lives < 6 && hasNew('corelow') ? 'corelow' : 'corehit'); if (sel && sel.hp <= 0) unpick(); }
     if (e.e === 'clear') { say(`Wave ${g.wave} cleared. You earned ${e.pay} credits.`); fx('clear'); cue('clear'); keep(); if (g.q === undefined && g.wave > (best[g.m] || 0)) { best[g.m] = g.wave; store.set('best', best); } }
     if (e.e === 'win') { fx('win'); if (g.q === undefined) cue('win'); finish(true); }
     if (e.e === 'lose') { fx('lose'); cue('lose'); finish(false); }

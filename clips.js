@@ -15,7 +15,7 @@ const CLIPS = {
   win: ['marsh', "It's over. The station held. I've never been prouder of a crew.", 5, 7], lose: ['marsh', "We've lost the core. All hands, abandon station. Go, go!", 5, 8],
 };
 const LINES = new Set('izykfx 1rsojpg wmz2lq 16mv8zr azh95d 1pueszx 7txms8 1lw3e0n j9s0v5'.split(' '));                               // story and radio lines that have their own talking video, by lineId
-const crew = { next: null, wait: 0, last: {}, quiet: 3, look: 0, seen: new Set(), t: 0, on: false };
+const crew = { next: null, wait: 0, last: {}, at: {}, quiet: 3, look: 0, seen: new Set(), t: 0, on: false };
 const callCast = Object.fromEntries(Object.entries(CAST).map(([k, c]) => [k, { name: c.name, hue: c.hue  }]));
 const IDLES = { marsh: ['idle2-marsh', 'idle-marsh-2', 'idle-marsh-3'], tam: ['idle2-tam', 'idle-tam-2', 'idle-tam-3'], pip: ['idle-pip', 'idle-pip-2', 'idle-pip-3'], keeper: ['idle-keeper', 'idle-keeper-2'] };   // listening loops; with several, a random one follows each time
 const MORE = {
@@ -61,10 +61,30 @@ const MORE = {
 const heard = store.get('heard', {});                    // which versions this player has heard, kept between battles
 const told = store.get('told', {}), toldBy = () => players.now ? nameCode(players.now) : '';      // Claudia never plays a clip twice for the same player: { player: [clips] }
 const unheard = v => v.who !== 'claudia' || !told[toldBy()]?.includes(v.clip);
-const hasNew = (id, who = CLIPS[id]?.[0], words = CLIPS[id]?.[1]) => named(id).some(unheard) || (MORE[id] || (words ? [{ clip: id, who, words }] : [])).some(unheard);
-const thank = (who, i) => { const said = THANKS[who][i], id = 'line-' + lineId(who, said); if (!MORE[id] || hasNew(id)) radio([who, said]); };      // a thank-you; Claudia stays quiet when the player knows all of hers
+// A comment is only made while it is true. HOLDS: what a whole comment needs, checked when it is asked for and again when its video starts. NEEDS: what single versions need on top.
+const has = k => g.towers.some(t => t.k === k), foe = (...ks) => g.foes.some(f => ks.includes(f.k)), many = k => g.foes.filter(f => f.k === k).length + g.queue.filter(q => q.k === k).length, since = id => crew.t - (crew.at[id] ?? -1e9);
+const lacks = k => allowed(k) && !has(k), pays = k => g.coins >= TOWERS[k].cost, farEnd = () => g.towers.some(t => { for (let d = g.len * .82; d < g.len; d += .25) if (TOWERS[t.k].range && dist(at(g, d), t) <= TOWERS[t.k].range) return true; return false; });
+const HOLDS = {
+  wave: () => busy(g), lastwave: () => busy(g) && g.wave === g.total, clear: () => !busy(g) && !g.over && $('end').hidden, firstbuild: () => g.towers.length === 1, praise: () => since('praise') < 4, corehit: () => since('corehit') < 9, corelow: () => g.lives > 0 && g.lives < 6,
+  leak: () => g.foes.some(f => f.d > g.len * .75 && f.k !== 'shard' && f.k !== 'chunk'), comet: () => foe('comet'), 'tam-comet': () => foe('comet'), ice: () => foe('ice') && g.towers.length > 0, rocks: () => foe('rock') && many('rock') > 1, carrier: () => foe('carrier'),
+  frozen: () => lacks('repair') && since('frozen') < 3, 'pip-frozen': () => since('pip-frozen') < 3, boss: () => foe('boss'), 'keeper-boss': () => foe('boss') && story.id === HOME && (g.q !== undefined || store.get(mine('fate'), null) === null), bossdown: () => !foe('boss') && since('bossdown') < 9, escape: () => g.foes.length > 3,
+  needlaser: () => g.foes.some(f => FOES[f.k].armor > 2) && lacks('laser') && pays('laser'), needmissile: () => g.foes.length > 9 && lacks('missile') && pays('missile'), needcryo: () => g.foes.some(f => FOES[f.k].speed > 1.3 && !FOES[f.k].icy) && lacks('cryo') && pays('cryo'),
+  needtowers: () => g.wave > 1 && g.towers.length < 2 + g.wave * .6 && g.coins >= 60 && g.rt.rocks.some((_, i) => free(g, i)), needlayer: () => g.wave > 3 && lacks('layer') && pays('layer') && !farEnd(), needmine: () => g.wave > 1 && g.coins < 90 && lacks('mine'), needupgrade: () => g.towers.some(t => upCost(t) && g.coins > upCost(t) * 1.25),
+  chat: () => !g.foes.length, win: () => g.won, lose: () => g.over && !g.won,
+};
+const NEEDS = {
+  wave: () => g.towers.length > 0, 'wave-3': () => g.wave > 1, 'wave-4': () => g.wave > 1, 'wave-6': () => g.queue.length + g.foes.length > 9, 'wave-7': () => g.wave > 1, comet: () => has('laser'), 'tam-comet-2': () => false, ice: () => many('ice') > 1, 'ice-2': () => has('laser'), 'ice-3': () => many('ice') > 1,
+  'carrier-3': () => g.foes.length > 1, corelow: () => g.lives < 3, 'corelow-2': () => g.lives < 3, 'corehit-6': () => busy(g), needlaser: () => has('blaster'), 'needlaser-2': () => has('blaster'), 'goodmix-2': () => has('cryo') && has('laser') && has('missile'),
+  firstbuild: () => { const t = g.towers[0]; return TOWERS[t.k].range > 0 && g.rt.rocks.filter((_, i) => i !== t.rock && reach(g, t.k, i) > reach(g, t.k, t.rock)).length < g.rt.rocks.length / 3; }, 'firstbuild-2': () => TOWERS[g.towers[0].k].range > 0,
+  'goodmine-5': () => g.total - g.wave > 4, 'chat-8': () => { for (let n = g.wave + 1; n <= Math.min(g.total, g.wave + 6); n++) if (waveList(n, g.q).some(w => w[0] === 'comet')) return true; return false; },
+  'chat-7': () => g.towers.length > 3, 'chat-9': () => g.lives > 11, 'chat-20': () => ['chat-11', 'chat-19'].every(c => heard.chat?.includes(c)),
+};
+const fits = v => fitsCall(v.who, v.words || '') && (v.with || []).every(onCall) && (v.after || []).every(c => heard[cueOf(c)]?.includes(c)) && (!NEEDS[v.clip] || NEEDS[v.clip]()) && (!/towers are/i.test(v.words) || g.towers.length > 0) && (!/mothership/i.test(v.words) || g.q === undefined || story.id === HOME);
+const ready = v => unheard(v) && fits(v), holds = id => !HOLDS[id] || HOLDS[id]();
+const hasNew = (id, who = CLIPS[id]?.[0], words = CLIPS[id]?.[1]) => named(id).some(ready) || (MORE[id] || (words ? [{ clip: id, who, words }] : [])).some(ready);
+const thank = (who, i) => { const said = THANKS[who][i], id = 'line-' + lineId(who, said); if (onCall(who) && (!MORE[id] || hasNew(id))) radio([who, said]); };      // a thank-you; Claudia stays quiet when the player knows all of hers
 function version(id, who, words) {                       // one not heard yet; when all were heard a new round starts, never with the last one again. Nothing when only clips of Claudia's are left that were heard
-  const list = MORE[id] || (words ? [{ clip: id, who, words }] : []), own = named(id).filter(unheard), all = own.length ? own : list.filter(unheard); if (!all.length) return list.length ? null : { clip: id, who, words };
+  const list = MORE[id] || (words ? [{ clip: id, who, words }] : []), own = named(id).filter(ready), all = own.length ? own : list.filter(ready); if (!all.length) return list.length || !onCall(who) ? null : { clip: id, who, words };
   if (all.length < 2 && !own.length) return all[0]; const h = heard[id] ||= []; let left = all.filter(v => !h.includes(v.clip));
   if (!left.length) { const mine = c => all.some(v => v.clip === c), last = h.filter(mine).at(-1); heard[id] = h.filter(c => !mine(c)); left = all.filter(v => v.clip !== last); if (!left.length) left = all; }
   return left[Math.floor(Math.random() * left.length)];
@@ -77,16 +97,20 @@ for (const p of PACKS) {                  // what the packs bring: story lines, 
   for (const [cue, all] of Object.entries(p.comments || {})) if (CLIPS[cue] || cue.startsWith('line-')) MORE[cue] = [...(MORE[cue] || (CLIPS[cue]?.[1] ? [{ clip: cue, who: CLIPS[cue][0], words: CLIPS[cue][1] }] : [])), ...all];
 }
 for (const cue in MORE) if (cue.startsWith('line-')) LINES.add(cue.slice(5));      // thank-you lines
+// Who is on the call: the player adds and drops crew members, see crewList(). Guests of a story (Dora, Otto, the Keeper) call in by themselves.
+const TEAM = ['marsh', 'tam', 'pip', 'claudia'].filter(w => IDLES[w]), away = new Set(store.get('away', []).filter(w => TEAM.includes(w))), onCall = who => !away.has(who);
+const NAMES = { marsh: /\b(Marsh|Commander)\b/, tam: /\bTam\b/, pip: /\bPip\b/, claudia: /\bClaudia\b/ };
+const fitsCall = (who, words) => onCall(who) && ![...away].some(w => NAMES[w].test(words));      // nobody talks to or about someone who was dropped
 const dial = (id, more) => CrewCall(document.getElementById(id), { url: clipUrl, cast: callCast, idles: IDLES, ...more });
-const talkers = { battle: dial('ccall', { live: ['marsh', 'tam', 'pip', 'claudia'].filter(w => IDLES[w]), lively: true }), scene: dial('sface', { solo: true }) };   // the crew on a call: everyone listens and moves, one speaks at a time
+const talkers = { battle: dial('ccall', { live: TEAM.filter(onCall), lively: true }), scene: dial('sface', { solo: true }) };   // the crew on a call: everyone listens and moves, one speaks at a time
 talkers.battle.stop();
 CrewCall.ontrouble = why => { document.getElementById('ver').textContent = document.getElementById('ver').textContent.split('. Video')[0] + '. Video problem: ' + why; };   // so a player can say what went wrong
 const cooled = id => crew.t - (crew.last[id] ?? -1e9) > CLIPS[id][2];
 function cue(...ids) {                                   // ask for a clip; the one played longest ago wins
-  if (mode !== 'play' || tale.on || filmOn) return; const id = ids.filter(k => cooled(k) && hasNew(k)).sort((a, b) => (crew.last[a] ?? -1e9) - (crew.last[b] ?? -1e9))[0]; if (!id) return;
+  for (const k of ids) crew.at[k] = crew.t; if (mode !== 'play' || tale.on || filmOn) return; const id = ids.filter(k => cooled(k) && holds(k) && hasNew(k)).sort((a, b) => (crew.last[a] ?? -1e9) - (crew.last[b] ?? -1e9))[0]; if (!id) return;
   const w = CLIPS[id][3]; if (crew.next && CLIPS[crew.next][3] >= w) return; crew.next = id; crew.wait = w > 3 ? 9 : 4;
 }
-function showClip(id) { const v = version(id, ...CLIPS[id]); if (!v) return; const w = CLIPS[id][3], { clip, who, words } = v; crew.last[id] = crew.t; talkers.battle.say(who, clip, { weight: w, urgent: w > 3, words }); }
+function showClip(id) { if (!holds(id)) return; const v = version(id, ...CLIPS[id]); if (!v) return; const w = CLIPS[id][3], { clip, who, words } = v; crew.last[id] = crew.t; talkers.battle.say(who, clip, { weight: w, urgent: w > 3, words, still: () => holds(id) && fits(v) }); }
 talkers.battle.onturn = (who, id) => {
   if (id) markHeard(id, who); const c = CLIPS[id && cueOf(id)], b = document.getElementById('cast'); window.clipOn = !!id; b.classList.toggle('alarm', !!c && c[3] > 3); crew.ask = c?.[4]; $('cask').hidden = !crew.ask;
   if (!id) { crew.quiet = speed > 1 ? 2.5 : 4; crew.spoke = crew.t; if (/^bossdown/.test(crew.said) && MORE.escape && g.foes.length) { crew.quiet = 0; cue('escape'); } crew.said = ''; return; } crew.said = id; b.style.setProperty('--hue', CAST[who].hue); if (crew.ask) put('cask', `Build: ${TOWERS[crew.ask].name}, ${TOWERS[crew.ask].cost}`);
@@ -102,12 +126,23 @@ function clipTick(dt) {
   crew.quiet -= dt; if ((crew.look -= dt) > 0 || g.over) return; crew.look = .7; choices.look(); watch();
 }
 function watch() {                                       // looks at the battle, then at what is missing
-  const F = g.foes, has = k => g.towers.some(t => t.k === k), can = k => allowed(k) && !has(k), pay = k => g.coins >= TOWERS[k].cost, fresh = f => !crew.seen.has(f) && crew.seen.add(f);
-  if (crew.game !== g) { crew.game = g; crew.seen = new Set(); crew.last = {}; crew.next = null; crew.spoke = crew.t; }
+  const F = g.foes, fresh = f => !crew.seen.has(f) && crew.seen.add(f);
+  if (crew.game !== g) { crew.game = g; crew.seen = new Set(); crew.last = {}; crew.at = {}; crew.next = null; crew.spoke = crew.t; }
   for (const f of F) if (fresh(f)) { if (f.k === 'boss') cue('boss', 'keeper-boss'); else if (f.k === 'carrier') cue('carrier'); else if (f.k === 'comet') cue('comet', 'tam-comet'); else if (f.k === 'ice') cue('ice'); else if (f.k === 'rock') cue('rocks'); }
   if (F.some(f => f.d > g.len * .8 && f.k !== 'shard' && f.k !== 'chunk')) cue('leak');
   if (talkers.battle.busy || crew.next || crew.quiet > 0 || tale.left > 0) return; greet(); if (crew.next || !g.wave) return;
-  if (F.some(f => FOES[f.k].armor > 2) && can('laser') && pay('laser')) cue('needlaser'); else if (F.length > 9 && can('missile') && pay('missile')) cue('needmissile'); else if (F.some(f => FOES[f.k].speed > 1.3) && can('cryo') && pay('cryo')) cue('needcryo');
-  else if (g.wave > 1 && g.towers.length < 2 + g.wave * .6 && g.coins >= 60) cue('needtowers'); else if (g.wave > 3 && can('layer') && pay('layer')) cue('needlayer'); else if (g.wave > 1 && g.coins < 90 && can('mine')) cue('needmine'); else if (g.towers.some(t => upCost(t) && g.coins > upCost(t) * 1.25)) cue('needupgrade');
+  for (const id of ['needlaser', 'needmissile', 'needcryo', 'needtowers', 'needlayer', 'needmine', 'needupgrade']) if (holds(id) && hasNew(id)) { cue(id); break; }
   if (MORE.chat && !crew.next && !F.length && !tale.radio.length && crew.t - (crew.spoke ?? 0) > 15) cue('chat');      // small talk, only when nothing else is going on
 }
+// The Crew button beside the call: a small list to add and drop who speaks during missions. Everything stays as it was in the story scenes.
+function crewList(open = !$('crewp').hidden) {
+  const box = $('crewp'), b = $('crewb'); box.hidden = !open; b.setAttribute('aria-expanded', open); if (!open) return;
+  const at = document.activeElement?.dataset?.who; box.replaceChildren(...TEAM.map(w => { const e = document.createElement('button'), n = document.createElement('b'), s = document.createElement('small'); e.dataset.who = w; e.style.setProperty('--hue', CAST[w].hue); n.textContent = CAST[w].name; s.textContent = onCall(w) ? 'Drop' : 'Add'; e.classList.toggle('in', onCall(w)); e.setAttribute('aria-label', `${onCall(w) ? 'Drop' : 'Add'} ${CAST[w].name}`); e.append(n, s); e.onclick = () => setCall(w, !onCall(w)); return e; }));
+  if (at) box.querySelector(`[data-who=${at}]`)?.focus({ preventScroll: true });
+}
+function setCall(who, on) {
+  if (on) away.delete(who); else away.add(who); store.set('away', [...away]); const { battle } = talkers;
+  if (on) battle.idle(who); else { const mid = battle.speaker === who; battle.leave(who); if (mid) battle.cut(); tale.radio = tale.radio.filter(l => fitsCall(...l)); }
+  crewList();
+}
+$('crewb').onclick = ev => { ev.stopPropagation(); crewList($('crewp').hidden); }; $('crewp').addEventListener('click', ev => ev.stopPropagation()); addEventListener('click', () => { if (!$('crewp').hidden) crewList(false); });

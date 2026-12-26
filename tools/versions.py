@@ -25,7 +25,7 @@ ONCE = 'claudia'; hers = {cue: mine for cue, all in table.items() if (mine := [v
 table = {cue: rest for cue, all in table.items() if (rest := [v for v in all if v['who'] != ONCE])}; loops = idle.pop(ONCE, [])
 if loops:
     pack = f'{game}/packs/{ONCE}'; os.makedirs(pack, exist_ok=True); path = f'{pack}/pack.json'; was = open(path).read() if os.path.exists(path) else ''
-    data = dict(format=1, id=ONCE, version=json.loads(was)['version'] if was else 1, title='Claudia', cast={ONCE: dict(name='Claudia', role='Station computer', hue='#b9a8ff', idles=loops)}, comments={c: [{k: v[k] for k in ('clip', 'who', 'words')} for v in a] for c, a in hers.items()})
+    data = dict(format=1, id=ONCE, version=json.loads(was)['version'] if was else 1, title='Claudia', cast={ONCE: dict(name='Claudia', role='Station computer', hue='#b9a8ff', idles=loops)}, comments={c: [{k: v[k] for k in ('clip', 'who', 'words', 'with', 'after') if k in v} for v in a] for c, a in hers.items()})
     clips = {f'clip-{c}.mp4': f'{src}/clips/{c}.mp4' for c in loops + [v['clip'] for a in hers.values() for v in a]}
     for name, a in clips.items():
         b = f'{pack}/{name}'
@@ -38,7 +38,7 @@ for versions in table.values():
     for v in versions: bring(v['clip'])
 for loops in idle.values():
     for clip in loops: bring(clip)
-rows = ',\n'.join(f'  {json.dumps(cue)}: [' + ', '.join('{ clip: %s, who: %s, words: %s }' % tuple(json.dumps(v[k], ensure_ascii=False) for k in ('clip', 'who', 'words')) for v in versions) + ']' for cue, versions in table.items())
+rows = ',\n'.join(f'  {json.dumps(cue)}: [' + ', '.join('{ ' + ', '.join(f'{k}: {json.dumps(v[k], ensure_ascii=False)}' for k in ('clip', 'who', 'words', 'with', 'after') if k in v) + ' }' for v in versions) + ']' for cue, versions in table.items())
 loops = ', '.join(f"{who}: [{', '.join(repr(RENAMED.get(c, c)) for c in clips)}]" for who, clips in idle.items())
 path = f'{game}/clips.js'; s = open(path).read()
 s, n = re.subn(r'const MORE = \{.*?\n?\};', lambda _: 'const MORE = {\n' + rows + ',\n};', s, count=1, flags=re.S)
