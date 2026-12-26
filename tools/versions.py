@@ -11,7 +11,7 @@ src, game = sys.argv[1], sys.argv[2]
 table = json.load(open(f'{src}/variants.json'))
 idle = table.pop('idle', {})
 for who in ('marsh', 'tam'):             # the first three loops start in another pose than the newer ones, so they would jump
-    if len(idle.get(who, [])) > 5: idle[who] = idle[who][3:]
+    if len(idle.get(who, [])) > 5: idle[who] = [c for c in idle[who] if c not in (f'idle-{who}', f'idle-{who}-2', f'idle-{who}-3')]
 RENAMED = {'idle-marsh': 'idle2-marsh', 'idle-tam': 'idle2-tam'}   # remade once, renamed so old cached copies are not used
 changed = []
 

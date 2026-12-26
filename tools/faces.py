@@ -12,7 +12,7 @@ u24 = lambda v: struct.pack('<I', v)[:3]
 def strip(src):
     name = os.path.basename(src)[5:-4]; out = f'{game}/faces/{name}.webp'
     if os.path.exists(out) and os.path.getmtime(out) >= os.path.getmtime(src): return name
-    big = not name.rsplit('-', 1)[-1] in '6789'; size = 256 if big else 192      # loops from number 6 on are only shown small
+    n = name.rsplit('-', 1)[-1]; big = not (n.isdigit() and int(n) > 5); size = 256 if big else 192      # loops from number 6 on are only shown small
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', src, '-vf', f'fps={FPS},scale={size}:{size}:flags=lanczos', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, check=True).stdout
     n = size * size * 3; body = chunk(b'VP8X', bytes([2, 0, 0, 0]) + u24(size - 1) * 2) + chunk(b'ANIM', b'\0\0\0\0\0\0')
     for i in range(len(raw) // n):
