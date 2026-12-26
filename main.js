@@ -809,7 +809,7 @@ function frame(n) {
   if (dt < .1) slow += dt; if (++seen < 90) return;
   const floor = innerWidth * innerHeight < 6e5 ? 1.5 : 1;      // never below this: a phone that saves power draws 30 frames a second whatever the resolution, and a coarse picture only looks broken
   const ms = slow / seen; late = ms > (tablet && (!thrift || gl.getPixelRatio() > 1.26) ? .0222 : .04) ? late + 1 : 0;      // a tablet reacts below 45 pictures a second, first with steps that hardly show
-  window.sceneNote = `${mode}${tale.on ? ', scene' : ''}, ${g.towers.length} towers, ${g.foes.length} foes, ${g.sent.length + g.turned.length} sent, ${g.units.length} drones, ${bits.length} bits, ${speed}x`;
+  window.sceneNote = `${mode}${tale.on ? ', scene' : ''}, ${g.towers.length} towers, ${g.foes.length} foes, ${g.sent.length + g.turned.length} sent, ${g.units.length} drones, ${g.mines.length} mines, ${g.towers.filter(t => t.frozen > 0).length} frozen (${g.iced || 0} so far), ${g.rockets.length} rockets, ${bits.length} bits, ${speed}x`;
   if (lite) $('perf').textContent = `${onGPU ? 'WebGPU' : 'WebGL'}, ${Math.round(seen / Math.max(.001, slow))} frames a second, detail ${+gl.getPixelRatio().toFixed(2)}${belt.visible ? '' : ', fewer rocks'}`;
   if (late > 1) { late = 0; if (lite && belt.visible) belt.visible = false; else if (tablet && !thrift) { thrift = true; belt.children.forEach(q => { q.count = q.count >> 1; }); } else if (tablet && gl.getPixelRatio() > 1.26) { quality = 1.25; resize(); } else if (quality > floor) { quality = Math.max(floor, quality - .5); resize(); } else if (onGPU) {} else if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } else bloom = false; }
   slow = seen = 0;
