@@ -474,7 +474,7 @@ function drawDebris() {
 // ---------- Sound ----------
 let lineOn = store.get('field', true); $('line').onclick = () => { store.set('field', lineOn = !lineOn); labels(); };      // the field lines along the flight path: faint, and brighter while something is being placed
 let ac, iceTold = false;                                // the mixer itself is in sound.js
-const wakeAudio = () => { try { ac ||= new AudioContext(); if (ac.state === 'suspended') ac.resume(); openMix(); } catch {} };
+const wakeAudio = () => { try { ac ||= new AudioContext(); if (ac.state !== 'running' && !document.hidden) ac.resume(); openMix(); } catch {} };
 addEventListener('pointerdown', wakeAudio); addEventListener('keydown', wakeAudio);
 
 // ---------- What the simulation reports ----------
