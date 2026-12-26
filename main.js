@@ -202,8 +202,6 @@ const props = new Map();                 // tower -> its 3D object
 const pool = make => { const a = []; let n = 0; return { next() { if (!a[n]) { a[n] = make(); scene.add(a[n]); } a[n].visible = true; return a[n++]; }, done() { for (let i = n; i < a.length; i++) a[i].visible = false; n = 0; } }; };
 const hdr = (c, k, extra) => new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), transparent: true, depthWrite: false, blending: T.AdditiveBlending, ...extra });
 const missiles = pool(() => mesh(bake([cyl('#f1eee4', 0, 0, 0, .05, .05, .24, [0, 0, Math.PI / 2], 12), part(new T.ConeGeometry(.05, .11, 12), '#e2531f', [.17, 0, 0], [1, 1, 1], [0, 0, -Math.PI / 2]), block('#4a5160', -.1, 0, 0, .08, .18, .015, .007), block('#4a5160', -.1, 0, 0, .08, .015, .18, .007)])));
-const iceMat = hdr('#8fdcff', 3), iceBalls = pool(() => new T.Mesh(new T.SphereGeometry(.09, 16, 12), iceMat)), boltGeo = new T.CapsuleGeometry(.024, .34, 3, 8).rotateZ(Math.PI / 2), boltMat = [hdr('#ff7a2a', 9), hdr('#4aa8ff', 9)], coreGeo = new T.CapsuleGeometry(.013, .5, 3, 8).rotateZ(Math.PI / 2), sheath = new T.CapsuleGeometry(.05, .5, 4, 10).rotateZ(Math.PI / 2), coreMat = hdr('#ffeedd', 5), thin = new Map(), bolts = pool(() => { const m = new T.Mesh(coreGeo, coreMat), s = new T.Mesh(sheath, boltMat[0]); m.add(s, new T.Mesh(boltGeo, boltMat[0])); m.paint = c => { if (!thin.has(c)) { const q = c.clone(); q.opacity = .3; thin.set(c, q); } s.material = thin.get(c); m.children[1].material = c; }; return m; });
-const beamGeo = new T.CylinderGeometry(1, .7, 1, 10, 1, true).translate(0, .5, 0), beams = pool(() => { const o = new T.Group(); for (const [c, a, k] of [['#ff5a1c', .4, 3], ['#ffd2a0', .95, 8]]) o.add(new T.Mesh(beamGeo, hdr(c, k, { opacity: a }))); return o; });
 const spot2 = stops => paint(128, 128, q => { const a = q.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [s, c] of stops) a.addColorStop(s, c); q.fillStyle = a; q.fillRect(0, 0, 128, 128); });
 const flare = spot2([[0, '#fff'], [.18, 'rgba(255,220,170,.65)'], [.5, 'rgba(255,120,40,.14)'], [1, 'rgba(255,90,20,0)']]), wave3 = spot2([[0, 'rgba(255,170,90,0)'], [.72, 'rgba(255,170,90,.02)'], [.9, 'rgba(255,190,130,.55)'], [.95, '#fff'], [1, 'rgba(255,200,150,0)']]);
 const glow = map => pool(() => new T.Sprite(new T.SpriteMaterial({ map, transparent: true, depthWrite: false, blending: T.AdditiveBlending }))), comas = glow(spot2([[0, '#fff'], [.12, 'rgba(255,255,255,.5)'], [.4, 'rgba(255,255,255,.12)'], [1, 'rgba(255,255,255,0)']])), flashes = glow(spot2(Array.from({ length: 13 }, (_, i) => { const x = i / 12, f = Math.pow(1 - x, 2) * Math.exp(-x * 4.5); return [x, `rgb(${Math.round(255 * f)},${Math.round(205 * f * (1 - x * .4))},${Math.round(150 * f * (1 - x))})`]; }))), rings = glow(wave3);   // fades to nothing at its edge
@@ -248,11 +246,12 @@ const shells = pool(() => { const m = new T.Mesh(bake(iceRock(.52, 219, 16)), ne
 const links = new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(LINKS * 6), 3)), new T.LineBasicMaterial({ color: '#ffb84a', transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending })); links.frustumCulled = false; scene.add(links);
 function drawLinks(run) {                // a glowing line and running sparks from each booster to the towers it helps
   const p = links.geometry.attributes.position; let n = 0; const y = .25;
-  const add = (a, b, on) => { if (n >= LINKS) return; p.setXYZ(n * 2, a.x, a.y + y, a.z); p.setXYZ(n * 2 + 1, b.x, b.y, b.z); n++; if (on && run && !calm) { const k = (clock * .9 + n * .37) % 1; emit(a.x + (b.x - a.x) * k, a.y + y * (1 - k) + (b.y - a.y) * k, a.z + (b.z - a.z) * k, 0, 0, 0, 1.6, 1, .35, .3, .075); } };
+  const add = (a, b, on) => { if (n >= LINKS) return; p.setXYZ(n * 2, a.x, a.y + y, a.z); p.setXYZ(n * 2 + 1, b.x, b.y, b.z); n++; if (on && !calm && Math.sin(clock * 2.3 + n * 2.1) > .55) lum.strip('arc', { x: a.x, y: a.y + y, z: a.z }, b, .16, [2.6, 1.5, .4], n * 7, .55); if (on && run && !calm) { const k = (clock * .9 + n * .37) % 1; emit(a.x + (b.x - a.x) * k, a.y + y * (1 - k) + (b.y - a.y) * k, a.z + (b.z - a.z) * k, 0, 0, 0, 1.6, 1, .35, .3, .075); } };
   for (const t of g.towers) { const b = helper(g, t); if (b) add(b, t, true); }
   if (holding === 'boost' && free(g, cur)) { const q = seat(g.rt.rocks[cur]); for (const t of g.towers) if (helps(q, t, t.k)) add(q, t); }
   links.geometry.setDrawRange(0, n * 2); p.needsUpdate = true; links.visible = n > 0 && film3.k < .5;
 }
+const DRONE = [[-.155, 0, .055, .026], [-.155, 0, -.055, .026]], RAMJETS = [[-.28, 0, .25, .045], [-.28, 0, -.25, .045]];
 const ghosts = {}, squad = inst(bake(UNIT), CAP), menders = inst(bake(MENDER), 40), field3 = inst(bake(JETMINE), 260), jets = inst(new T.ConeGeometry(.034, .26, 8).rotateX(Math.PI).translate(0, -.13, 0), 520, hdr('#58b4ff', 5), false), rammers = inst(bake(RAMSHIP), 80), PIV = .5, sizeOf = { ice: .88, chunk: .85, comet: 1, scout: 1, fighter: 1.1, tank: .8, rock: .88, shard: .85, carrier: 1.05, mini: 1.1, boss: 1.15 };
 const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const perch = r => r.y + r.r * .79;
@@ -281,13 +280,14 @@ function draw(dt) {
       o.spun = (o.spun || 0) + (t.busy && !(t.frozen > 0) ? run * 3 : 0); o.top.position.set(0, 0, 0); o.top.rotation.set(0, o.spun, 0);
       if (run && t.busy && !(t.frozen > 0)) burst({ x: t.x + .42 * s, y: o.position.y + .02, z: t.z }, 2, 1.5, rgb.gold, .4, .06, 0, .7, 0);
     }
-    if (t.k === 'pulse') { const ready = Math.max(0, 1 - Math.max(0, t.cd) * live(g, t).rate); o.top.rotation.set(0, 0, 0); o.top.position.set(0, .2 * ready * ready * (t.frozen > 0 ? 0 : 1) - .05 * t.kick, 0); }
+    if (t.k === 'pulse') { const ready = Math.max(0, 1 - Math.max(0, t.cd) * live(g, t).rate); o.top.rotation.set(0, 0, 0); o.top.position.set(0, .2 * ready * ready * (t.frozen > 0 ? 0 : 1) - .05 * t.kick, 0);
+      if (ready > .45 && !(t.frozen > 0) && !calm) for (let i = 0; i < 4; i++) { if (Math.sin(clock * 9 + i * 1.9 + t.rock) < 1.1 - ready * 1.3) continue; const a = i * TAU / 4 + TAU / 8 - o.rotation.y; lum.strip('arc', from.set(t.x + Math.cos(a) * .3 * s, o.position.y + .57 * s, t.z + Math.sin(a) * .3 * s), dir.set(t.x + Math.cos(a) * .22 * s, o.position.y + (.62 + o.top.position.y) * s, t.z + Math.sin(a) * .22 * s), .13, [2.2, .9, 4], i * 5 + t.rock, .9, 1.4); } }
     if (t.k === 'boost') { o.spun = (o.spun || 0) + (t.frozen > 0 ? 0 : (run || .016) * 1.6); o.top.position.set(0, 0, 0); o.top.rotation.set(0, o.spun, 0); }
     if (t.k === 'repair') o.top.visible = !g.fixers.some(u => u.home === t);
     if (t.k === 'bay') o.top.visible = g.units.filter(u => u.home === t).length < stats(t.k, t.l, t.sp).squad;
     if (t.k === 'laser' && t.tgt && t.tgt.hp > 0) {
-      const f = t.tgt, b = beams.next(); from.set(t.x, o.position.y + .62 * s, t.z).addScaledVector(dir.set(t.ax, t.ay, t.az), .3); dir.set(f.x, f.y, f.z).sub(from); const l = dir.length(), w = .7 + Math.sin(clock * 60) * .12;
-      b.position.copy(from); b.quaternion.setFromUnitVectors(up3, dir.normalize()); b.children[0].scale.set((.05 + t.heat * .07) * w, l, (.05 + t.heat * .07) * w); b.children[1].scale.set((.016 + t.heat * .024) * w, l, (.016 + t.heat * .024) * w);
+      const f = t.tgt; from.set(t.x, o.position.y + .62 * s, t.z).addScaledVector(dir.set(t.ax, t.ay, t.az), .3); dir.set(f.x, f.y, f.z).sub(from); const l = dir.length(), w = .7 + Math.sin(clock * 60) * .12;
+      lum.strip('beam', from, f, (.13 + t.heat * .2) * w, [3.4, 1.05, .3], t.rock, .8 + t.heat * .7); lum.spot('muzzle', from, .22 + t.heat * .2, [3.2, 1.2, .4], Math.floor(clock * 30) % 40, .35); lum.spot('impact', f, .5 + t.heat * .55, [4, 1.7, .5], Math.floor(clock * 14) % 40 + t.rock, .15 + clock * 14 % 1 * .85, .8); lum.spot('streak', f, 1.1 + t.heat * 1.4, [3, 1.3, .5], 0, .3, .5 + t.heat * .4, .3);
       if (run) burst(f, 1 + t.heat * 3 | 0, 2.2, rgb.gold, .35, .07); const q = flashes.next(); q.position.set(f.x, f.y, f.z); q.scale.setScalar(.5 + t.heat * .6); q.material.color.setScalar(2);
     }
     if (t.sp) { const m = orbs.next(), a = clock * 1.8 + t.rock; m.position.set(t.x + Math.cos(a) * .52, o.position.y + .55 + Math.sin(a * 2) * .08, t.z + Math.sin(a) * .52); m.material = orbMat[t.sp - 1]; if (run && !calm && R() < .6) emit(m.position.x, m.position.y, m.position.z, 0, 0, 0, ...(t.sp === 1 ? rgb.blue : rgb.gold).map(v => v * .5), .5, .07); }
@@ -302,7 +302,7 @@ function draw(dt) {
     if (run && !calm) { emit(b.x, b.y, b.z, 0, 0, 0, ...(b.s.slow ? rgb.ice.map(v => v * .35) : [.5, .36, .24]), .55, .13); if (R() < .6) emit(b.x + (R() - .5) * .2, b.y + (R() - .5) * .2, b.z + (R() - .5) * .2, b.vx * .2, b.vy * .2, b.vz * .2, ...rgb.ember.map(v => v * .7), .4, .05); }
   } slung.count = rocks3; slung.instanceMatrix.needsUpdate = true; slung.instanceColor.needsUpdate = true;
   waves3.done(); hoops.done(); drawLinks(run); guest.draw(run);
-  beams.done(); shells.done(); orbs.done();
+  shells.done(); orbs.done();
 
   const n = {}; for (const k in FOES) n[k] = 0;
   const coming = tale.on ? [] : g.queue.map(q => q.f).concat(g.fleet ? g.fleet.list.map(q => q.f) : []), here = g.foes.length; let nth = 0;
@@ -312,7 +312,7 @@ function draw(dt) {
     if (b.rock) { dummy.rotation.set(f.d * 1.1 + f.w, f.w * 3, f.d * .9); base.makeRotationFromEuler(dummy.rotation); } else heading(base, f.dx, f.dy, f.dz, bankOf(f, run) + (f.k === 'boss' ? 0 : Math.sin(clock + f.w) * .1));
     if (f.k === 'scout') base.multiply(limb.makeRotationY(clock * 2)); base.scale(probe.set(st, st, st)).setPosition(f.x, f.y, f.z);
     if (f.slowT > 0) tint.setRGB(.6, 1.6, 2.8); else if (f.hit > 0 && f.k !== 'boss') tint.setRGB(1.7, 1.7, 1.7); else tint.setRGB(1, 1, 1);
-    swarm[f.k].forEach(m => { m.setMatrixAt(i, base); m.setColorAt(i, tint); });
+    swarm[f.k].forEach(m => { m.setMatrixAt(i, base); m.setColorAt(i, tint); }); if (ENGINES[f.k]) burn(base, ENGINES[f.k], f.slowT > 0 ? FLAME.cold : FLAME[f.k], (f.slowT > 0 ? 5 : 9) * (1 + (f.rush || 0) * 5), f.w, far && !f.rush ? .45 : 1 + (f.rush || 0));
     if (far && run && !calm && !(f.rush > .05)) { if (!b.rock && R() < .25) emit(f.x - f.dx * b.r, f.y, f.z - f.dz * b.r, -f.dx * .5, 0, -f.dz * .5, .9, .5, .3, .6, .2); }
     else if (run && !calm) {             // engine fire, and dust off the rocks
       if (f.rush > .05) for (let j = 0; j < 5; j++) { const q = j * .07 * f.rush * 3; emit(f.x - f.dx * q, f.y - f.dy * q, f.z - f.dz * q, 0, 0, 0, ...(b.rock ? [.5, .3, .16] : [.5, 1.1, 2.4]).map(v => v * f.rush), .35, .1 + .12 * f.rush); }      // a long streak while it races in
@@ -331,11 +331,11 @@ function draw(dt) {
   for (const k in swarm) for (const m of swarm[k]) { m.count = n[k]; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
 
   squad.count = Math.min(CAP, g.units.length);
-  for (let i = 0; i < squad.count; i++) { const u = g.units[i]; heading(base, u.ax, u.ay, u.az, u.roll || 0).scale(probe.setScalar(.95)).setPosition(u.x, u.y, u.z); squad.setMatrixAt(i, base); if (run && !calm) emit(u.x - u.ax * .2, u.y - u.ay * .2, u.z - u.az * .2, -u.ax, -u.ay, -u.az, ...rgb.blue, .3, .08); }
+  for (let i = 0; i < squad.count; i++) { const u = g.units[i]; heading(base, u.ax, u.ay, u.az, u.roll || 0).scale(probe.setScalar(.95)).setPosition(u.x, u.y, u.z); squad.setMatrixAt(i, base); burn(base, DRONE, FLAME.ours, 11, u.w); if (run && !calm && R() < .4) emit(u.x - u.ax * .2, u.y - u.ay * .2, u.z - u.az * .2, -u.ax, -u.ay, -u.az, ...rgb.blue, .3, .08); }
   squad.instanceMatrix.needsUpdate = true;
   menders.count = Math.min(40, g.fixers.length);
   for (let i = 0; i < menders.count; i++) {
-    const u = g.fixers[i]; heading(base, u.ax, u.ay * .5, u.az, Math.sin(clock * 2 + u.w) * .2).scale(probe.setScalar(1.25)).setPosition(u.x, u.y, u.z); menders.setMatrixAt(i, base); if (run && !calm && R() < .5) emit(u.x, u.y - .1, u.z, 0, -.7, 0, .3, 1.5, .6, .3, .07);
+    const u = g.fixers[i]; heading(base, u.ax, u.ay * .5, u.az, Math.sin(clock * 2 + u.w) * .2).scale(probe.setScalar(1.25)).setPosition(u.x, u.y, u.z); menders.setMatrixAt(i, base); if (u.on) lum.strip('arc', u, u.on, .12, FLAME.mend, u.w, .8); if (run && !calm && R() < .5) emit(u.x, u.y - .1, u.z, 0, -.7, 0, .3, 1.5, .6, .3, .07);
     if (u.on && run) { const o = u.on; for (let j = 0; j < 2; j++) { const k = R(); emit(u.x + (o.x - u.x) * k, u.y + (o.y - u.y) * k, u.z + (o.z - u.z) * k, 0, 0, 0, .4, 2.4, .9, .16, .08); } if (R() < .3) burst({ x: u.x + (o.x - u.x) * .6, y: u.y + (o.y - u.y) * .6, z: u.z + (o.z - u.z) * .6 }, 4, 1.4, [1, 4, 1.8], .35, .06); }
   }
   menders.instanceMatrix.needsUpdate = true;
@@ -350,31 +350,31 @@ function draw(dt) {
   jets.count = field3.count * 2; jets.instanceMatrix.needsUpdate = true;
   rammers.count = Math.min(80, g.rams.length);
   for (let i = 0; i < rammers.count; i++) {
-    const u = g.rams[i], l = Math.hypot(u.dx, u.dz) || 1; heading(base, -u.dx, -u.dy, -u.dz, Math.sin(clock * 1.6 + u.w) * .25).scale(probe.setScalar(1.15)).setPosition(u.x, u.y, u.z); rammers.setMatrixAt(i, base);
+    const u = g.rams[i], l = Math.hypot(u.dx, u.dz) || 1; heading(base, -u.dx, -u.dy, -u.dz, Math.sin(clock * 1.6 + u.w) * .25).scale(probe.setScalar(1.15)).setPosition(u.x, u.y, u.z); rammers.setMatrixAt(i, base); burn(base, RAMJETS, FLAME.ours, 10, u.w);
     if (run && !calm) for (const j of [-.3, .3]) emit(u.x + u.dx * .3 - u.dz / l * j, u.y + u.dy * .3, u.z + u.dz * .3 + u.dx / l * j, u.dx * 1.6, u.dy * 1.6, u.dz * 1.6, ...rgb.blue, .4, .1);
     if (u.hp < u.max) { const [a, c, ok] = tag(u.x, u.y + .3, u.z); if (ok) { tx.fillStyle = 'rgba(4,8,14,.75)'; tx.fillRect(a - 12, c - 5, 24, 5); tx.fillStyle = '#6fb8ff'; tx.fillRect(a - 11, c - 4, 22 * u.hp / u.max, 3); } }
   }
   rammers.instanceMatrix.needsUpdate = true;
   field3.instanceMatrix.needsUpdate = true; if (field3.instanceColor) field3.instanceColor.needsUpdate = true;
   for (const b of g.shots) {
-    const m = (b.k === 'blaster' ? bolts : b.k === 'cryo' ? iceBalls : missiles).next(); m.position.set(b.x, b.y, b.z);
-    if (b.k === 'cryo') { if (run) { burst(b, 2, .5, rgb.ice, .5, .12); } continue; }
+    dir.set(b.vx, b.vy, b.vz).normalize(); const w9 = (b.w9 ||= R() * 40);
+    if (b.k !== 'missile') { const cold = b.k === 'cryo', l = cold ? .75 : b.ours ? .55 : .95, q = cold ? .14 : .11; lum.strip('bolt', from.set(b.x - dir.x * l, b.y - dir.y * l, b.z - dir.z * l), LQ.set(b.x + dir.x * l * .16, b.y + dir.y * l * .16, b.z + dir.z * l * .16), cold ? .3 : .24, cold ? [.6, 1.9, 3.6] : b.ours ? [.6, 1.6, 4] : [4.2, 1.35, .3], w9, 1.5); if (cold && run) burst(b, 2, .5, rgb.ice, .5, .12); continue; }
+    const m = missiles.next(); m.position.set(b.x, b.y, b.z); lum.strip('plume', from.set(b.x - dir.x * .13, b.y - dir.y * .13, b.z - dir.z * .13), LQ.set(b.x - dir.x * 1.05, b.y - dir.y * 1.05, b.z - dir.z * 1.05), .17, [3.8, 1.6, .5], w9, 1.5);
     m.quaternion.setFromUnitVectors(fwd, dir.set(b.vx, b.vy, b.vz).normalize());
-    if (b.k === 'blaster') m.paint(boltMat[b.ours ? 1 : 0]);
-    else if (run) for (let j = 0; j < (calm ? 1 : 4); j++) { const k = R() * run, w = j ? rgb.fire : rgb.smoke; emit(b.x - dir.x * .15 - b.vx * k, b.y - dir.y * .15 - b.vy * k, b.z - dir.z * .15 - b.vz * k, -dir.x * .8 + (R() - .5) * .4, -dir.y * .8 + (R() - .5) * .4, -dir.z * .8 + (R() - .5) * .4, ...w, j ? .22 + R() * .2 : 1.3, j ? .1 : .3); }
+    if (run) for (let j = 0; j < (calm ? 1 : 4); j++) { const k = R() * run, w = j ? rgb.fire : rgb.smoke; emit(b.x - dir.x * .15 - b.vx * k, b.y - dir.y * .15 - b.vy * k, b.z - dir.z * .15 - b.vz * k, -dir.x * .8 + (R() - .5) * .4, -dir.y * .8 + (R() - .5) * .4, -dir.z * .8 + (R() - .5) * .4, ...w, j ? .22 + R() * .2 : 1.3, j ? .1 : .3); }
   }
-  missiles.done(); iceBalls.done(); drawDebris();
+  missiles.done(); drawDebris();
 
   let d = 0, lamps = 0; for (const l of blasts) l.intensity = 0;
   for (const b of bits) {
     const p = b.t / b.life;
     if (b.k === 'chip' && d < 300) { dummy.position.set(b.x, b.y, b.z); dummy.rotation.set(b.t * 7 + b.r * 90, b.t * 5, 0); dummy.scale.setScalar(b.r * Math.min(1, p * 3)); dummy.updateMatrix(); chips.setMatrixAt(d, dummy.matrix); chips.setColorAt(d++, tint.set(b.c)); }
-    if (b.k === 'bolt') { const m = bolts.next(); m.position.set(b.x, b.y, b.z); m.quaternion.setFromUnitVectors(fwd, dir.set(b.vx, b.vy, b.vz).normalize()); m.paint(redBolt); }
+    if (b.k === 'bolt') { dir.set(b.vx, b.vy, b.vz).normalize(); lum.strip('bolt', from.set(b.x - dir.x * .7, b.y - dir.y * .7, b.z - dir.z * .7), LQ.set(b.x + dir.x * .1, b.y + dir.y * .1, b.z + dir.z * .1), .22, [4.4, .5, .3], b.life * 90, 1.5); }
     if (b.k === 'flash') { const m = flashes.next(); m.position.set(b.x, b.y, b.z); m.scale.setScalar(b.r * (1.5 - p * .6)); m.material.color.setScalar(p * p * 5); if (b.r > 1.4 && lamps < 3) { const l = blasts[lamps++]; l.position.set(b.x, b.y + .3, b.z); l.intensity = 22 * p * Math.min(3, b.r / 2); } }
     if (b.k === 'ring') { const m = rings.next(), e = 1 - (p ** 2.5); m.position.set(b.x, b.y, b.z); m.scale.setScalar(b.r * 2 * (.15 + .85 * e)); m.material.color.set(b.c || '#ffffff').multiplyScalar(p * p * 1.6); }
     if (b.k === 'text') { const [x, y] = tag(b.x, b.y + .3 + (1 - p) * .6, b.z); tx.globalAlpha = Math.min(1, p * 2.5); tx.font = '600 16px "Barlow Semi Condensed",sans-serif'; tx.textAlign = 'center'; tx.shadowColor = '#000'; tx.shadowBlur = 5; tx.fillStyle = '#ffd08a'; tx.fillText(b.s, x, y); tx.shadowBlur = 0; tx.globalAlpha = 1; }
   }
-  drawFires(); chips.count = d; chips.instanceMatrix.needsUpdate = true; chips.instanceColor.needsUpdate = true; bolts.done(); comas.done(); flashes.done(); rings.done();
+  drawFires(); chips.count = d; chips.instanceMatrix.needsUpdate = true; chips.instanceColor.needsUpdate = true; lum.draw(run); comas.done(); flashes.done(); rings.done();
 
   badges.length = 0; stars3.length = 0; if (mode === 'play' && !holding && !film3.on && !g.over) for (const t of g.towers) {   // an arrow over each tower the player can afford to upgrade
     const c = upCost(t), arrow = c && g.coins >= c, sc = specialCost(t), star = sc && g.coins >= sc; if (!arrow && !star) continue; const [x9, y0, ok] = tag(t.x, t.y + .75 + t.l * .05, t.z); if (!ok) continue; const y = y0 + (calm ? 0 : Math.sin(clock * 3 + t.rock) * 2);
@@ -472,27 +472,28 @@ function shatter(e, n, v, size, c) { if (calm) return; for (let i = 0; i < n; i+
 function events() {
   for (const e of g.ev) {
     learn.see(e); choices.see(e); talk.see(e); guest.see(e);
-    if (e.e === 'fire') { if (e.t && e.k !== 'bay') { const t = e.t, o = { x: t.x + t.ax * .45, y: t.y + t.ay * .45, z: t.z + t.az * .45 }; flash(o, e.k === 'missile' ? .9 : .55, .09); burst(o, 3, 1.5, e.k === 'cryo' ? rgb.ice : rgb.fire, .2, .07, t.ax * 2, t.ay * 2, t.az * 2); } fx({ blaster: 'blaster', missile: 'missile', bay: 'zap', cryo: 'cryo', sling: 'lay' }[e.k] || 'zap', e.t || e, e.k === 'sling' ? 2 : 1, e.k === 'sling' ? .7 : 1); }
+    if (e.e === 'fire') { if (e.t && e.k !== 'bay') { const t = e.t, o = { x: t.x + t.ax * .45, y: t.y + t.ay * .45, z: t.z + t.az * .45 }; flash(o, e.k === 'missile' ? .9 : .55, .09); lum.add('muzzle', o, e.k === 'missile' ? .6 : .36, .12, e.k === 'cryo' ? [.6, 1.7, 3] : [3.2, 1.4, .45], .7); if (e.k === 'missile') lum.add('impact', { x: t.x - t.ax * .5, y: t.y - t.ay * .5 + .1, z: t.z - t.az * .5 }, .7, .3, [2.6, 1.1, .4], .7); burst(o, 3, 1.5, e.k === 'cryo' ? rgb.ice : rgb.fire, .2, .07, t.ax * 2, t.ay * 2, t.az * 2); } fx({ blaster: 'blaster', missile: 'missile', bay: 'zap', cryo: 'cryo', sling: 'lay' }[e.k] || 'zap', e.t || e, e.k === 'sling' ? 2 : 1, e.k === 'sling' ? .7 : 1); }
     if (e.e === 'strafe') { const l = dist(e.t, e), o = { x: e.t.x + (R() - .5) * .5, y: e.t.y + .2 + R() * .4, z: e.t.z + (R() - .5) * .5 }; bits.push({ k: 'bolt', x: e.x, y: e.y, z: e.z, vx: (o.x - e.x) / l * 15, vy: (o.y - e.y) / l * 15, vz: (o.z - e.z) / l * 15, life: l / 15, t: l / 15, free: true, end: o }); fx('zap', e, .8, .75); continue; }
-    if (e.e === 'pulse') { flash(e, 1.3, .16); burst(e, 26, 3.4, [2.1, 1.1, 3.4], .4, .09); warp(e, e.r * 1.5, .5, .02); shove(e, e.r, 1); fx('pulse', e); }
+    if (e.e === 'arrive') { const b = FOES[e.k]; if (b.rock) { lum.add('streak', e, 1.4, .3, [2.4, 1.6, 1], .5, .3); continue; } const q = Math.min(1.5, b.r * 3); lum.add('gate', e, q, .5, [.4, 1, 2.4], .24); lum.add('streak', e, q * 1.7, .35, [.7, 1.4, 2.8], .4, .2); continue; }   // the braking flash at the start of the path
+    if (e.e === 'pulse') { flash(e, 1.3, .16); lum.add('gate', { x: e.x, y: e.y + .3, z: e.z }, 1.7, .45, [2.2, .9, 4]); lum.add('streak', e, 2.6, .3, [2, 1, 4], .8, .3); burst(e, 26, 3.4, [2.1, 1.1, 3.4], .4, .09); warp(e, e.r * 1.5, .5, .02); shove(e, e.r, 1); fx('pulse', e); }
     if (e.e === 'crack') { shatter(e, e.last ? 9 : 4, 2, e.last ? .1 : .06, '#ffffff'); burst(e, e.last ? 16 : 8, 2.4, rgb.ember, .45, .08); burst(e, e.last ? 5 : 2, .8, rgb.smoke, 1, .25); flash(e, .7, .1); fx('boomS', e, .75, .8); if (e.last) shove(e, 1, .5); }
-    if (e.e === 'spark') { fx('spark', e); burst(e, 5, 2.2, e.ours ? rgb.blue : rgb.gold, .3, .06); flash(e, .4, .08); }
-    if (e.e === 'splat') { if (e.k === 'cryo') { burst(e, 46, 2.4, rgb.ice, .9, .12); ring3(e, e.r, .5, '#7fd4ff'); flash(e, .9, .15); } else { burst(e, 34, 3.2, rgb.fire, .55, .13); burst(e, 14, 1.2, rgb.ember, .9, .3); ring3(e, e.r * 1.1, .4); flash(e, 1.9, .25); fx('boomS', e, 1.1); shove(e, 1.6, .9); boom(e, e.r * 1.15, .95); warp(e, e.r * 1.6, .4, .012); } }
+    if (e.e === 'spark') { fx('spark', e); burst(e, 5, 2.2, e.ours ? rgb.blue : rgb.gold, .3, .06); flash(e, .4, .08); lum.add('impact', e, .42, .26, e.ours ? [.5, 1.3, 3.4] : [3.2, 1.4, .4], .9); }
+    if (e.e === 'splat') { if (e.k === 'cryo') { burst(e, 46, 2.4, rgb.ice, .9, .12); ring3(e, e.r, .5, '#7fd4ff'); flash(e, .9, .15); lum.add('frost', e, e.r * 1.25, .85, [.6, 1.7, 3.2], 1.2); } else { burst(e, 34, 3.2, rgb.fire, .55, .13); burst(e, 14, 1.2, rgb.ember, .9, .3); ring3(e, e.r * 1.1, .4); flash(e, 1.9, .25); fx('boomS', e, 1.1); shove(e, 1.6, .9); boom(e, e.r * 1.15, .95); lum.add('impact', e, e.r * 1.7, .5, [3, 1.2, .35], .6); lum.add('streak', e, e.r * 1.8, .3, [3, 1.5, .7], .5, .25); warp(e, e.r * 1.6, .4, .012); } }
     if (e.x !== undefined) note(e, e.e === 'pop' ? (e.k === 'boss' ? 14 : FOES[e.k].r > .4 ? 5 : 1.4) : e.e === 'bite' ? 5 : e.e === 'splat' ? 1.2 : e.e === 'freeze' ? 2.5 : .25);
     if (e.e === 'pop' && e.k === 'boss') { film3.rest = 0; slowdown(e, 2.6, .16); } else if (e.e === 'pop' && FOES[e.k].r > .4 && Math.hypot(e.x - eye.look.x, e.y - eye.look.y, e.z - eye.look.z) < 5) slowdown(e, 1.1, .3);
-    if (e.e === 'scramble') { ring3(e, .9, .45, '#58b4ff'); burst(e, 20, 2, rgb.blue, .5, .1); flash(e, .9, .15); fx('launch', e); }
-    if (e.e === 'ram') { burst(e, 14, 3, rgb.gold, .4, .08); flash(e, .8, .1); fx('boomS', e, .8, 1.2); }
+    if (e.e === 'scramble') { lum.add('gate', e, .8, .4, [.6, 1.5, 4], .8); ring3(e, .9, .45, '#58b4ff'); burst(e, 20, 2, rgb.blue, .5, .1); flash(e, .9, .15); fx('launch', e); }
+    if (e.e === 'ram') { lum.add('impact', e, .9, .35, [2, 2, 3.4], 1.2); burst(e, 14, 3, rgb.gold, .4, .08); flash(e, .8, .1); fx('boomS', e, .8, 1.2); }
     if (e.e === 'lay') { fx('lay', e.t); flash(e.t, .4, .08); }
     if (e.e === 'splat' && e.cold) { burst(e, 34, 2.2, rgb.ice, .9, .11); ring3(e, e.r * 1.3, .55, '#7fd4ff'); }
     if (e.e === 'thaw') { burst(e, 30, 1.8, [1, 4, 1.8], .6, .09); ring3(e, .9, .4, '#8dffb0'); fx('mend', e); }
     if (e.e === 'dig') { bits.push({ k: 'text', x: e.x, y: e.y + .3, z: e.z, s: '+' + e.pay, life: 1, t: 1 }); burst(e, 14, 1.3, rgb.gold, .6, .09, 0, .8, 0); fx('dig', e); }
     if (e.e === 'mend') { burst(e, 40, 1.6, [1, 4, 1.8], .8, .1); ring3(e, 1.6, .7, '#8dffb0'); bits.push({ k: 'text', x: e.x, y: e.y + .4, z: e.z, s: '+1 core', life: 1.2, t: 1.2 }); fx('mend', e); }
     if (e.e === 'freeze') { const t = e.t, n = calm ? 6 : 60; for (let i = 0; i < n; i++) { const k = R(); emit(e.x + (t.x - e.x) * k + (R() - .5) * .16, e.y + (t.y - e.y) * k + (R() - .5) * .16, e.z + (t.z - e.z) * k + (R() - .5) * .16, (t.x - e.x) * .9, (t.y - e.y) * .9, (t.z - e.z) * .9, ...rgb.ice, .25 + k * .5, .13); } burst(t, 40, 2, rgb.ice, .8, .11); ring3(t, 1, .5, '#8fdcff'); flash(t, 1.2, .25); fx('freeze', t); allowed('repair') && !g.towers.some(q => q.k === 'repair') ? cue('frozen', 'pip-frozen') : cue('pip-frozen'); if (mode === 'play' && !iceTold) { iceTold = true; say('Ice asteroids freeze the nearest tower for two seconds. Lasers melt them fastest, and repair drones thaw towers.'); } }
-    if (e.e === 'launch') { burst(e, 12, 1.5, rgb.ember, .4, .1); fx('launch', e, .8); }
+    if (e.e === 'launch') { lum.add('muzzle', e, .7, .2, [3.6, 1.6, .5]); burst(e, 12, 1.5, rgb.ember, .4, .1); fx('launch', e, .8); }
     if (e.e === 'pop') {
       const b = FOES[e.k], boss = e.k === 'boss', big = b.r > .4, s = boss ? 5 : big ? 2 : b.r > .3 ? 1.4 : 1, v = [e.dx * .8, e.dy * .8, e.dz * .8];
       flash(e, boss ? 4.5 : big ? 2.4 : 1.4, boss ? .5 : .2); burst(e, 26 * s, 2.6 * Math.sqrt(s), b.icy ? rgb.ice : b.rock ? rgb.ember : rgb.fire, .6 * Math.sqrt(s), .1, ...v); burst(e, 10 * s, .9 * Math.sqrt(s), b.icy ? rgb.ice : rgb.ember, .8 * Math.sqrt(s), .3 * Math.sqrt(s), ...v); burst(e, 6 * s, .7, rgb.smoke, 2, .5, ...v);
-      const cold = b.icy ? 1 : b.rock ? 2 : 0; if (boss) { boom(e, 3.6, 3.4); for (let i = 0; i < 4; i++) later.push([.25 + i * .22 + R() * .2, () => { const o = { x: e.x + (R() - .5) * 3, y: e.y + (R() - .5) * 2, z: e.z + (R() - .5) * 3 }; boom(o, 1.1 + R() * .7, 1.5 + R()); burst(o, 30, 3, rgb.fire, .8, .1); }]); ringOut(e, 6, 1.5); warp(e, 7, 1.2, .02); } else { boom(e, b.r * (b.rock ? 3.6 : 4.2), .9 + b.r * 1.7, cold); if (big) { if (!b.rock) ringOut(e, b.r * 5, .8); warp(e, b.r * 6, .6, .015); boom({ x: e.x + (R() - .5) * b.r * 1.5, y: e.y + (R() - .5) * b.r, z: e.z + (R() - .5) * b.r * 1.5, dx: e.dx, dy: e.dy, dz: e.dz }, b.r * 2.6, 1.2, cold); } }
+      const cold = b.icy ? 1 : b.rock ? 2 : 0; if (cold === 1) lum.add('frost', e, b.r * 4.5, 1.1, [.6, 1.7, 3.2], 1.1); else if (!cold) { lum.add('impact', e, b.r * (boss ? 6 : 3.6), boss ? 1.3 : .6, [3, 1.2, .35], .55); if (big || boss) lum.add('streak', e, boss ? 9 : 4, boss ? 1.1 : .5, [3, 1.8, 1], .6, .2); } if (boss) { boom(e, 3.6, 3.4); for (let i = 0; i < 4; i++) later.push([.25 + i * .22 + R() * .2, () => { const o = { x: e.x + (R() - .5) * 3, y: e.y + (R() - .5) * 2, z: e.z + (R() - .5) * 3 }; boom(o, 1.1 + R() * .7, 1.5 + R()); burst(o, 30, 3, rgb.fire, .8, .1); }]); ringOut(e, 6, 1.5); warp(e, 7, 1.2, .02); } else { boom(e, b.r * (b.rock ? 3.6 : 4.2), .9 + b.r * 1.7, cold); if (big) { if (!b.rock) ringOut(e, b.r * 5, .8); warp(e, b.r * 6, .6, .015); boom({ x: e.x + (R() - .5) * b.r * 1.5, y: e.y + (R() - .5) * b.r, z: e.z + (R() - .5) * b.r * 1.5, dx: e.dx, dy: e.dy, dz: e.dz }, b.r * 2.6, 1.2, cold); } }
       if (!big && b.r > .3) ring3(e, b.r * 3.2, .5); if (boss) { jolt(.6); if (mode === 'play') say('Four ships escaped the wreck. Finish them off.'); }
       shove(e, boss ? 7 : big ? 3 : 1.6, boss ? 3 : big ? 1.4 : .7);
       shatter(e, b.rock ? 10 * s : 4 * s, 1.4, b.r * (b.rock ? .32 : .2), HULL[e.k]); bits.push({ k: 'text', x: e.x, y: e.y, z: e.z, s: '+' + e.pay, life: 1, t: 1 }); fx(b.icy ? 'ice' : boss ? 'boomL' : big ? 'boomM' : 'boomS', e, 1, b.k === 'mini' ? 1.25 : 1); if (b.icy && big) fx('boomM', e, .7); if (boss) { fx('hit', e, .6, .7); cue('bossdown'); } else if (big) cue('praise');

@@ -293,7 +293,7 @@ function listen(g, dt) {
 function step(g, dt) {
   if (g.over) return;
   g.t += dt;
-  while (g.queue.length && g.queue[0].at <= g.t) { const q = g.queue.shift(); q.f.rush = 0; put3(g, q.f); g.foes.push(q.f); }
+  while (g.queue.length && g.queue[0].at <= g.t) { const q = g.queue.shift(); q.f.rush = 0; put3(g, q.f); g.foes.push(q.f); g.ev.push({ e: 'arrive', k: q.f.k, x: q.f.x, y: q.f.y, z: q.f.z }); }
   for (const f of g.foes) {
     f.slowT -= dt; f.hit -= dt;
     const pace = f.slowT > 0 ? 1 - f.slow : 1, bay = FOES[f.k].launch;
