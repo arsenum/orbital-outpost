@@ -1,5 +1,6 @@
 """Makes smaller copies of the story films and the crew clips for the live page, which may hold 256 MiB in all. The files in the game folder stay as they are.
-Usage: python3 small-films.py <game folder> <folder that keeps the copies>    A copy is made once and again only when it changed. Give the folder to release.js as its third argument."""
+Usage: python3 small-films.py <game folder> <folder that keeps the copies>    A copy is made once and again only when it changed. Give the folder to release.js as its third argument.
+The pack crew-talk-app is skipped, because only the iPad app has it."""
 import hashlib
 import os
 import re
@@ -30,6 +31,6 @@ def voice(b):                              # voices from the first days were sto
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', b, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '48k', '-ac', '1', '-movflags', '+faststart', part], check=True, stdin=subprocess.DEVNULL); os.replace(part, b)
 
 
-files = sorted(os.path.join(d, f) for d in [game] + [f'{game}/packs/{p}' for p in os.listdir(f'{game}/packs')] if os.path.isdir(d) for f in os.listdir(d) if f.startswith(('film-', 'clip-')) and f.endswith('.mp4'))
+files = sorted(os.path.join(d, f) for d in [game] + [f'{game}/packs/{p}' for p in os.listdir(f'{game}/packs') if p != 'crew-talk-app'] if os.path.isdir(d) for f in os.listdir(d) if f.startswith(('film-', 'clip-')) and f.endswith('.mp4'))
 with ThreadPoolExecutor(3) as pool: sizes = list(pool.map(shrink, files))
 print(f'{len(files)} videos: {sum(a for a, _ in sizes) / 1e6:.0f} MB, {sum(b for _, b in sizes) / 1e6:.0f} MB in the small copies')
