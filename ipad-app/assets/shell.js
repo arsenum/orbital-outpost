@@ -87,7 +87,7 @@ for (const name of ['SpeechRecognition', 'webkitSpeechRecognition']) {
       version: document.getElementById('ver')?.textContent, minutes: Math.round(performance.now() / 6e4),
       graphics: read('onGPU') ? 'WebGPU' : 'WebGL', lost: localStorage.getItem('orbit-gfxlost'),
       fps: Math.round(frames / seconds), longestGapMs: Math.round(longest), workMs: +(busy / Math.max(1, frames)).toFixed(1), quality: read('quality'), detail: read('gl.getPixelRatio()'),
-      scene: read('mode + ", " + g.towers.length + " towers, " + g.foes.length + " foes, " + (g.turned?.length || 0) + " turned, " + (g.sent?.length || 0) + " sent, wave " + g.wave'),
+      scene: window.sceneNote,
       videoDecoder: 'VideoDecoder' in window, faceRetries: read('Decoded.retries'), faceProblem: read('Decoded.why'), clipTrouble: read('CrewCall.trouble'), sound: sound(), speech: 'webkitSpeechRecognition' in window, said,
     });
     frames = longest = busy = 0;
