@@ -3,9 +3,7 @@
 let laying = null, site = -1;                            // the artificial platform being placed: { p: where, why: what is wrong there }; and the platform the next tower is for
 const isPad = o => o?.pad !== undefined, padOf = i => { const r = g.rt.rocks[i]; return { pad: i, x: r.x, y: r.y + r.r, z: r.z }; };
 const padAt = p => { const n = g.rt.pts.reduce((n, _, i) => { if (i % 5) return n; const q = at(g, i * g.rt.step), s = seat(p); return n + (dist(q, s) <= TOWERS.blaster.range && clear(g, s, q) ? 1 : 0); }, 0); return Math.round(n * 500 / g.rt.pts.length); };      // percent of the path a blaster would cover from here
-const DECK = [cyl('#5b6472', 0, .7, 0, 1, .9, .18, undefined, 6), cyl('#8b93a0', 0, .77, 0, .84, .88, .06, undefined, 6), cyl('#3a4250', 0, .42, 0, .5, .3, .4, undefined, 6), cyl('#aab1bc', 0, .12, 0, .16, .26, .3), cyl('#ff8a3c', 0, -.05, 0, .1, .15, .05),
-  ...[0, 1, 2, 3, 4, 5].flatMap(i => { const a = i * TAU / 6, x = Math.sin(a), z = Math.cos(a); return [stick('#aab1bc', [x * .86, .62, z * .86], [x * .24, .1, z * .24], .035), ball('#9fe0ff', x * .92, .8, z * .92, .05)]; }),
-  ...[0, 1, 2].flatMap(i => { const a = i * TAU / 3 + TAU / 12, x = Math.sin(a), z = Math.cos(a); return [stick('#8b93a0', [x * .8, .66, z * .8], [x * 1.12, .5, z * 1.12], .05), cyl('#5b6472', x * 1.14, .44, z * 1.14, .1, .13, .26), cyl('#ff8a3c', x * 1.14, .29, z * 1.14, .09, .06, .05)]; })];
+// The platform's shape (DECK) is in models.js.
 
 function layStart() {
   if (mode !== 'play' || g.over) return false; if (laying) { layStop(); return false; }
