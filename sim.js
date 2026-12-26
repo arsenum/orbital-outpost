@@ -31,6 +31,7 @@ const TOWERS = {
   ram:     { name: 'Ram ships', tip: 'Launch from the station and fly at the enemy', cost: 150, range: 0, dmg: 38, rate: .2 },   // dmg is the ship's hull: ramming takes the same amount off both sides
   repair:  { name: 'Repair bay', tip: 'Drones thaw towers, mend the station', cost: 130, range: 0, dmg: 0, rate: 0, squad: 1, mend: 16 },   // reaches the whole map; a drone mends one core cell in 16 seconds of battle
   mine:    { name: 'Mining rig', tip: 'Digs credits out of its asteroid', cost: 100, range: 0, dmg: 0, rate: 0, pay: [5, 9, 15, 23, 33], every: 3.5, loads: 5 },   // up to five loads a wave, so waiting around earns nothing
+  boost:   { name: 'Booster', tip: 'Nearby towers hit harder, fire faster and reach farther', cost: 130, range: 0, dmg: 0, rate: 0, aura: 3.6, boost: [.15, .2, .25, .3, .35] },   // helps every tower that attacks within its aura; boosters do not add up, the strongest one counts
 };
 const FOES = {
   scout:   { name: ['scout','scouts'], hp: 22, speed: 1.15, armor: 0, pay: 4, bite: 1, r: .26 },
@@ -165,6 +166,7 @@ const SPECIALS = {                       // from level 3 each tower can take one
   layer:   [{ name: 'Magnetic mines', tip: 'Chase enemies that come close', fit: s => { s.pull = 1.9; } }, { name: 'Frost mines', tip: 'Also slow whatever they hit', fit: s => { s.slow = .5; } }],
   ram:     [{ name: 'Fast launch', tip: 'Launches 60% more often', fit: s => { s.rate *= 1.6; } }, { name: 'Blast hulls', tip: 'Ships explode when they break', fit: s => { s.boom = 1.1; } }],
   repair:  [{ name: 'Bigger crew', tip: 'Two more drones', fit: s => { s.squad += 2; } }, { name: 'Core welders', tip: 'Mends the core twice as fast', fit: s => { s.weld = 2; } }],
+  boost:   [{ name: 'Warm field', tip: 'Towers it helps cannot freeze', fit: s => { s.thaw = true; } }, { name: 'Wide field', tip: 'Helps towers 40% farther away', fit: s => { s.aura *= 1.4; } }],
   mine:    [{ name: 'Rich vein', tip: '40% more credits a load', fit: s => { s.pay = 1.4; } }, { name: 'Heated drill', tip: "Can't freeze, 15% more credits", fit: s => { s.pay = 1.15; s.warmed = true; } }],
 };
 const specialCost = t => t.l < 2 || t.sp ? 0 : Math.round(TOWERS[t.k].cost * 1.6 / 5) * 5;
@@ -172,8 +174,19 @@ function special(g, t, n) { const c = specialCost(t); if (!c || g.coins < c) ret
 const loadPay = (t, l = t.l) => Math.round(TOWERS.mine.pay[l] * (stats(t.k, l, t.sp).pay || 1));
 function stats(k, l, sp) {
   const b = TOWERS[k];
-  const s = { dmg: b.dmg * [1, 1.8, 3.2, 5, 7.5][l], range: b.range && b.range + [0, .3, .6, .8, 1][l], rate: b.rate * [1, 1.15, 1.35, 1.5, 1.65][l], splash: (b.splash || 0) + .1 * l, slow: b.slow ? b.slow + [0, .1, .2, .25, .3][l] : 0, squad: b.squad ? b.squad + l : 0, mines: b.mines ? b.mines[l] : 0 };
+  const s = { dmg: b.dmg * [1, 1.8, 3.2, 5, 7.5][l], range: b.range && b.range + [0, .3, .6, .8, 1][l], rate: b.rate * [1, 1.15, 1.35, 1.5, 1.65][l], splash: (b.splash || 0) + .1 * l, slow: b.slow ? b.slow + [0, .1, .2, .25, .3][l] : 0, squad: b.squad ? b.squad + l : 0, mines: b.mines ? b.mines[l] : 0, boost: b.boost ? b.boost[l] : 0, aura: b.aura || 0 };
   if (sp) SPECIALS[k][sp - 1].fit(s); return s;
+}
+const auraOf = t => t.k === 'boost' ? stats('boost', t.l, t.sp).aura : TOWERS.boost.aura;
+const helps = (a, p, k) => TOWERS[k].dmg > 0 && dist(a, p) <= auraOf(a);   // can a booster at a reach a tower of kind k at p
+function helper(g, t) {                  // the strongest booster that helps this tower
+  if (!TOWERS[t.k].dmg) return null; let b = null, n = 0; for (const o of g.towers) if (o.k === 'boost' && !(o.frozen > 0) && helps(o, t, t.k)) { const s = stats('boost', o.l, o.sp).boost; if (s > n) { n = s; b = o; } } return b;
+}
+const boosts = n => [1 + n, 1 / (1 - n), 1 + n];      // more damage, a shorter cooldown and more range, all by the same share
+const warmed = (g, t) => g.towers.some(o => o.k === 'boost' && o.sp === 1 && !(o.frozen > 0) && helps(o, t, t.k));
+function live(g, t, l = t.l) {            // a tower's numbers with the help of its booster
+  const s = stats(t.k, l, t.sp), b = helper(g, t); if (!b) return s; const [d, r, f] = boosts(stats('boost', b.l, b.sp).boost);
+  s.dmg *= d; s.rate *= r; s.warm = (s.warm || 1) * r; s.range *= f; return s;
 }
 const TOP = 4;                            // levels count from 0, so players see 1 to 5
 const upCost = t => t.l >= TOP ? 0 : Math.round(TOWERS[t.k].cost * [.9, 1.8, 3, 4.5][t.l] / 5) * 5;
@@ -228,7 +241,7 @@ function layMine(g, t, s) {               // picks a free spot on the path that 
   const p = spots[Math.floor(Math.random() * spots.length)], w = () => (Math.random() - .5) * .8, m = { home: t, from: { x: t.x, y: t.y, z: t.z }, to: { x: p.x + w(), y: p.y + w(), z: p.z + w() }, x: t.x, y: t.y, z: t.z, t: 0, w: Math.random() * 6 };
   g.mines.push(m); return m;
 }
-function stockMines(g) { for (const t of g.towers) if (t.k === 'layer') { let m; while ((m = layMine(g, t, stats(t.k, t.l, t.sp)))) { m.t = 1; Object.assign(m, m.to); } } }   // a loaded game starts with its mines in place
+function stockMines(g) { for (const t of g.towers) if (t.k === 'layer') { let m; while ((m = layMine(g, t, live(g, t)))) { m.t = 1; Object.assign(m, m.to); } } }   // a loaded game starts with its mines in place
 function point3(t, f) { const r = dist(t, f) || 1; t.ax = (f.x - t.x) / r; t.ay = (f.y - t.y) / r; t.az = (f.z - t.z) / r; }
 function raid(g, f, pace, dt) {          // a strafing run: dive at a tower with guns firing, pull out past it, turn around and rejoin the others
   const q = f.raid, home = q.leg === 2 && spotOf(g, f, f.d), v = Math.max(2.1, FOES[f.k].speed * 1.7) * pace * (home && dist(home, f) > 2 ? 1.5 : 1); q.time += dt;
@@ -259,14 +272,15 @@ function step(g, dt) {
     }
     const z = FOES[f.k].freeze;
     if (z && f.d > 1.2 && (f.chill = (f.chill ?? .8) - dt) <= 0) {   // a tower that has just thawed is safe for a moment
-      let t = null, s = z.range; for (const o of g.towers) { const r = dist(o, f); if (r < s && !(o.frozen > -2.5) && !(o.k === 'mine' && o.sp === 2)) { s = r; t = o; } }
+      let t = null, s = z.range; for (const o of g.towers) { const r = dist(o, f); if (r < s && !(o.frozen > -2.5) && !(o.k === 'mine' && o.sp === 2) && !warmed(g, o)) { s = r; t = o; } }
       if (t) { f.chill = z.every; t.frozen = z.last; t.heat = 0; t.tgt = null; g.ev.push({ e: 'freeze', x: f.x, y: f.y, z: f.z, t }); } else f.chill = .3;
     }
     if (f.d >= g.len - .35) { f.hp = 0; g.lives = Math.max(0, g.lives - FOES[f.k].bite); g.ev.push({ e: 'bite', k: f.k, x: f.x, y: f.y, z: f.z }); }
   }
   for (const t of g.towers) {
-    const s = stats(t.k, t.l, t.sp); t.cd -= dt; t.kick = Math.max(0, t.kick - dt * 5);
+    const s = live(g, t); t.cd -= dt; t.kick = Math.max(0, t.kick - dt * 5);
     if (t.frozen !== undefined && (t.frozen -= dt) > 0) { t.cd += dt; continue; }
+    if (t.k === 'boost') continue;
     if (t.k === 'laser') {
       if (!t.tgt || t.tgt.hp <= 0 || dist(t.tgt, t) > s.range || !clear(g, t, t.tgt)) { t.tgt = choose(g, t, s); t.heat = 0; }
       if (t.tgt) { t.heat = Math.min(1, t.heat + dt / 2.5 * (s.warm || 1)); point3(t, t.tgt); hurt(g, t.tgt, s.dmg * (1 + 3 * t.heat) * (FOES[t.tgt.k].icy ? 2 : 1) * dt, true); }
@@ -291,7 +305,7 @@ function step(g, dt) {
     g.shots.push({ k: t.k, x: t.x + t.ax * .4, y: t.y + t.ay * .4, z: t.z + t.az * .4, vx: t.ax * v * (m ? .5 : 1), vy: t.ay * v * (m ? .5 : 1) + (m ? 3.2 : 0), vz: t.az * v * (m ? .5 : 1), v, f, to: f, s, dmg: s.dmg, t: 0 });
   }
   for (const u of g.units) {             // friendly drones: chase, shoot, and fly home when it is quiet or fuel is low
-    const t = u.home, s = stats(t.k, t.l, t.sp); u.cd -= dt; u.fuel -= dt;
+    const t = u.home, s = live(g, t); u.cd -= dt; u.fuel -= dt;
     if (!u.tgt || u.tgt.hp <= 0 || u.tgt.d >= g.len - .35 || dist(u.tgt, t) > s.range + .6) u.tgt = u.fuel > 0 ? choose(g, t, s) : null;
     if (u.fuel <= 0) u.tgt = null;
     if (u.tgt) {                         // attack runs: line up, fire on the way in, break off past the target and come around again
@@ -326,7 +340,7 @@ function step(g, dt) {
   for (const m of g.mines) {             // a mine flies out to its spot, then waits for an enemy to come close
     if (m.t < 1) { m.t = Math.min(1, m.t + dt * 1.3); const k = m.t * m.t * (3 - 2 * m.t); m.x = m.from.x + (m.to.x - m.from.x) * k; m.y = m.from.y + (m.to.y - m.from.y) * k + Math.sin(k * Math.PI) * .5; m.z = m.from.z + (m.to.z - m.from.z) * k; continue; }
     let f = null, s = 9; for (const o of g.foes) if (o.hp > 0) { const r = dist(o, m) - FOES[o.k].r * .6; if (r < s) { s = r; f = o; } }
-    if (!f) continue; const q = stats('layer', m.home.l, m.home.sp);
+    if (!f) continue; const q = live(g, m.home);
     if (s < (q.pull || .85)) { const r = dist(f, m) || 1, go = Math.min(r, (q.pull ? 2.6 : 1.7) * dt);   // the jetpack fires toward whoever flies by
       m.x += (f.x - m.x) / r * go; m.y += (f.y - m.y) / r * go; m.z += (f.z - m.z) / r * go; }
     if (s > .4) continue;

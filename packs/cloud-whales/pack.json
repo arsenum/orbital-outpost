@@ -472,8 +472,7 @@
    "coins": 580,
    "hp": 2.4,
    "fresh": [
-    "layer"
-   ],
+    "layer", "boost"],
    "waves": [
     [
      [

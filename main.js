@@ -80,14 +80,22 @@ function setField() {                    // lays out the current system
 const view = { az: 0, tilt: 0, zoom: 1 }, fit = { d: 20, look: V() }, eye = { d: 34, look: V(), az: 0, p: .5 };
 const basePitch = () => tall ? .85 : .52, baseAz = () => tall ? Math.PI / 2 : 0, pitch = () => Math.max(-1.35, Math.min(1.45, basePitch() + view.tilt));
 function aim(d, l, az, p) { cam.position.set(l.x + Math.sin(az) * Math.cos(p) * d, l.y + Math.sin(p) * d, l.z + Math.cos(az) * Math.cos(p) * d); cam.lookAt(l); cam.updateMatrixWorld(); }
+const onPhone = () => innerWidth <= 780 || innerHeight <= 500; let dockH = 116;
+// On a phone the time controls and Start wave sit at the top, and the other buttons open from the last cell of the build panel.
+function arrange() {
+  const on = onPhone(); if (document.body.classList.contains('phone') === on) return; document.body.classList.toggle('phone', on); document.body.classList.remove('more');
+  if (on) { $('bar').append($('go'), $('time')); document.body.append($('tools')); } else { $('dock').prepend($('time')); $('dock').append($('go')); $('bar').append($('tools')); }
+  $('tools').classList.toggle('panel', on);
+}
 function resize() {
+  arrange();
   const w = innerWidth, h = innerHeight; if (!w || !h || !g) return;
   tall = h > w * .95; gl.setPixelRatio(Math.min(devicePixelRatio || 1, quality)); gl.setSize(w, h, false);
   const r = Math.min(devicePixelRatio || 1, 2); tags.width = w * r; tags.height = h * r; tx.setTransform(r, 0, 0, r, 0, 0);
   film.setSize(cv.width, cv.height); for (const l of chain) for (const q of [l.a, l.b]) q.setSize(Math.max(2, cv.width / l.div | 0), Math.max(2, cv.height / l.div | 0)); for (const q of soft) q.setSize(cv.width / 2 | 0, cv.height / 2 | 0); deepT.setSize(cv.width / 2 | 0, cv.height / 2 | 0); for (const q of streak) q.setSize(Math.max(2, cv.width / 8 | 0), Math.max(2, cv.height / 8 | 0));
   cam.aspect = w / h; cam.updateProjectionMatrix();
   const box = id => $(id).getBoundingClientRect(); let L = 24, Q = 24, A = box('bar').bottom + 14, B = h - 30;   // the part of the screen no panel covers
-  if (mode === 'menu') { A = 30; if (w > 780) L = box('menu').right + 20; else B = box('menu').top - 6; } else B = (w > 780 ? h - 130 : h - 235);
+  if (mode === 'menu') { A = 30; if (w > 780) L = box('menu').right + 20; else B = box('menu').top - 6; } else { const q = $('dock').getBoundingClientRect(); if (q.height) dockH = h - q.top; document.body.style.setProperty('--dock', dockH + 'px'); B = h - dockH - 14; }
   const c = [], l = V(); for (let i = 0; i < g.rt.pts.length; i += 14) c.push(g.rt.pts[i]); for (const q of g.rt.rocks) c.push([q.x - .5, q.y + 1.1, q.z], [q.x + .5, q.y + 1.1, q.z], [q.x - .6, q.y - .5, q.z + .4], [q.x + .6, q.y - .5, q.z + .4]);
   let d = 24; const k = Math.tan(cam.fov * Math.PI / 360);
   for (let i = 0; i < 40; i++) {
@@ -218,9 +226,17 @@ function drawFires() {
 const blasts = [0, 1, 2].map(() => { const l = new T.PointLight('#ff9a4a', 0, 7, 1.5); scene.add(l); return l; });
 const chips = inst(bake([rock(1, 31, undefined, undefined, undefined, 4)]), 300, stone); chips.setColorAt(0, tint);
 const dome = new T.Mesh(new T.SphereGeometry(1, 48, 32), shader('dome', { transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { col: { value: new T.Color() } }, vertexShader: 'varying float e; void main(){vec4 q=modelMatrix*vec4(position,1.);vec3 n=normalize(mat3(modelMatrix)*normal);e=1.-abs(dot(n,normalize(cameraPosition-q.xyz)));gl_Position=projectionMatrix*viewMatrix*q;}', fragmentShader: 'uniform vec3 col;varying float e;void main(){gl_FragColor=vec4(col*(pow(e,7.)*.8+pow(e,2.)*.07+.012),1.);}' })); dome.renderOrder = 4; scene.add(dome);
-const halo2 = new T.Mesh(new T.RingGeometry(.5, .56, 48).rotateX(-Math.PI / 2), hdr('#5ab4ff', 2.5, { side: T.DoubleSide })); scene.add(halo2);
+const LINKS = 64, halo2 = new T.Mesh(new T.RingGeometry(.5, .56, 48).rotateX(-Math.PI / 2), hdr('#5ab4ff', 2.5, { side: T.DoubleSide })); scene.add(halo2);
 const orbMat = [hdr('#4aa8ff', 5), hdr('#ffb040', 5)], orbs = pool(() => new T.Mesh(new T.SphereGeometry(.045, 12, 8), orbMat[0]));   // circles a tower that has a special power
 const shells = pool(() => { const m = new T.Mesh(bake(iceRock(.52, 219, 16)), new T.MeshStandardMaterial({ color: '#bfe8ff', transparent: true, opacity: .62, roughness: .08, metalness: .1, flatShading: true, emissive: '#2a8fd8', emissiveIntensity: .45, depthWrite: false })); return m; });   // ice around a frozen tower
+const links = new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(LINKS * 6), 3)), new T.LineBasicMaterial({ color: '#ffb84a', transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending })); links.frustumCulled = false; scene.add(links);
+function drawLinks(run) {                // a glowing line and running sparks from each booster to the towers it helps
+  const p = links.geometry.attributes.position; let n = 0; const y = .25;
+  const add = (a, b, on) => { if (n >= LINKS) return; p.setXYZ(n * 2, a.x, a.y + y, a.z); p.setXYZ(n * 2 + 1, b.x, b.y, b.z); n++; if (on && run && !calm) { const k = (clock * .9 + n * .37) % 1; emit(a.x + (b.x - a.x) * k, a.y + y * (1 - k) + (b.y - a.y) * k, a.z + (b.z - a.z) * k, 0, 0, 0, 1.6, 1, .35, .3, .075); } };
+  for (const t of g.towers) { const b = helper(g, t); if (b) add(b, t, true); }
+  if (holding === 'boost' && free(g, cur)) { const q = seat(g.rt.rocks[cur]); for (const t of g.towers) if (helps(q, t, t.k)) add(q, t); }
+  links.geometry.setDrawRange(0, n * 2); p.needsUpdate = true; links.visible = n > 0 && film3.k < .5;
+}
 const ghosts = {}, squad = inst(bake(UNIT), CAP), menders = inst(bake(MENDER), 40), field3 = inst(bake(JETMINE), 260), jets = inst(new T.ConeGeometry(.034, .26, 8).rotateX(Math.PI).translate(0, -.13, 0), 520, hdr('#58b4ff', 5), false), rammers = inst(bake(RAMSHIP), 80), PIV = .5, sizeOf = { ice: .88, chunk: .85, comet: 1, scout: 1, fighter: 1.1, tank: .8, rock: .88, shard: .85, carrier: 1.05, mini: 1.1, boss: 1.15 };
 const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const perch = r => r.y + r.r * .79;
@@ -249,6 +265,7 @@ function draw(dt) {
       o.spun = (o.spun || 0) + (t.busy && !(t.frozen > 0) ? run * 3 : 0); o.top.position.set(0, 0, 0); o.top.rotation.set(0, o.spun, 0);
       if (run && t.busy && !(t.frozen > 0)) burst({ x: t.x + .42 * s, y: o.position.y + .02, z: t.z }, 2, 1.5, rgb.gold, .4, .06, 0, .7, 0);
     }
+    if (t.k === 'boost') { o.spun = (o.spun || 0) + (t.frozen > 0 ? 0 : (run || .016) * 1.6); o.top.position.set(0, 0, 0); o.top.rotation.set(0, o.spun, 0); }
     if (t.k === 'repair') o.top.visible = !g.fixers.some(u => u.home === t);
     if (t.k === 'bay') o.top.visible = g.units.filter(u => u.home === t).length < stats(t.k, t.l, t.sp).squad;
     if (t.k === 'laser' && t.tgt && t.tgt.hp > 0) {
@@ -259,6 +276,7 @@ function draw(dt) {
     if (t.sp) { const m = orbs.next(), a = clock * 1.8 + t.rock; m.position.set(t.x + Math.cos(a) * .52, o.position.y + .55 + Math.sin(a * 2) * .08, t.z + Math.sin(a) * .52); m.material = orbMat[t.sp - 1]; if (run && !calm && R() < .6) emit(m.position.x, m.position.y, m.position.z, 0, 0, 0, ...(t.sp === 1 ? rgb.blue : rgb.gold).map(v => v * .5), .5, .07); }
     if (t.frozen > 0) { const m = shells.next(), k = Math.min(1, (2 - t.frozen) * 8, t.frozen * 6); m.position.set(t.x, o.position.y + .42, t.z); m.rotation.y = r.turn; m.scale.setScalar(.35 + .65 * k); if (run && R() < .4) emit(t.x + R() - .5, o.position.y + R(), t.z + R() - .5, 0, .15, 0, .4, 1.1, 1.8, .8, .07); }
   }
+  drawLinks(run);
   beams.done(); shells.done(); orbs.done();
 
   const n = {}; for (const k in FOES) n[k] = 0;
@@ -339,13 +357,13 @@ function draw(dt) {
   dome.visible = halo2.visible = false; let c = 0;
   if (mode === 'play') g.rt.rocks.forEach((r, i) => { if (!free(g, i) || film3.on) return; dummy.position.set(r.x, perch(r) + .03, r.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar((i === cur && holding) || i === site ? 1.25 : 1); dummy.updateMatrix(); pads.setMatrixAt(c, dummy.matrix); holding || i === site ? tint.setRGB(.5, 1.5, 3).multiplyScalar(1.1 + Math.sin(clock * 5) * .4) : tint.setRGB(.08, .2, .38); pads.setColorAt(c++, tint); });
   pads.count = c; pads.instanceMatrix.needsUpdate = true; pads.instanceColor.needsUpdate = true;
-  if (sel?.home === undefined && sel?.rock !== undefined && TOWERS[sel.k].range) range3(sel, stats(sel.k, sel.l, sel.sp).range, true);
+  if (sel?.home === undefined && sel?.rock !== undefined && TOWERS[sel.k].range) range3(sel, live(g, sel).range, true); if (isTower(sel) && sel.k === 'boost') range3(sel, auraOf(sel), true);
   for (const k in ghosts) ghosts[k].visible = false;
   const r = g.rt.rocks[cur];
   if (r && mode === 'play' && (holding || keyCursor)) {
     if (holding) {
-      const o = ghosts[holding] ||= (q => (scene.add(q), q))(makeTower(holding, 0, true)), ok = free(g, cur); o.visible = ok; o.position.set(r.x, perch(r), r.z); if (TOWERS[holding].range) range3(seat(r), TOWERS[holding].range, ok);
-      if (ok) { const [x, y] = tag(r.x, perch(r) + 1.25, r.z), s = holding === 'ram' ? 'Ships launch from the station' : holding === 'repair' ? 'Reaches every tower' : holding === 'mine' ? `Up to ${TOWERS.mine.pay[0] * TOWERS.mine.loads} credits a wave` : `Covers ${Math.round(reach(g, holding, cur) * 25 / g.len)}% of the path`; tx.font = '600 14px "Barlow Semi Condensed",sans-serif'; tx.textAlign = 'center'; const w = tx.measureText(s).width + 16; tx.fillStyle = 'rgba(12,16,22,.85)'; tx.fillRect(x - w / 2, y - 16, w, 22); tx.fillStyle = '#dcebff'; tx.fillText(s, x, y); }
+      const o = ghosts[holding] ||= (q => (scene.add(q), q))(makeTower(holding, 0, true)), ok = free(g, cur); o.visible = ok; o.position.set(r.x, perch(r), r.z); if (TOWERS[holding].range || holding === 'boost') range3(seat(r), TOWERS[holding].range || TOWERS.boost.aura, ok);
+      if (ok) { const [x, y] = tag(r.x, perch(r) + 1.25, r.z), s = holding === 'boost' ? (n => n ? `Boosts ${n} tower${n > 1 ? 's' : ''}` : 'No tower near enough yet')(g.towers.filter(t => helps(seat(r), t, t.k)).length) : holding === 'ram' ? 'Ships launch from the station' : holding === 'repair' ? 'Reaches every tower' : holding === 'mine' ? `Up to ${TOWERS.mine.pay[0] * TOWERS.mine.loads} credits a wave` : `Covers ${Math.round(reach(g, holding, cur) * 25 / g.len)}% of the path`; tx.font = '600 14px "Barlow Semi Condensed",sans-serif'; tx.textAlign = 'center'; const w = tx.measureText(s).width + 16; tx.fillStyle = 'rgba(12,16,22,.85)'; tx.fillRect(x - w / 2, y - 16, w, 22); tx.fillStyle = '#dcebff'; tx.fillText(s, x, y); }
     }
     halo2.visible = true; halo2.position.set(r.x, perch(r) + .05, r.z);
   }
@@ -433,7 +451,7 @@ let hintT = 0;
 const say = s => { $('hint').textContent = s; hintT = 5; }, HINT = 'Pick a tower, then an asteroid to build it on. Tap the orange arrow above a tower to upgrade it.';
 const isTower = o => o && o.rock !== undefined;
 function show() {
-  const play = mode === 'play', phone = innerWidth <= 780; $('menu').hidden = play; $('bar').hidden = !play; $('props').hidden = !play || !sel; $('dock').hidden = !play || (phone && !!sel); $('hint').hidden = !play || (phone && !!sel);
+  const play = mode === 'play', phone = onPhone(); $('menu').hidden = play; $('bar').hidden = !play; $('props').hidden = !play || !sel; $('dock').hidden = !play || (phone && !!sel); $('hint').hidden = !play || (phone && !!sel);
   if (sel) $('props').classList.toggle('left', !phone && tag(sel.x, sel.y, sel.z)[0] > innerWidth - 330);
   $('up').hidden = $('sell').hidden = !isTower(sel) && !isPad(sel); $('follow').hidden = isPad(sel); $('specials').hidden = !isTower(sel) || !specialCost(sel); $('aim').hidden = !isTower(sel) || !TOWERS[sel.k].dmg || sel.k === 'layer' || sel.k === 'ram'; $('follow').setAttribute('aria-pressed', following); rowsWas = '';
 }
@@ -443,7 +461,7 @@ function begin(m, q) {
   if (q === undefined) store.set('map', m); deal(); show(); setField(); hintT = 0; $('hint').textContent = HINT;
 }
 const allowed = k => g.q === undefined || STORY_TOOLS[g.q].includes(k);
-function deal() { const n = KINDS.filter(k => { const ok = allowed(k); $('c-' + k).hidden = !ok; $('c-' + k).classList.toggle('fresh', g.q !== undefined && g.q > 0 && STORY[g.q].fresh.includes(k)); return ok; }).length; $('cards').style.setProperty('--n', n + 1); $('cards').style.setProperty('--p', Math.min(5, n + 1)); }   // the story hands out towers mission by mission
+function deal() { const n = KINDS.filter(k => { const ok = allowed(k); $('c-' + k).hidden = !ok; $('c-' + k).classList.toggle('fresh', g.q !== undefined && g.q > 0 && STORY[g.q].fresh.includes(k)); return ok; }).length; $('cards').style.setProperty('--n', n + 1); $('cards').style.setProperty('--p', n > 8 ? 6 : Math.min(5, n + 2)); }   // the story hands out towers mission by mission
 function mission(q) { quest = q; store.set(mine('tsave'), savedTale = null); begin(STORY[q].m, q); eye.d = fit.d; fetchLines(STORY[q].intro).then(() => fetchLines(ORDERS[q].map(n => [n[1], n[3]]), Object.values(STORY[q].radio), STORY[q].outro)); fetchFilm(`after-${q + 1}`); playOpener(`before-${q + 1}`, () => playScene(STORY[q].intro, () => { const s = STORY[q].fresh.map(k => TOWERS[k].name); say(q ? `Mission ${q + 1}: ${STORY[q].name}.${s.length ? ` New: ${s.join(' and ')}.` : ''}` : HINT); hintT = 9; })); }
 function menu() {
   const story_ = tab === 'story', lore = tab === 'lore'; if (story_) mapId = STORY[quest].m; else mapId = store.get('map', 0); if (!MAPS[mapId]) mapId = 0; hush();
@@ -495,7 +513,7 @@ $('scene').onclick = e => { if (e.target.closest('#sskip')) skip(); else if (e.t
 $('maps').innerHTML = MAP_ORDER.map(i => { const m = MAPS[i]; return `<button class="map" id="map${i}"><i style="background:radial-gradient(circle at 30% 28%,${m.orb},#05070b 95%);${m.sky === 'hole' ? 'background:#000;box-shadow:0 0 0 3px #ffb45a inset,0 0 10px #ff8a3c' : ''}"></i><span><b>${m.name}</b><small>${m.tip}${best[i] ? ` Best: wave ${best[i]}.` : ''}</small></span></button>`; }).join('');
 MAPS.forEach((m, i) => $('map' + i).onclick = () => { store.set('map', i); menu(); });
 const KINDS = Object.keys(TOWERS);
-$('cards').innerHTML = KINDS.map(k => `<button class="card" id="c-${k}" title="${TOWERS[k].tip}. ${TOWERS[k].cost} credits."><img src="icon-${k}.webp" alt="" width="50" height="54" draggable="false"><span><b>${TOWERS[k].name}</b><small>${TOWERS[k].cost}</small></span></button>`).join('') + `<button class="card" id="c-pad" title="An artificial platform to build a tower on. ${PAD.cost} credits."><img src="icon-platform.webp" alt="" width="50" height="54" draggable="false"><span><b>Platform</b><small>${PAD.cost}</small></span></button>`;
+$('cards').innerHTML = KINDS.map(k => `<button class="card" id="c-${k}" title="${TOWERS[k].tip}. ${TOWERS[k].cost} credits."><img src="icon-${k}.webp" alt="" width="50" height="54" draggable="false"><span><b>${TOWERS[k].name}</b><small>${TOWERS[k].cost}</small></span></button>`).join('') + `<button class="card" id="c-pad" title="An artificial platform to build a tower on. ${PAD.cost} credits."><img src="icon-platform.webp" alt="" width="50" height="54" draggable="false"><span><b>Platform</b><small>${PAD.cost}</small></span></button><button class="card" id="others" aria-expanded="false"><i aria-hidden="true">•••</i><b>More</b></button>`;
 { const b = $('c-pad'); let start = null, drag = false;       // tap to pick up, or drag straight to its place
   b.onpointerdown = e => { start = [e.clientX, e.clientY]; drag = false; b.setPointerCapture(e.pointerId); };
   b.onpointermove = e => { if (!start) return; if (!drag && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 10) { drag = true; if (!laying && !layStart()) start = null; } if (start && drag) layMove(e.clientX, e.clientY - (e.pointerType === 'touch' ? 40 : 0)); };
@@ -556,6 +574,8 @@ function act(i, x, y, again, touch) {
   if (holding) drop(); unpick();
 }
 cv.onclick = e => { if (turned) { turned = false; return; } keyCursor = false; act(rockAt(e.clientX, e.clientY), e.clientX, e.clientY, e.shiftKey, e.pointerType === 'touch'); };
+$('others').onclick = ev => { ev.stopPropagation(); $('others').setAttribute('aria-expanded', document.body.classList.toggle('more')); };
+addEventListener('click', () => { document.body.classList.remove('more'); $('others').setAttribute('aria-expanded', false); });
 $('close').onclick = unpick; $('action').onclick = () => action(true); $('strategy').onclick = () => action(false); $('next2').onclick = () => $('next').click();
 function levelUp(t) { if (upgrade(g, t)) { fx('upgrade', t); burst(t, 40, 2, rgb.gold, .7, .08); keep(); return true; } if (upCost(t)) say(`This upgrade needs ${upCost(t) - g.coins} more credits.`); return false; }
 $('up').onclick = () => { if (isPad(sel)) { const i = sel.pad; unpick(); site = i; say('Pick the tower to build here.'); } else if (isTower(sel)) levelUp(sel); };
@@ -588,7 +608,7 @@ const put = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent
 let rowsWas = '';
 let padShown = null, padInfo = [];
 function labels() {
-  $('home').hidden = mode !== 'play' || film3.on || !moved() || (innerWidth <= 780 && !!sel); orderCard(); if (mode !== 'play') return;
+  $('home').hidden = mode !== 'play' || film3.on || !moved() || (onPhone() && !!sel); orderCard(); if (mode !== 'play') return;
   put('place', g.q !== undefined ? `${g.q + 1}. ${STORY[g.q].name}` : MAPS[g.m].name); put('lives', g.lives + ''); put('coins', g.coins + ''); put('wave', g.wave + (g.won ? '' : ' / ' + g.total));
   put('pause', paused ? 'Play' : 'Pause'); for (const b of speeds) b.setAttribute('aria-pressed', +b.dataset.s === speed); $('auto').setAttribute('aria-pressed', auto); put('sound', mute ? 'Sound off' : 'Sound on');
   for (const k of KINDS) { const b = $('c-' + k); b.classList.toggle('on', holding === k); b.classList.toggle('poor', g.coins < costOf(g, k)); }
@@ -600,9 +620,10 @@ function labels() {
   if (!sel) return; const r = Math.round; let rows;
   if (isPad(sel)) { if (!free(g, sel.pad)) return unpick(); put('pname', g.rt.rocks[sel.pad].made ? 'Artificial platform' : 'Empty asteroid'); if (padShown !== sel) { padShown = sel; padInfo = padRows(sel.pad); } rows = padInfo; put('up', 'Build a tower here'); $('up').disabled = false; put('sell', `Sell for ${padSale(g, sel.pad)}`); }
   else if (isTower(sel)) {
-    const s = stats(sel.k, sel.l, sel.sp), u = upCost(sel), v = u && stats(sel.k, sel.l + 1, sel.sp), to = (a, b) => u && a !== b ? `${a} → ${b}` : a;
-    put('pname', TOWERS[sel.k].name); if (sel.k === 'repair') rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Repair drones', to(s.squad, v && v.squad)], ['Core cell every', to(r(TOWERS.repair.mend / s.squad / (s.weld || 1)) + ' s', v && r(TOWERS.repair.mend / v.squad / (v.weld || 1)) + ' s')], ['Reach', 'whole map']]; else if (sel.k === 'mine') { const b = TOWERS.mine; rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Credits a load', to(loadPay(sel), u && loadPay(sel, sel.l + 1))], ['Most a wave', to(loadPay(sel) * b.loads, u && loadPay(sel, sel.l + 1) * b.loads)], ['Loads left', (busy(g) && sel.loads) || 0], ['Earned so far', sel.earned || 0]]; } else if (sel.k === 'ram') rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Ship hull', to(r(s.dmg), r(v.dmg))], ['Ship every', to((1 / s.rate).toFixed(1) + ' s', v && (1 / v.rate).toFixed(1) + ' s')], ['Ships flying', g.rams.length], ['Reach', 'whole path']]; else if (sel.k === 'layer') rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Damage', to(r(s.dmg), r(v.dmg))], ['Mines out', `${g.mines.filter(m => m.home === sel).length} of ${s.mines}`], ['New mine every', to((1 / s.rate).toFixed(1) + ' s', v && (1 / v.rate).toFixed(1) + ' s')], ['Range', to(s.range.toFixed(1), v && v.range.toFixed(1))]]; else rows = [['Level', to(sel.l + 1, sel.l + 2)], sel.k === 'laser' ? ['Burn a second', to(r(s.dmg), r(v.dmg))] : ['Damage', to(r(s.dmg), r(v.dmg))], sel.k === 'laser' ? ['Heat', r(sel.heat * 100) + '%'] : ['Shots a second', to(s.rate.toFixed(1), v && v.rate.toFixed(1))], ['Range', to(s.range.toFixed(1), v && v.range.toFixed(1))]];
+    const s = live(g, sel), u = upCost(sel), v = u && live(g, sel, sel.l + 1), by = helper(g, sel), pc = n => r(n * 100) + '%', to = (a, b) => u && a !== b ? `${a} → ${b}` : a;
+    put('pname', TOWERS[sel.k].name); if (sel.k === 'boost') { const q = n => `+${pc(n)}`; rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Damage', to(q(s.boost), v && q(v.boost))], ['Cooldown', to('−' + pc(s.boost), v && '−' + pc(v.boost))], ['Range', to(q(s.boost), v && q(v.boost))], ['Towers helped', g.towers.filter(t => helps(sel, t, t.k)).length]]; } else if (sel.k === 'repair') rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Repair drones', to(s.squad, v && v.squad)], ['Core cell every', to(r(TOWERS.repair.mend / s.squad / (s.weld || 1)) + ' s', v && r(TOWERS.repair.mend / v.squad / (v.weld || 1)) + ' s')], ['Reach', 'whole map']]; else if (sel.k === 'mine') { const b = TOWERS.mine; rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Credits a load', to(loadPay(sel), u && loadPay(sel, sel.l + 1))], ['Most a wave', to(loadPay(sel) * b.loads, u && loadPay(sel, sel.l + 1) * b.loads)], ['Loads left', (busy(g) && sel.loads) || 0], ['Earned so far', sel.earned || 0]]; } else if (sel.k === 'ram') rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Ship hull', to(r(s.dmg), r(v.dmg))], ['Ship every', to((1 / s.rate).toFixed(1) + ' s', v && (1 / v.rate).toFixed(1) + ' s')], ['Ships flying', g.rams.length], ['Reach', 'whole path']]; else if (sel.k === 'layer') rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Damage', to(r(s.dmg), r(v.dmg))], ['Mines out', `${g.mines.filter(m => m.home === sel).length} of ${s.mines}`], ['New mine every', to((1 / s.rate).toFixed(1) + ' s', v && (1 / v.rate).toFixed(1) + ' s')], ['Range', to(s.range.toFixed(1), v && v.range.toFixed(1))]]; else rows = [['Level', to(sel.l + 1, sel.l + 2)], sel.k === 'laser' ? ['Burn a second', to(r(s.dmg), r(v.dmg))] : ['Damage', to(r(s.dmg), r(v.dmg))], sel.k === 'laser' ? ['Heat', r(sel.heat * 100) + '%'] : ['Shots a second', to(s.rate.toFixed(1), v && v.rate.toFixed(1))], ['Range', to(s.range.toFixed(1), v && v.range.toFixed(1))]];
     if (sel.frozen > 0) rows.splice(1, 0, ['Frozen for', sel.frozen.toFixed(1) + ' s']); if (s.squad && sel.k !== 'repair') rows.push(['Units', to(s.squad, v && v.squad)]); if (s.slow) rows.push(['Slows by', to(r(s.slow * 100) + '%', r(v.slow * 100) + '%')]); if (TOWERS[sel.k].splash) rows.push(['Blast size', to(s.splash.toFixed(1), v && v.splash.toFixed(1))]);
+    if (by) rows.push(['Boosted by', pc(stats('boost', by.l, by.sp).boost)]);
     rows.push(['Special', sel.sp ? SPECIALS[sel.k][sel.sp - 1].name : sel.l < 2 ? 'at level 3' : 'choose one']);
     const sc = specialCost(sel); $('specials').hidden = !sc; if (sc) SPECIALS[sel.k].forEach((q, i) => { const b = $('sp' + (i + 1)); b.disabled = g.coins < sc; put('sn' + (i + 1), `${q.name}, ${sc}`); put('st' + (i + 1), q.tip); });
     put('up', u ? `Upgrade for ${u}` : 'Fully upgraded'); $('up').disabled = !u || g.coins < u; put('aim', `Aim: ${AIMS[sel.aim]}`); put('sell', `Sell for ${sellFor(sel)}`);
@@ -639,5 +660,6 @@ function frame(n) {
 }
 const hot = window.claude?.hot; hot?.snapshot(() => mode === 'play' && !g.over ? { orbit: tale.on || filmOn || busy(g) ? (g.q === undefined ? saved : savedTale) : pack(), speed } : {});
 addEventListener('resize', () => { show(); resize(); });
+new ResizeObserver(() => { const b = $('bar').getBoundingClientRect(); if (b.height) document.body.style.setProperty('--bar', b.bottom + 'px'); }).observe($('bar'));   // what hangs below the top bar follows its height
 function boot(d) { d?.orbit && MAPS[d.orbit.m] ? (load(d.orbit), speed = d.speed || 1) : menu(); eye.d = fit.d * 1.7; eye.look.copy(fit.look); requestAnimationFrame(n => { last = n; frame(n); }); }
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});

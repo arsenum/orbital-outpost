@@ -63,6 +63,7 @@ function radioTick(dt) {
 const lived = (k, up) => up ? g.towers.reduce((n, t) => n + (t.k === k ? t.l : 0), 0) : g.towers.filter(t => t.k === k).length;
 function suggest(o) {                    // the best free asteroid for that tower, or the tower to upgrade
   if (o[4]) { const t = g.towers.filter(t => t.k === o[2] && t.l < TOP).sort((a, b) => b.l - a.l || reach(g, b.k, b.rock) - reach(g, a.k, a.rock))[0]; return t ? t.rock : -1; }
+  if (o[2] === 'boost') { let b = -1, s = -1; g.rt.rocks.forEach((r, i) => { if (!free(g, i)) return; const p = seat(r), n = g.towers.filter(t => helps(p, t, t.k)).length + reach(g, 'blaster', i) * .001; if (n > s) { s = n; b = i; } }); return b; }      // beside as many towers as possible
   let b = -1, s = -1e9; const far = TOWERS[o[2]].range > 0; g.rt.rocks.forEach((r, i) => { if (!free(g, i)) return; const n = reach(g, far ? o[2] : 'blaster', i) * (far ? 1 : -1); if (n > s) { s = n; b = i; } }); return b;
 }
 function orders() {                      // runs every frame of a mission
@@ -80,7 +81,7 @@ function orders() {                      // runs every frame of a mission
   g.order = { who: n[1], k: n[2], up: !!n[4], raw: n, base: lived(n[2], n[4]), spot: suggest(n) }; radio([n[1], n[3]]);
 }
 function orderCard() {                   // the small card that says what is wanted
-  const o = g.order, phone = innerWidth <= 780, off = !o || tale.on || film3.on || mode !== 'play' || !$('end').hidden || !$('cask').hidden || (phone && !!sel); if ($('order').hidden !== off) $('order').hidden = off; if (off) return;
+  const o = g.order, phone = onPhone(), off = !o || tale.on || film3.on || mode !== 'play' || !$('end').hidden || !$('cask').hidden || (phone && !!sel); if ($('order').hidden !== off) $('order').hidden = off; if (off) return;
   const c = CAST[o.who], t = o.up && g.towers.find(t => t.rock === o.spot), cost = o.up ? (t ? upCost(t) : 0) : TOWERS[o.k].cost; $('order').style.setProperty('--hue', c.hue);
   put('oname', o.up ? `Upgrade the ${TOWERS[o.k].name.toLowerCase()}` : `Build: ${TOWERS[o.k].name}`); put('otext', o.note ? o.note : g.coins < cost ? `Needs ${cost - g.coins} more credits` : `${cost} credits, ${ORDER_PAY} back as thanks`);
 }

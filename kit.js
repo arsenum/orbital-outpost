@@ -114,6 +114,9 @@ const MODEL = {
   repair: l => ({
     base: [block('#2b303b', 0, .05, 0, .84, .1, .84, .05), block('#f1eee4', 0, .2, 0, .72, .24, .72, .07), block('#1b2029', .345, .2, 0, .05, .15, .44, .02), block('#3b4352', 0, .33, 0, .6, .04, .6, .02), ringG('#7dff9a', 0, .355, 0, .23, .018), block('#e8f4ec', .372, .2, 0, .02, .2, .07, .008), block('#e8f4ec', .372, .2, 0, .02, .07, .2, .008), ...[-1, 1].flatMap(x => [-1, 1].map(z => ball('#7dff9a', x * .26, .36, z * .26, .032))), stick('#8b93a0', [-.3, .3, -.3], [-.3, .72, -.3], .02), ball('#7dff9a', -.3, .74, -.3, .035), ...[...Array(l)].map((_, i) => block(GOLD, 0, .16 + i * .09, .365, .5, .035, .02, .008))],
     top: MENDER.map(p => ({ ...p, m: new T.Matrix4().makeTranslation(0, .45, 0).multiply(p.m) })) }),
+  boost: l => ({                          // a coil that hums, with a crystal turning inside its crown
+    base: [...foot(l), cyl('#f1eee4', 0, .26, 0, .17, .24, .14), cyl('#4a5160', 0, .42, 0, .085, .11, .24), ...[0, 1, 2].slice(0, 2 + (l > 0)).map(i => ringG(i % 2 ? GOLD : '#ffb04a', 0, .34 + i * .085, 0, .15 - i * .018, .024)), ...[0, 1, 2].flatMap(i => { const a = i * TAU / 3, x = Math.cos(a), z = Math.sin(a); return [stick('#aab1bc', [x * .22, .26, z * .22], [x * .3, .66, z * .3], .028), stick('#f1eee4', [x * .3, .66, z * .3], [x * .2, .92, z * .2], .028, .016), ball('#ffe08a', x * .2, .93, z * .2, .034)]; })],
+    top: [part(new T.OctahedronGeometry(.13 + l * .015), '#ffe08a', [0, .74, 0], [1, 1.5, 1]), ringG('#ffb04a', 0, .74, 0, .21, .014, [.35, 0, 0]), ...(l > 1 ? [ringG('#ffb04a', 0, .74, 0, .24, .012, [-.5, 0, .3])] : [])] }),
 };
 const glassMat = new T.MeshStandardMaterial({ color: '#a5e4ff', transparent: true, opacity: .5, roughness: .05, emissive: '#5fb8dc', emissiveIntensity: .25 }), baked = {};
 function makeTower(k, l, ghost) {
