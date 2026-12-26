@@ -33,7 +33,7 @@ function layTap(x, y, touch) {                           // a mouse shows the pl
   layMove(x, y); if (!touch) return layBuild(); say(laying.why || 'Tap it again to build it here, or tap somewhere else.'); hintT = 9;
 }
 function padSell(i) {
-  const r = g.rt.rocks[i], pay = sellPad(g, i); if (!pay) return; unpick(); setRocks(); fx('boomS', r, .6); burst(r, 50, 1.6, r.made ? rgb.blue : rgb.ember, .9, .09); bits.push({ k: 'text', x: r.x, y: r.y + .6, z: r.z, s: '+' + pay, life: 1.4, t: 1.4 }); keep(); say(`Sold for ${pay} credits.`);
+  const r = g.rt.rocks[i], pay = sellPad(g, i); if (!pay) return; unpick(); setRocks(); fx('boomS', r, .6, 1, 'pad-sold'); burst(r, 50, 1.6, r.made ? rgb.blue : rgb.ember, .9, .09); bits.push({ k: 'text', x: r.x, y: r.y + .6, z: r.z, s: '+' + pay, life: 1.4, t: 1.4 }); keep(); say(`Sold for ${pay} credits.`);
 }
 const padRows = i => { const r = g.rt.rocks[i]; return [['Blaster covers', padAt(r) + '% of the path'], ['Sells for', padSale(g, i) + ' credits']]; };
 let layGhost = null;

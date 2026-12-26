@@ -1,5 +1,5 @@
 // The mixer: layered film-style samples (sounds.js) placed in the scene, with room for voices. Nothing plays all the time, and there is no music: both tracks had a beat (a note every 0.33 s, drums every 0.6 s), and an iPhone ignores the volume a page sets, so they ran at full strength and never stopped (Arsen: "pulsing background sound is annoying", "ongoing banging sounds are annoying").
-const MIX = { takes: {}, busy: {}, last: {}, on: 0 };
+const MIX = { takes: {}, busy: {}, last: {}, on: 0, heard: new Map(), off: new Set(store.get('nosound', [])) };      // heard: when each sound was last played; off: the ones this player turned off (soundlist.js)
 const LOUD = { boomS: .2, boomM: .4, boomL: 1, blaster: .13, zap: .07, missile: .32, pulse: .2, flyby: .3, cryo: .2, ice: .4, freeze: .55, hit: 1, place: .5, upgrade: .5, launch: .26, lay: .22, dig: .05, mend: .34, spark: .1, braam: .75, clear: .42, win: .8, lose: .85 };
 // Shots never stop in a battle, so they stay in the background: a quiet, dull channel of their own, fewer at a time, and quieter still the longer the firing goes on (Arsen: "the sound of the fire is distracting").
 const ARMS = .5, SHOTS = new Set(['blaster', 'zap', 'spark', 'missile', 'cryo', 'lay', 'boomS']); let tired = 0;
@@ -13,9 +13,9 @@ function openMix() {                                    // sounds share a compre
   (async () => { for (const k in SOUNDS) for (let i = 0; i < SOUNDS[k].length; i++) { try { MIX.takes[k][i] = await ac.decodeAudioData(Uint8Array.from(atob(SOUNDS[k][i]), c => c.charCodeAt(0)).buffer); } catch (e) { console.warn('sound ' + k, e); } SOUNDS[k][i] = null; } MIX.ready = true; })();
 }
 // Plays one take. With a place in the scene it is panned, and gets quieter and duller with distance.
-function fx(k, o, vol = 1, rate = 1) {
-  if (mute || mode !== 'play' || !MIX.fx || ac.state !== 'running') return; const n = ac.currentTime, all = MIX.takes[k]?.filter(Boolean); if (!all?.length) return;
-  if (n - (MIX.last[k] ?? -9) < (GAP[k] || .05) || (MIX.busy[k] || 0) >= (MOST[k] || 3)) return; MIX.last[k] = n; MIX.busy[k] = (MIX.busy[k] || 0) + 1;
+function fx(k, o, vol = 1, rate = 1, id = k) {      // id is the sound's name in soundlist.js, because one recording serves for several things
+  if (MIX.off.has(id) || mute || mode !== 'play' || !MIX.fx || ac.state !== 'running') return; const n = ac.currentTime, all = MIX.takes[k]?.filter(Boolean); if (!all?.length) return;
+  if (n - (MIX.last[k] ?? -9) < (GAP[k] || .05) || (MIX.busy[k] || 0) >= (MOST[k] || 3)) return; MIX.last[k] = n; MIX.heard.set(id, performance.now()); MIX.busy[k] = (MIX.busy[k] || 0) + 1;
   const s = ac.createBufferSource(), v = ac.createGain(); s.buffer = all[Math.random() * all.length | 0]; s.playbackRate.value = rate * (.93 + Math.random() * .14); const shot = SHOTS.has(k); let l = LOUD[k] * vol, end = v; if (shot) { l /= 1 + tired * .16; tired = Math.min(9, tired + (k === 'boomS' ? .5 : 1)); }
   if (o && o.x !== undefined) {
     const d = cam.position.distanceTo(probe.set(o.x, o.y, o.z)) / Math.max(4, eye.d), near = Math.min(1.5, 1 / Math.max(.45, d)); l *= near;
