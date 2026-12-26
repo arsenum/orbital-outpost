@@ -9,5 +9,5 @@
  {"id": "crew-talk", "version": 25, "format": 1, "title": "Crew talk", "bytes": 239673625},
  {"id": "ask-crew", "version": 1, "format": 1, "title": "Ask the crew", "bytes": 49059968},
  {"id": "perfect-day", "version": 1, "format": 1, "title": "The perfect day", "bytes": 19221820},
- {"id": "crew-talk-app", "version": 1, "format": 1, "title": "More crew talk", "bytes": 21184124}
+ {"id": "crew-talk-app", "version": 2, "format": 1, "title": "More crew talk", "bytes": 42843791}
 ]}
