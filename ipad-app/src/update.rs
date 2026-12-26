@@ -8,7 +8,7 @@ use dioxus::prelude::*;
 use std::{fs, path::PathBuf, time::Duration};
 use tokio::time::sleep;
 
-const CSS: &str = include_str!("../assets/update.css");
+pub const CSS: &str = include_str!("../assets/update.css");
 
 fn documents() -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("HOME")?).join("Documents"))

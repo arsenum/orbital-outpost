@@ -5,6 +5,8 @@
 //! page. A frame also lets the game reload itself, which it does to switch graphics modes.
 use dioxus::prelude::*;
 
+#[cfg(feature = "hosted")]
+mod hosted;
 mod settings;
 mod update;
 
@@ -44,8 +46,12 @@ fn game_page() -> String {
     } else {
         ""
     };
+    #[cfg(feature = "hosted")]
+    let hosted = hosted::SCRIPT;
+    #[cfg(not(feature = "hosted"))]
+    let hosted = "";
     let head = format!(
-        "<head>\n<script>{diag}</script>\n<base href=\"{GAME}/\">\n<link rel=\"stylesheet\" href=\"{FONTS}/fonts.css\">\n<script>{}</script>",
+        "<head>\n<script>{diag}</script>\n<base href=\"{GAME}/\">\n<link rel=\"stylesheet\" href=\"{FONTS}/fonts.css\">\n<script>{hosted}</script>\n<script>{}</script>",
         include_str!("../assets/shell.js")
     );
     include_str!("../assets/game/index.html")
@@ -85,6 +91,10 @@ fn App() -> Element {
             println!("GAME {line}");
         }
     });
+    #[cfg(feature = "hosted")]
+    let packs = rsx! { hosted::HostedPacks {} };
+    #[cfg(not(feature = "hosted"))]
+    let packs = rsx! {};
     rsx! {
         style { {SHELL_CSS} }
         link { rel: "stylesheet", href: "{FONTS}/fonts.css" }
@@ -94,6 +104,7 @@ fn App() -> Element {
             srcdoc: page,
         }
         settings::SettingsLink {}
+        {packs}
         update::UpdateNotice {}
     }
 }

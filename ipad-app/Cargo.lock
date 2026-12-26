@@ -2724,6 +2724,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "objc2-background-assets"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "db281c59a1c4cc24da38e39673ab758d3372162171db31abd1d29c250405a0e9"
+dependencies = [
+ "bitflags 2.13.2",
+ "block2",
+ "objc2",
+ "objc2-foundation",
+]
+
+[[package]]
 name = "objc2-core-foundation"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2869,7 +2881,9 @@ dependencies = [
  "block2",
  "dioxus",
  "objc2",
+ "objc2-background-assets",
  "objc2-foundation",
+ "serde",
  "tokio",
 ]
 

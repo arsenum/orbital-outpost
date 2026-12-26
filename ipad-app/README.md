@@ -21,3 +21,14 @@ waiting version's text ("Version from ...") into the app's `Documents/update.txt
 installs and opens it again. See `src/update.rs`. Store builds never get the file, so nothing shows.
 
 On such an iPad the app also writes `Documents/health.txt` once a minute: graphics, frames a second, longest pause, video method and warnings. It holds nothing about the player and stays on the iPad until the Mac reads it.
+
+## Videos hosted by Apple (App Store build only)
+
+`dx build ... --features hosted` adds `src/hosted.rs` and `assets/hosted.js`. The game folder then needs
+the `hosted.json` that `make-packs.py` writes, and the .app needs the downloader extension: Apple forbids
+using its pack manager without it. When the game asks for a video that isn't on the iPad, the app shows
+its size and a Download button, once per pack until the app is opened again. The iPads that get their
+updates from the Mac are built without the feature and hold everything.
+
+Test without Apple: build for Linux with `--features desktop,hosted` and start the app with
+`ORBITAL_HOSTED=<folder that make-packs.py filled>/root`. A download then takes three seconds.
