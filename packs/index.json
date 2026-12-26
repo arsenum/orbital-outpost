@@ -1,10 +1,10 @@
 {"packs": [
- {"id": "far-line", "version": 4, "format": 1, "title": "The Far Line", "bytes": 123765902},
+ {"id": "far-line", "version": 4, "format": 1, "title": "The Far Line", "bytes": 123630334},
  {"id": "name-46vhzy", "version": 1, "format": 1, "title": "Name pack", "bytes": 2325470},
  {"id": "name-1wvjzo2", "version": 1, "format": 1, "title": "Name pack", "bytes": 2319718},
  {"id": "cloud-whales", "version": 1, "format": 1, "title": "The song in the clouds", "bytes": 33821191},
  {"id": "last-letter", "version": 1, "format": 1, "title": "The last letter", "bytes": 23503910},
- {"id": "claudia", "version": 5, "format": 1, "title": "Claudia", "bytes": 32149086},
+ {"id": "claudia", "version": 6, "format": 1, "title": "Claudia", "bytes": 33148590},
  {"id": "dark-star", "version": 1, "format": 1, "title": "The star that would not light", "bytes": 22956621},
  {"id": "crew-talk", "version": 1, "format": 1, "title": "Crew talk", "bytes": 6020538}
 ]}

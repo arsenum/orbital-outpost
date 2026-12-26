@@ -25,7 +25,7 @@ body.learning #cast{display:none}#lends{display:flex;justify-content:space-betwe
   const talk = el('div', { id: 'ltalk' }), name = el('div', { id: 'lname' }), words = el('p', { id: 'lwords' }), sky = el('div', { id: 'lsky' }), opts = el('div', { id: 'lopts' }), acts = el('div', { id: 'lacts' });
   const panel = el('div', { id: 'lpanel', className: 'panel' }, talk, el('div', {}, name, words, sky, opts, acts)), box = el('div', { id: 'learn', hidden: true }, panel), hint = el('button', { id: 'lhint', hidden: true, textContent: 'Give me a hint' }), levels = el('div', { id: 'levels', hidden: true });
   words.setAttribute('aria-live', 'polite'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'The crew has a question'); document.body.append(box); $('order').after(hint); $('quests').before(levels);
-  const api = { open: false }, call = CrewCall(talk, { url: clipUrl, cast: callCast, idles: IDLES, solo: true });
+  const api = { open: false }, call = CrewCall(talk, { url: clipUrl, cast: callCast, idles: LARGE, solo: true });
   let turn = 0, saves = {}, fetched = null;                 // saves: the battle as it was before the choice and before the wave, kept only while the page is open
 
   // ---------- Who is playing, and how much help they want ----------

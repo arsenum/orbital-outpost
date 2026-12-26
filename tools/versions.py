@@ -10,6 +10,8 @@ import sys
 src, game = sys.argv[1], sys.argv[2]
 table = json.load(open(f'{src}/variants.json'))
 idle = table.pop('idle', {})
+for who in ('marsh', 'tam'):             # the first three loops start in another pose than the newer ones, so they would jump
+    if len(idle.get(who, [])) > 5: idle[who] = idle[who][3:]
 RENAMED = {'idle-marsh': 'idle2-marsh', 'idle-tam': 'idle2-tam'}   # remade once, renamed so old cached copies are not used
 changed = []
 
@@ -56,4 +58,6 @@ path = f'{game}/clips.js'; s = open(path).read()
 s, n = re.subn(r'const MORE = \{.*?\n?\};', lambda _: 'const MORE = {\n' + rows + ',\n};', s, count=1, flags=re.S)
 s, m = re.subn(r'const IDLES = \{[^}]*\};', lambda _: f'const IDLES = {{ {loops} }};', s, count=1)
 assert n == m == 1; open(path, 'w').write(s)
+for f in os.listdir(game):                # loops that are no longer used
+    if re.match(r'clip-idle2?-', f) and f[5:-4] not in [RENAMED.get(c, c) for clips in idle.values() for c in clips]: os.remove(f'{game}/{f}')
 print(json.dumps(changed))

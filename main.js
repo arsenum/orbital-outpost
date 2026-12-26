@@ -384,22 +384,55 @@ function draw(dt) {
   onGPU ? GPU.run(run, clock, dotMat.uniforms.px.value) : sendDots(); present();
 }
 
-// ---------- Loose debris: every piece orbits by real gravity, falls, slingshots, and is pushed around by explosions ----------
-const LOOSE = 130, loose = [], redBolt = hdr('#ff3a20', 6), debris = inst(bake([rock(1, 57, undefined, undefined, undefined, 5)]), LOOSE, stone);
-function launchRock(o = {}) {            // a fresh piece on a tilted, slightly oval orbit around one of the bodies
-  const B = g.bodies, b = B.length > 1 && R() < .3 ? B[1] : B[0], m = mass(MAPS[g.m], b), r = b.r * 1.35 + R() ** 1.4 * (b === B[0] ? 5.5 : 1.2), a = R() * TAU, tilt = (R() - .5) * .9, v = Math.sqrt(m / r) * (.86 + R() * .3), c = Math.cos(a), s = Math.sin(a);
-  return Object.assign(o, { x: b.x + c * r, y: b.y + Math.sin(tilt) * r * c, z: b.z + s * r, vx: -s * v, vy: -Math.sin(tilt) * s * v, vz: c * v, s: .018 + R() ** 4 * .1, w: R() * 9, hot: 0 });
+// ---------- Loose debris: every piece feels the pull of the planets and the big asteroids, falls, slingshots, collides and burns up ----------
+const LOOSE = Math.min(innerWidth, innerHeight) < 500 ? 120 : 180, loose = [], redBolt = hdr('#ff3a20', 6), debris = inst(bake([rock(1, 57, undefined, undefined, undefined, 5)]), LOOSE, stone); debris.setColorAt(0, tint);
+const chunkSize = () => .022 + R() ** 3.4 * .15, hits = { planet: 0, rock: 0, pair: 0 };
+function launchRock(o = {}, first) {     // two thirds circle a planet in one broad disk, the rest fall in from far away, some of them against the traffic
+  const B = g.bodies, falls = R() < .34, b = !falls && B.length > 1 && R() < .14 ? B[1] : B[0], m = mass(MAPS[g.m], b), a = R() * TAU, c = Math.cos(a), s = Math.sin(a);
+  const r = falls ? (first ? 3 + R() * 7 : 8.5 + R() * 3) : b.r * 1.4 + R() ** 1.3 * (b === B[0] ? 5 : 1.1), tilt = (R() - .5) * (falls ? 1.1 : .3), v = Math.sqrt(m / r) * (falls ? (R() < .35 ? -1 : 1) * (.12 + R() * .5) : .9 + R() * .22);
+  return Object.assign(o, { x: b.x + c * r, y: b.y + Math.sin(tilt) * r * c, z: b.z + s * r, vx: -s * v, vy: -Math.sin(tilt) * s * v, vz: c * v, s: chunkSize() * (falls ? 1.25 : 1), w: R() * 9, hot: 0, age: first ? 1 : 0 });
 }
 function shove(e, far, v) { for (const o of loose) { const l = dist(o, e); if (l > far) continue; const k = v * (1 - l / far) / (l || 1); o.vx += (o.x - e.x) * k; o.vy += (o.y - e.y) * k; o.vz += (o.z - e.z) * k; o.hot = 1; } }
-function drift(dt) {
-  if (loose.g !== g.m) { loose.g = g.m; loose.length = 0; for (let i = 0; i < LOOSE; i++) loose.push(launchRock()); }
-  for (let n = Math.min(6, Math.ceil(dt / .02)), h = dt / n; n--;) for (const o of loose) { const a = pull(g, o); o.vx += a.x * h; o.vy += a.y * h; o.vz += a.z * h; o.x += o.vx * h; o.y += o.vy * h; o.z += o.vz * h; }
-  const hole = MAPS[g.m].sky === 'hole';
-  for (const o of loose) { o.hot = Math.max(0, o.hot - dt * .4); let gone = Math.hypot(o.x, o.y, o.z) > 13; for (const b of g.bodies) if (dist(o, b) < b.r * 1.01) { gone = true; if (!hole) { burst(o, 7, .8, rgb.fire, .5, .07); flash(o, .5 + o.s * 6, .18); } } if (gone) launchRock(o); }   // pieces burn up when they hit a planet, and vanish into the black hole
+function spray(o, n, nx, ny, nz, v, size) {      // splinters that fly off along a direction and then fall back by themselves
+  if (!calm) for (let i = 0; i < n; i++) { const w = () => (R() - .5) * v * 1.3, k = v * (.4 + R()), life = 1.2 + R() * 1.6; bits.push({ k: 'chip', x: o.x + nx * .03, y: o.y + ny * .03, z: o.z + nz * .03, vx: nx * k + w(), vy: ny * k + w(), vz: nz * k + w(), r: size * (.25 + R() * .5), c: '#ffffff', life, t: life }); }
 }
+function drift(dt) {
+  if (loose.g !== g.m) { loose.g = g.m; loose.length = 0; for (let i = 0; i < LOOSE; i++) loose.push(launchRock({}, true)); }
+  const map = MAPS[g.m], hole = map.sky === 'hole', M = g.bodies.map(b => mass(map, b)), rocks = g.rt.rocks;
+  for (let n = Math.min(6, Math.ceil(dt / .02)), h = dt / n; n--;) for (const o of loose) {
+    for (let i = 0; i < M.length; i++) { const b = g.bodies[i], x = b.x - o.x, y = b.y - o.y, z = b.z - o.z, l = Math.max(b.r * .7, Math.hypot(x, y, z)), k = M[i] / (l * l * l) * h; o.vx += x * k; o.vy += y * k; o.vz += z * k; if (hole && l < b.r * 3.2) { const q = 1 - .05 * h; o.vx *= q; o.vy *= q; o.vz *= q; } }      // close to the black hole orbits decay, so pieces spiral in
+    o.x += o.vx * h; o.y += o.vy * h; o.z += o.vz * h;
+  }
+  for (const o of loose) {
+    o.hot = Math.max(0, o.hot - dt * .4); o.age = Math.min(1, o.age + dt * .7); if (Math.hypot(o.x, o.y, o.z) > 14) { launchRock(o); continue; }
+    let gone = false; for (const b of g.bodies) { const x = o.x - b.x, y = o.y - b.y, z = o.z - b.z, l = Math.hypot(x, y, z) || 1, v = Math.hypot(o.vx, o.vy, o.vz); if (l < b.r * 1.5 && v > .9) o.hot = Math.max(o.hot, Math.min(1, (b.r * 1.5 - l) / (b.r * .4))); if (l > b.r * 1.01) continue;
+      gone = true; hits.planet++; if (hole) { flash(o, .3 + o.s * 5, .2); break; }
+      const big = o.s > .07, nx = x / l, ny = y / l, nz = z / l; burst(o, big ? 22 : 8, big ? 1.6 : .9, rgb.fire, big ? .8 : .5, .07, nx * 1.1, ny * 1.1, nz * 1.1); flash(o, .5 + o.s * 9, big ? .3 : .18); spray(o, big ? 7 : 2, nx, ny, nz, big ? 1.5 : 1, o.s * .7);
+      if (big) { boom(o, o.s * 5, .9, map.sky === 'giant' ? 0 : 2); ring3(o, o.s * 6, .5, '#ffb070'); fx('boomS', o, .5, .7); } break; }
+    if (gone) { launchRock(o); continue; }
+    for (const q of rocks) { if (q.gone) continue; const x = o.x - q.x, y = o.y - q.y, z = o.z - q.z; if (Math.abs(x) > 1.3 || Math.abs(y) > 1.3 || Math.abs(z) > 1.3) continue; const l = Math.hypot(x, y, z) || 1, k = .1 * q.r / Math.max(.3, l * l) * dt / l; o.vx -= x * k; o.vy -= y * k; o.vz -= z * k;      // the big asteroids pull a little, too
+      if (l > q.r * .92 + o.s) continue; const nx = x / l, ny = y / l, nz = z / l, into = o.vx * nx + o.vy * ny + o.vz * nz; o.x = q.x + nx * (q.r * .92 + o.s); o.y = q.y + ny * (q.r * .92 + o.s); o.z = q.z + nz * (q.r * .92 + o.s); if (into >= 0) continue;
+      o.vx -= nx * into * 1.55; o.vy -= ny * into * 1.55; o.vz -= nz * into * 1.55; o.w += 1; if (into < -.25) { hits.rock++; burst(o, 5, .5, rgb.smoke, .8, .1, nx * .4, ny * .4, nz * .4); spray(o, o.s > .06 ? 4 : 2, nx, ny, nz, .7, o.s * .6 + .012); if (into < -.5) flash(o, .35, .08); } }
+  }
+  for (let i = 0; i < loose.length; i++) { const a = loose[i]; for (let j = i + 1; j < loose.length; j++) {      // pieces that meet bounce, and small ones break when they meet fast
+    const b = loose[j], x = b.x - a.x; if (x > .3 || x < -.3) continue; const y = b.y - a.y, z = b.z - a.z, near = (a.s + b.s) * 1.15 + .035, l2 = x * x + y * y + z * z; if (l2 > near * near) continue;
+    const l = Math.sqrt(l2) || .001, nx = x / l, ny = y / l, nz = z / l, v = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny + (b.vz - a.vz) * nz; if (v >= 0) continue; hits.pair++;
+    const ma = a.s ** 3, mb = b.s ** 3, f = -1.5 * v / (ma + mb); a.vx -= nx * f * mb; a.vy -= ny * f * mb; a.vz -= nz * f * mb; b.vx += nx * f * ma; b.vy += ny * f * ma; b.vz += nz * f * ma; a.w += 2; b.w += 2;
+    if (v > -.3) continue; const at3 = { x: a.x + x * .5, y: a.y + y * .5, z: a.z + z * .5 }, small = a.s < b.s ? a : b; flash(at3, .4 + (a.s + b.s) * 2, .12); burst(at3, 10, 1.4, rgb.gold, .4, .05); a.hot = b.hot = Math.max(a.hot, .8);
+    if (v < -.6) { spray(at3, 6, nx, ny, nz, 1, small.s * .7 + .012); launchRock(small); }
+  } }
+}
+const Q3 = new T.Quaternion(), X3 = V(1, 0, 0);
 function drawDebris() {
-  loose.forEach((o, i) => { dummy.position.set(o.x, o.y, o.z); dummy.rotation.set(clock * .7 + o.w, o.w * 2 + clock * .5, 0); dummy.scale.set(o.s, o.s * .75, o.s * .9); dummy.updateMatrix(); debris.setMatrixAt(i, dummy.matrix); if (!calm && !paused && (o.hot > .25 ? R() < .3 : R() < .012)) emit(o.x, o.y, o.z, 0, 0, 0, ...(o.hot > .25 ? rgb.ember.map(v => v * .5) : [.16, .15, .14]), 1.2, .07); });
-  debris.count = loose.length; debris.instanceMatrix.needsUpdate = true;
+  const hole = MAPS[g.m].sky === 'hole', b0 = g.bodies[0];
+  loose.forEach((o, i) => {
+    dummy.position.set(o.x, o.y, o.z); const k = o.age * o.s, near = hole ? Math.max(0, 1 - (dist(o, b0) / b0.r - 1) / 1.1) : 0;
+    if (near > 0) { dummy.quaternion.copy(Q3.setFromUnitVectors(X3, dir.set(o.vx, o.vy, o.vz).normalize())); dummy.scale.set(k * (1 + near * 5), k * (1 - near * .6), k * (1 - near * .6)); }      // tides stretch what comes too close to the black hole
+    else { dummy.rotation.set(clock * .7 + o.w, o.w * 2 + clock * .5, 0); dummy.scale.set(k, k * .75, k * .9); }
+    dummy.updateMatrix(); debris.setMatrixAt(i, dummy.matrix); debris.setColorAt(i, tint.setRGB(1 + o.hot * 2.4, 1 + o.hot * .7, 1 + o.hot * .1));
+    if (!calm && !paused && (o.hot > .25 ? R() < .5 : R() < .012)) emit(o.x, o.y, o.z, o.vx * .15, o.vy * .15, o.vz * .15, ...(o.hot > .25 ? rgb.ember.map(v => v * .6 * (.4 + o.hot)) : [.16, .15, .14]), o.hot > .25 ? .9 : 1.2, .05 + o.s * .5);
+  });
+  dummy.rotation.set(0, 0, 0); debris.count = loose.length; debris.instanceMatrix.needsUpdate = debris.instanceColor.needsUpdate = true;
 }
 
 // ---------- Sound ----------
