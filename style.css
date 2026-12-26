@@ -137,4 +137,8 @@ button[aria-pressed=true]{background:var(--on);color:#fff}
 /* fifteen cards on a phone: two rows of seven, and "More" as a slim bar under them */
 @media(max-width:539px){.phone #cards.lots #others{grid-column:1/-1;grid-template-columns:auto auto;min-height:28px;height:28px;grid-auto-flow:column;gap:6px;align-items:center;justify-content:center}}
 @media(max-height:500px) and (min-width:540px){.phone #cards.lots .card b,.phone #cards.lots .card small{font-size:10.5px;letter-spacing:-.035em}}
+@media(max-width:539px){.phone #cards.full #c-pad{grid-column:1/5}.phone #cards.full #others{grid-column:5/-1}.phone #cards.full #c-pad{grid-template-columns:auto auto;min-height:28px;height:28px;gap:6px;align-items:center;justify-content:center}.phone #cards.full #c-pad img{width:20px;height:22px}.phone #cards.full #c-pad span{display:flex;gap:6px;align-items:baseline}}
+@media(max-height:500px) and (min-width:540px){.phone #cards.full .card b,.phone #cards.full .card small{font-size:10px;line-height:1;letter-spacing:-.04em}.phone #cards.full .card b{white-space:normal;min-height:20px;display:grid;align-content:center}}
+@media(min-width:1181px) and (max-width:1400px){#cards.full .card b{font-size:12.5px;letter-spacing:-.02em}}
 #lface[hidden]+#lmain{grid-column:1/-1}
+#perf{display:none}.phone #tools #perf{display:block}.phone #tools #ver,.phone #tools #perf{position:static;font-size:11px;line-height:14px;text-align:center;max-width:150px;padding:2px 4px;opacity:.8}

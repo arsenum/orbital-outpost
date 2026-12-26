@@ -112,7 +112,7 @@ const LARGE = Object.fromEntries(Object.entries(IDLES).map(([w, l]) => { const b
 const dial = (id, more) => CrewCall(document.getElementById(id), { url: clipUrl, cast: callCast, idles: more?.solo ? LARGE : IDLES, ...more });
 const talkers = { battle: dial('ccall', { live: TEAM.filter(onCall), lively: true }), scene: dial('sface', { solo: true }) };   // the crew on a call: everyone listens and moves, one speaks at a time
 talkers.battle.stop();
-CrewCall.ontrouble = why => { document.getElementById('ver').textContent = document.getElementById('ver').textContent.split('. Video')[0] + '. Video problem: ' + why; };   // so a player can say what went wrong
+CrewCall.ontrouble = why => { console.warn('Crew video: ' + why); if (/NotAllowed/.test(why)) return; document.getElementById('ver').textContent = document.getElementById('ver').textContent.split('. Video')[0] + '. Video problem: ' + why.replace(/ \(.*/, ''); };   // so a player can say what went wrong
 const cooled = id => crew.t - (crew.last[id] ?? -1e9) > CLIPS[id][2];
 const WRITTEN = {                                        // what the player must know, written once a battle when nobody has a new way to say it
   corelow: 'The core is almost gone. Nothing else may get through.', corehit: 'The core was hit.', lastwave: 'This is the last wave.', carrier: 'A carrier is here. It launches drones until you destroy it.', comet: 'A comet is coming. It is fast.', boss: 'The biggest enemy is here. Aim everything at it.',

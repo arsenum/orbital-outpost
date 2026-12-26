@@ -50,6 +50,13 @@ const CrewCall = (() => {
   }
   // Video players are few and used again, and only one loads at a time: on an iPad the system's media service can hang when a page makes and drops many of them.
   const spare = [], waiting = []; let loading = null;
+  // An iPhone opens a video player for sound when it is touched by a tap once. So every tap opens the spare players, which are then used for all later clips.
+  const hushed = new Map(), held3 = new Map(), player = () => Object.assign(document.createElement('video'), { playsInline: true, preload: 'auto', disablePictureInPicture: true });
+  function opened() {
+    for (const [v, go] of held3) if (v.use) go(); held3.clear(); for (const [v, go] of hushed) if (v.use) { const was = !v.paused; go(); if (was && v.paused && !v.ended) v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } hushed.clear();
+    while (spare.length < 5) spare.push(player()); for (const v of spare) if (!v.opened) { v.opened = true; v.load(); }
+  }
+  for (const k of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, opened, { capture: true, passive: true });
   function pump() {
     if (loading || !waiting.length) return; const { v, u, use, ok } = waiting.shift(); if (v.use !== use) { ok(); return pump(); }
     const mine = loading = {}, go = () => { if (loading !== mine) return; loading = null; clearTimeout(t); pump(); }, t = setTimeout(go, 1500), o = { once: true };
@@ -57,7 +64,7 @@ const CrewCall = (() => {
   }
   const load = (v, url, first) => { const use = v.use, p = reel(url); p.users?.push(new WeakRef(v)); return p.then(u => new Promise(ok => { waiting[first ? 'unshift' : 'push']({ v, u, use, ok }); pump(); })); };   // a clip with speech goes ahead of the listening loops
   function take(url, first) {
-    const v = spare.pop() || Object.assign(document.createElement('video'), { playsInline: true, preload: 'auto', disablePictureInPicture: true }); v.use = {}; v.life = new AbortController(); v.ready = load(v, url, first); return v;
+    const v = spare.pop() || player(); v.use = {}; v.life = new AbortController(); v.ready = load(v, url, first); return v;
   }
   function free(v) {
     if (v.decoded) { v.onerror = v.onended = v.ontimeupdate = null; v.close(); return v.remove(); }
@@ -77,7 +84,10 @@ const CrewCall = (() => {
     const api = { onturn: null, get busy() { return !!now || queue.length > 0; }, get speaker() { return now?.who ?? null; } };
 
     const drop = (l, how = 'dropped') => { free(l.v); for (const p of l.then) free(p.v); l.done(how); };
-    const play = v => v.play().catch(e => { if (e.name === 'NotAllowedError' && !v.muted) { v.muted = true; return v.play(); } throw e; });   // no tap on the page yet: show the picture, silent
+    // Some devices let a video play only after a tap. Then it plays silently, or, where even that is refused, it waits for the next tap (see "opened" above).
+    const play = v => v.play().catch(e => { if (e.name !== 'NotAllowedError' || v.muted) throw e; v.muted = true; hushed.set(v, () => { if (!muted) v.muted = false; }); return v.play(); }).catch(e => {
+      if (e.name !== 'NotAllowedError' || v.loop) throw e; hushed.delete(v); v.muted = muted; return new Promise((ok, no) => { const t = setTimeout(() => { held3.delete(v); no(e); }, 15000); held3.set(v, () => { clearTimeout(t); v.play().then(ok, no); }); });
+    });
     const drawn = v => new Promise((ok, no) => {          // resolves when the video's first new frame is really on screen
       const t = setTimeout(() => v.readyState > 1 ? ok() : no(new Error('slow')), 7000); v.addEventListener('error', () => { clearTimeout(t); no(new Error('video')); }, { once: true, signal: v.life.signal });
       if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => { clearTimeout(t); ok(); }); else v.addEventListener('timeupdate', () => { clearTimeout(t); ok(); }, { once: true, signal: v.life.signal });

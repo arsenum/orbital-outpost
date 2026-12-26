@@ -1516,7 +1516,7 @@
    "map": "Black hole",
    "coins": 1250,
    "hp": 1.9,
-   "fresh": [],
+   "fresh": ["forge"],
    "waves": [
     [
      [
