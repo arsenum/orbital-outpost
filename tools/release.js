@@ -6,7 +6,8 @@ const c = vm.createContext({ console }), tiny = f => small ? path.join(small, cr
 vm.runInContext(read('sim.js') + '\n' + read('story.js').match(/const THANKS = \{[\s\S]*?\n\};/)[0] + '\n' + read('packs.js') + '\nthis.lineId = lineId;', c);
 if (fs.existsSync(out) && fs.readdirSync(out).length) throw new Error(`${out} is not empty`);
 fs.mkdirSync(path.join(out, 'packs'), { recursive: true });
-for (const f of fs.readdirSync(game)) if (/\.(html|css|js|jpg|webp|mp3|mp4|txt|woff2)$/.test(f) && !/^(voice|face)-/.test(f)) fs.copyFileSync(/^clip-.*\.mp4$/.test(f) ? tiny(path.join(game, f)) : path.join(game, f), path.join(out, f));
+const faces = fs.readdirSync(path.join(game, 'faces')).filter(f => f.endsWith('.webp')); fs.mkdirSync(path.join(out, 'faces')); for (const f of faces) fs.copyFileSync(path.join(game, 'faces', f), path.join(out, 'faces', f));      // the listening loops as pictures, see tools/faces.py
+for (const f of fs.readdirSync(game)) if (!(f.startsWith('clip-idle-') && faces.includes(f.slice(5, -4) + '.webp')) && /\.(html|css|js|jpg|webp|mp3|mp4|txt|woff2)$/.test(f) && !/^(voice|face)-/.test(f)) fs.copyFileSync(/^clip-.*\.mp4$/.test(f) ? tiny(path.join(game, f)) : path.join(game, f), path.join(out, f));
 fs.copyFileSync(path.join(game, 'packs/index.json'), path.join(out, 'packs/index.json'));
 for (const { id } of JSON.parse(read('packs/index.json')).packs) {
   const from = path.join(game, 'packs', id), to = path.join(out, 'packs', id), p = JSON.parse(fs.readFileSync(path.join(from, 'pack.json'), 'utf8')); fs.mkdirSync(to);
