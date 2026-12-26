@@ -383,7 +383,7 @@ function draw(dt) { if (thrift) { sun.shadow.autoUpdate = false; if (odd++ % 2 =
     if (on && m.t >= 1 && close) { const q = flashes.next(); q.position.set(m.x, m.y, m.z); q.scale.setScalar(.42); cold ? q.material.color.setRGB(.1, .4, .9) : q.material.color.setRGB(.95, .16, .05); }
     if (run && m.t < 1) emit(m.x, m.y, m.z, 0, 0, 0, ...(cold ? rgb.ice : rgb.ember).map(v => v * .6), .4, .07);
   }
-  field3.count = nearest; field4.count = farther; field4.instanceMatrix.needsUpdate = true; if (field4.instanceColor) field4.instanceColor.needsUpdate = true; jets.count = shown * 2; jets.instanceMatrix.needsUpdate = true;
+  field3.count = nearest; field4.count = farther; if (farther) { field4.instanceMatrix.needsUpdate = true; if (field4.instanceColor) field4.instanceColor.needsUpdate = true; } jets.count = shown * 2; if (shown) jets.instanceMatrix.needsUpdate = true;      // empty lists stay off the graphics chip
   rammers.count = Math.min(80, g.rams.length);
   for (let i = 0; i < rammers.count; i++) {
     const u = g.rams[i], l = Math.hypot(u.dx, u.dz) || 1; pose(base, u, -u.dx, -u.dy, -u.dz, run, Math.sin(clock * 1.6 + u.w) * .06).scale(probe.setScalar(1.15)).setPosition(u.x, u.y, u.z); rammers.setMatrixAt(i, base); burn(base, RAMJETS, FLAME.ours, 10, u.w);
@@ -809,7 +809,7 @@ function frame(n) {
   if (dt < .1) slow += dt; if (++seen < 90) return;
   const floor = innerWidth * innerHeight < 6e5 ? 1.5 : 1;      // never below this: a phone that saves power draws 30 frames a second whatever the resolution, and a coarse picture only looks broken
   const ms = slow / seen; late = ms > (tablet && (!thrift || gl.getPixelRatio() > 1.26) ? .0222 : .04) ? late + 1 : 0;      // a tablet reacts below 45 pictures a second, first with steps that hardly show
-  window.sceneNote = `${mode}${tale.on ? ', scene' : ''}, ${g.towers.length} towers, ${g.foes.length} foes, ${g.sent.length + g.turned.length} sent, ${g.units.length} drones, ${g.mines.length} mines, ${g.towers.filter(t => t.frozen > 0).length} frozen (${g.iced || 0} so far), ${g.rockets.length} rockets, ${bits.length} bits, ${speed}x`;
+  window.sceneNote = `${mode}${tale.on ? ', scene' : ''}, ${g.towers.length} towers${g.towers.length ? ` (${KINDS.map(k => [g.towers.filter(t => t.k === k).length, k]).filter(q => q[0]).map(q => q.join(' ')).join(', ')})` : ''}, zoom ${view.zoom.toFixed(2)}, ${g.foes.length} foes, ${g.sent.length + g.turned.length} sent, ${g.units.length} drones, ${g.mines.length} mines, ${g.towers.filter(t => t.frozen > 0).length} frozen (${g.iced || 0} so far), ${g.rockets.length} rockets, ${bits.length} bits, ${speed}x`;
   if (lite) $('perf').textContent = `${onGPU ? 'WebGPU' : 'WebGL'}, ${Math.round(seen / Math.max(.001, slow))} frames a second, detail ${+gl.getPixelRatio().toFixed(2)}${belt.visible ? '' : ', fewer rocks'}`;
   if (late > 1) { late = 0; if (lite && belt.visible) belt.visible = false; else if (tablet && !thrift) { thrift = true; belt.children.forEach(q => { q.count = q.count >> 1; }); } else if (tablet && gl.getPixelRatio() > 1.26) { quality = 1.25; resize(); } else if (quality > floor) { quality = Math.max(floor, quality - .5); resize(); } else if (onGPU) {} else if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } else bloom = false; }
   slow = seen = 0;
