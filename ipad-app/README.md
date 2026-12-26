@@ -19,3 +19,5 @@ An install closes the game, so it waits until the game isn't running. Meanwhile 
 waiting version's text ("Version from ...") into the app's `Documents/update.txt`, and the app shows
 "Update ready". "Update now" leaves `Documents/update-now` and closes the app; the iMac Pro then
 installs and opens it again. See `src/update.rs`. Store builds never get the file, so nothing shows.
+
+On such an iPad the app also writes `Documents/health.txt` once a minute: graphics, frames a second, longest pause, video method and warnings. It holds nothing about the player and stays on the iPad until the Mac reads it.

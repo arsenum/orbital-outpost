@@ -12,3 +12,25 @@
   };
   window.Audio.prototype = Sound.prototype;
 })();
+
+// Health: a few facts about this run, once a minute, for the note that update.rs keeps. Nothing about the player.
+(() => {
+  const read = code => { try { return (0, eval)(code); } catch { return null; } };
+  const said = [], info = console.info, warn = console.warn;
+  console.info = (...a) => { if (/^Ask the crew:/.test(a[0]) && said.length < 20) said.push(a[0]); info.apply(console, a); };
+  console.warn = (...a) => { if (said.length < 20) said.push(String(a[0]).slice(0, 160)); warn.apply(console, a); };
+  let frames = 0, longest = 0, last = 0;
+  const count = t => { if (last && !document.hidden) longest = Math.max(longest, t - last); last = t; frames++; requestAnimationFrame(count); };
+  requestAnimationFrame(count);
+  document.addEventListener('visibilitychange', () => { last = 0; });
+  setInterval(() => {
+    if (document.hidden) { frames = longest = 0; return; }
+    parent.__health = JSON.stringify({
+      version: document.getElementById('ver')?.textContent, minutes: Math.round(performance.now() / 6e4),
+      graphics: read('onGPU') ? 'WebGPU' : 'WebGL', lost: localStorage.getItem('orbit-gfxlost'),
+      fps: Math.round(frames / 60), longestGapMs: Math.round(longest), quality: read('quality'),
+      videoDecoder: 'VideoDecoder' in window, decoding: read('Decoded.able'), speech: 'webkitSpeechRecognition' in window, said,
+    });
+    frames = longest = 0;
+  }, 6e4);
+})();
