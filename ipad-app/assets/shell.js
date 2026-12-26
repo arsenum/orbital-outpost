@@ -72,6 +72,9 @@ for (const name of ['SpeechRecognition', 'webkitSpeechRecognition']) {
   const said = [], info = console.info, warn = console.warn;
   console.info = (...a) => { if (/^Ask the crew:/.test(a[0]) && said.length < 20) said.push(a[0]); info.apply(console, a); };
   console.warn = (...a) => { if (said.length < 20) said.push(String(a[0]).slice(0, 160)); warn.apply(console, a); };
+  // How long the game itself computes for each picture. Near the whole frame time, the processor is the limit; far below it, the graphics are.
+  let busy = 0; const ask = window.requestAnimationFrame;
+  window.requestAnimationFrame = f => ask.call(window, t => { const t0 = performance.now(); try { f(t); } finally { busy += performance.now() - t0; } });
   let frames = 0, longest = 0, last = 0;
   const count = t => { if (last && !document.hidden) longest = Math.max(longest, t - last); last = t; frames++; requestAnimationFrame(count); };
   requestAnimationFrame(count);
@@ -79,15 +82,15 @@ for (const name of ['SpeechRecognition', 'webkitSpeechRecognition']) {
   let since = performance.now();
   const note = () => {
     const now = performance.now(), seconds = (now - since) / 1e3; since = now;
-    if (document.hidden) { frames = longest = 0; clock = null; return; }
+    if (document.hidden) { frames = longest = busy = 0; clock = null; return; }
     parent.__health = JSON.stringify({
       version: document.getElementById('ver')?.textContent, minutes: Math.round(performance.now() / 6e4),
       graphics: read('onGPU') ? 'WebGPU' : 'WebGL', lost: localStorage.getItem('orbit-gfxlost'),
-      fps: Math.round(frames / seconds), longestGapMs: Math.round(longest), quality: read('quality'), detail: read('gl.getPixelRatio()'),
+      fps: Math.round(frames / seconds), longestGapMs: Math.round(longest), workMs: +(busy / Math.max(1, frames)).toFixed(1), quality: read('quality'), detail: read('gl.getPixelRatio()'),
       scene: read('mode + ", " + g.towers.length + " towers, " + g.foes.length + " foes, " + (g.turned?.length || 0) + " turned, " + (g.sent?.length || 0) + " sent, wave " + g.wave'),
       videoDecoder: 'VideoDecoder' in window, faceRetries: read('Decoded.retries'), faceProblem: read('Decoded.why'), clipTrouble: read('CrewCall.trouble'), sound: sound(), speech: 'webkitSpeechRecognition' in window, said,
     });
-    frames = longest = 0;
+    frames = longest = busy = 0;
   };
   // Early, so that a start shows; then each minute; and when the game goes to the background, where iPadOS soon freezes it.
   setTimeout(note, 1e4);
