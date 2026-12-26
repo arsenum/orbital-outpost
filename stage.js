@@ -3,6 +3,7 @@ const $ = i => document.getElementById(i), cv = $('board'), tags = $('tags'), tx
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('orbit-' + k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem('orbit-' + k, JSON.stringify(v)) } catch {} } };
 let clock = 0, bloom = true, quality = 2;
+const lite = Math.min(innerWidth, innerHeight) < 500;      // a phone: everything is small on it, so it gets fewer and simpler rocks instead of a coarse picture
 
 const onGPU = !!THREE.WebGPURenderer;    // set by the loader in index.html
 const gl = onGPU ? new THREE.WebGPURenderer({ canvas: cv, antialias: false, alpha: false }) : new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
@@ -11,7 +12,7 @@ gl.toneMapping = onGPU ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; gl.t
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(38, 1, .1, 600);
 scene.background = new THREE.Color('#020306');
 const fill = new THREE.HemisphereLight('#8fb4ff', '#2a1a14', .35), sun = new THREE.DirectionalLight('#fff0dc', 4.6);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
+sun.castShadow = true; sun.shadow.mapSize.set(lite ? 1024 : 2048, lite ? 1024 : 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
 Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 2, far: 50 });
 const back = new THREE.DirectionalLight('#5f8cff', 1.1); back.position.set(12, 3, -14);   // cool rim light from behind
 scene.add(fill, sun, back);

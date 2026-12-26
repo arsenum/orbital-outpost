@@ -98,7 +98,7 @@ fn gas(a:f32,r:f32,t:f32)->f32{let s=a-t*2.6/pow(r,1.5);return fbm(vec3f(cos(s)*
   }
 
   // ---------- Particles ----------
-  const N = Math.min(innerWidth, innerHeight) > 600 ? 160000 : 60000, SPAWN = 3000, COPIES = 4;
+  const few = Math.min(innerWidth, innerHeight) < 500, N = few ? 16000 : Math.min(innerWidth, innerHeight) > 600 ? 160000 : 60000, SPAWN = few ? 1500 : 3000, COPIES = few ? 2 : 4;      // a phone: a quarter of the sparks and of the dust
   const P = instancedArray(N, 'vec4'), Q = instancedArray(N, 'vec4'), C = instancedArray(N, 'vec4');            // place + time left, speed + lifetime, colour + size
   const nP = instancedArray(new Float32Array(SPAWN * 4), 'vec4'), nQ = instancedArray(new Float32Array(SPAWN * 4), 'vec4'), nC = instancedArray(new Float32Array(SPAWN * 4), 'vec4');
   const head = uniform(0, 'uint'), count = uniform(0, 'uint'), salt = uniform(0), dt = uniform(0), time = uniform(0), pulls = [uniform(new THREE.Vector4()), uniform(new THREE.Vector4())];
@@ -129,7 +129,7 @@ fn gas(a:f32,r:f32,t:f32)->f32{let s=a-t*2.6/pow(r,1.5);return fbm(vec3f(cos(s)*
   const pa = P.toAttribute(), qa = Q.toAttribute(), ca = C.toAttribute(), d1 = L.uv().sub(.5).length().mul(2).oneMinus().max(0);
   const sparks = cards(N, place({ p: pa, q: qa, size: ca.w, c: L.positionGeometry.xy, m: eyeM, res, px }), vec4(varying(tint({ p: pa, q: qa, c: ca })).mul(d1.mul(d1).mul(.6).add(d1.pow(6).mul(2))), 1), 5);
   // a disc of fine dust circling the main body, faster the closer it is
-  const DUST = N / 4, hub = uniform(new THREE.Vector4()), glow = uniform(new THREE.Color());
+  const DUST = few ? 3000 : N / 4, hub = uniform(new THREE.Vector4()), glow = uniform(new THREE.Color());
   const h = n => L.hash(instanceIndex.add(n * 7919)), rad = h(1).pow(1.4).mul(9).add(hub.w), ang = h(2).mul(6.28318).add(time.mul(1.5).div(rad.pow(1.5))), at = vec4(hub.xyz.add(vec3(ang.cos().mul(rad), h(3).add(h(4)).sub(1).mul(rad.mul(.045)), ang.sin().mul(rad))), 1), dc = eyeM.mul(at);
   const disc = cards(DUST, vec4(dc.xy.add(L.positionGeometry.xy.mul(h(5).pow(6).mul(2.2).add(1)).div(res).mul(dc.w)), dc.zw), vec4(varying(glow.mul(h(6).pow(4).mul(.4).add(.03)).mul(rad.sub(hub.w).mul(1.2).min(1))).mul(d1.mul(2).min(1)), 1), 3);
   let n = 0, start = 0; const A = [nP, nQ, nC].map(b => b.value.array);

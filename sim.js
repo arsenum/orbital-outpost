@@ -27,6 +27,7 @@ const TOWERS = {
   missile: { name: 'Missiles', tip: 'Big blast, misses fighters', cost: 120, range: 3.7, dmg: 27, rate: .6, fly: 6.5, splash: 1.15 },
   pulse:   { name: 'Shock wave', short: 'Shock', tip: 'Hits everything around it at once', cost: 140, range: 2.7, dmg: 24, rate: .5, push: .3 },   // a ring that grows from the tower to its full range and also throws enemies back
   sling:   { name: 'Asteroid launcher', short: 'Asteroids', tip: 'Throws rocks that plow through several enemies', cost: 170, range: 3.6, dmg: 15, rate: 1 / .75, steady: true, fly: 7, thru: 3 },   // one rock every 0.75 seconds at every level; a rock flies free, so it can miss, and gravity bends its way
+  forge:   { name: 'Cosmic Forge', short: 'Forge', tip: 'Sends asteroids up the path, then comets, moons, planets and black holes', cost: 200, range: 0, dmg: 80, rate: .2 },   // dmg is the hull of what it makes: a crash takes the same amount off both sides. It works upstream from where it stands
   laser:   { name: 'Laser dish', tip: 'Beam cuts armor, melts ice', cost: 160, range: 3.5, dmg: 13, rate: 0 },
   bay:     { name: 'Drone bay', tip: 'Launches units that hunt', cost: 140, range: 4.1, dmg: 7, rate: 1.5, squad: 3 },
   layer:   { name: 'Mine layer', tip: 'Drops mines on the flight path', cost: 110, range: 2.9, dmg: 34, rate: .4, splash: .9, mines: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13] },   // keeps this many mines out, and lays them between waves too
@@ -130,7 +131,7 @@ function put3(g, f) {                    // every enemy flies its own line throu
 }
 function newGame(m, q) {
   const way = route(m), rt = { ...way, rocks: way.rocks.map(r => ({ ...r })) }, tale = STORY[q];      // platforms can be sold and added, so every battle has its own
-  return { q, total: tale ? tale.waves.length : WAVES, m, rt, len: rt.len, bodies: MAPS[m].bodies, coins: tale ? tale.coins : MAPS[m].coins, lives: 20, wave: 0, t: 0, queue: [], foes: [], towers: [], shots: [], born: [], units: [], fixers: [], mines: [], rams: [], turned: [], pulses: [], slings: [], guest: tale?.guest ? { near: .15, loud: 0, limit: tale.guest.limit, need: tale.guest.need } : null, asked: {}, mend: 0, ev: [], owed: 0, over: false, won: false };
+  return { q, total: tale ? tale.waves.length : WAVES, m, rt, len: rt.len, bodies: MAPS[m].bodies, coins: tale ? tale.coins : MAPS[m].coins, lives: 20, wave: 0, t: 0, queue: [], foes: [], towers: [], shots: [], born: [], units: [], fixers: [], mines: [], rams: [], turned: [], pulses: [], slings: [], sent: [], guest: tale?.guest ? { near: .15, loud: 0, limit: tale.guest.limit, need: tale.guest.need } : null, asked: {}, mend: 0, ev: [], owed: 0, over: false, won: false };
 }
 function clear(g, a, b) {                // nothing shoots through a planet
   for (const o of g.bodies) {
@@ -167,6 +168,7 @@ const SPECIALS = {                       // from level 3 each tower can take one
   missile: [{ name: 'Seekers', tip: 'Can also hit fighters', fit: s => { s.seek = true; } }, { name: 'Big warheads', tip: '50% wider blast', fit: s => { s.splash *= 1.5; } }],
   pulse:   [{ name: 'Strong push', tip: 'Throws enemies back 60% farther', fit: s => { s.push *= 1.6; } }, { name: 'Ion charge', tip: 'Goes through armor, 25% more damage', fit: s => { s.pierce = true; s.dmg *= 1.25; } }],
   sling:   [{ name: 'Ice rocks', tip: 'Slow whatever they hit', fit: s => { s.slow = .4; } }, { name: 'Iron core', tip: 'Go through armor and two more enemies', fit: s => { s.pierce = true; s.thru += 2; } }],
+  forge:   [{ name: 'Long reach', tip: 'Frost, storms and gravity reach 60% farther', fit: s => { s.wide = 1.6; s.hold = 2.6; } }, { name: 'Iron core', tip: 'A crash costs them only half as much hull', fit: s => { s.keep = 2; } }],
   laser:   [{ name: 'Quick heat', tip: 'Beam heats up 3× as fast', fit: s => { s.warm = 3; } }, { name: 'Long lens', tip: 'Reaches much farther', fit: s => { s.range += 1.4; } }],
   bay:     [{ name: 'Swarm', tip: 'Two more drones', fit: s => { s.squad += 2; } }, { name: 'Heavy guns', tip: 'Drones hit 60% harder', fit: s => { s.dmg *= 1.6; } }],
   layer:   [{ name: 'Magnetic mines', tip: 'Chase enemies that come close', fit: s => { s.pull = 1.9; } }, { name: 'Frost mines', tip: 'Also slow whatever they hit', fit: s => { s.slow = .5; } }],
@@ -183,6 +185,7 @@ function stats(k, l, sp) {
   const b = TOWERS[k];
   const s = { dmg: b.dmg * [1, 1.8, 3.2, 5, 7.5, 10.5, 14.5, 19.5, 26, 35][l], range: b.range && b.range + [0, .3, .6, .8, 1, 1.1, 1.2, 1.3, 1.4, 1.5][l], rate: b.rate * [1, 1.15, 1.35, 1.5, 1.65, 1.75, 1.85, 1.95, 2.05, 2.2][l], splash: (b.splash || 0) + .1 * Math.min(l, 4) + .04 * Math.max(0, l - 4), push: b.push ? b.push + .03 * Math.min(l, 4) + .01 * Math.max(0, l - 4) : 0, slow: b.slow ? b.slow + [0, .1, .2, .25, .3, .31, .32, .33, .34, .35][l] : 0, squad: b.squad ? b.squad + Math.min(l, 4) + (Math.max(0, l - 4) >> 1) : 0, mines: b.mines ? b.mines[l] : 0, boost: b.boost ? b.boost[Math.min(l, b.boost.length - 1)] : 0, aura: b.aura ? b.aura + .3 * Math.max(0, l - 4) : 0 };      // a booster stops at 35%, as Arsen asked; after level 5 it reaches farther instead
   if (b.steady) { s.dmg *= s.rate / b.rate; s.rate = b.rate; s.thru = b.thru; }      // upgrades go into the hit, the cooldown stays
+  if (k === 'forge') { const q = SENDS[makes(l)]; s.dmg *= q.hull; s.rate *= q.rate; }
   SPECIALS[k].forEach((q, i) => { if (sp & 1 << i) q.fit(s); }); return s;
 }
 const auraOf = t => t.k === 'boost' ? stats('boost', t.l, t.sp).aura : TOWERS.boost.aura;
@@ -300,6 +303,46 @@ function throwRock(g, t, f, s) {          // aims at where the target will be wh
   point3(t, p); t.cd = 1 / s.rate; t.kick = 1;
   g.slings.push({ s, x: t.x + t.ax * .5, y: t.y + t.ay * .5, z: t.z + t.az * .5, vx: t.ax * v, vy: t.ay * v, vz: t.az * v, t: 0, hit: new Set(), w: Math.random() * 6 }); g.ev.push({ e: 'fire', k: 'sling', t });
 }
+// The Cosmic Forge makes something bigger as it grows (the order is Arsen's) and sends it up the path against the enemy.
+// It starts where the path passes the tower, so a place near the station covers the most. A crash takes the same hull off both sides.
+// r: size, v: speed, hull and rate: compared with the tower's numbers, parts: what it breaks into, frost: how far it slows, storm: how far its lightning strikes, pull: how far its gravity reaches, bite: how near is a crash.
+const SENDS = {                          // in order of size; `from` is the level that brings it, as players count. A new step is one more line here and a look in worlds.js
+  rock:  { from: 1, name: ['asteroid', 'asteroids'], r: .4, v: 1, hull: 1, rate: 1, parts: ['shard', 2] },
+  comet: { from: 3, name: ['comet', 'comets'], r: .3, v: 2.3, hull: 1, rate: 1, frost: 1.1 },
+  moon:  { from: 5, name: ['rogue moon', 'rogue moons'], r: .46, v: .85, hull: 1.5, rate: .7, parts: ['rock', 2] },
+  world: { from: 6, name: ['rogue planet', 'rogue planets'], r: .56, v: .8, hull: 1.8, rate: .58, parts: ['rock', 3], pull: 2.2 },
+  ice:   { from: 7, name: ['ice giant', 'ice giants'], r: .62, v: .75, hull: 2, rate: .52, frost: 2.3, slow: .65 },
+  gas:   { from: 8, name: ['gas giant', 'gas giants'], r: .7, v: .7, hull: 2.2, rate: .48, pull: 2.4, storm: 2.6 },
+  hole:  { from: 9, name: ['black hole', 'black holes'], r: .3, v: .9, hull: 3, rate: .35, pull: 3.4, bite: .85 },
+  shard: { name: ['meteor', 'meteors'], r: .2, v: 1.5 },
+}, PART = .22, makes = l => { let k = 'rock'; for (const q in SENDS) if (SENDS[q].from <= l + 1) k = q; return k; };
+function gateOf(g, t) { if (t.gate === undefined) { let n = 9e9; g.rt.pts.forEach((p, i) => { const r = Math.hypot(p[0] - t.x, p[1] - t.y, p[2] - t.z), d = i * g.rt.step; if (r < n && d < g.len - .4) { n = r; t.gate = d; } }); } return t.gate; }      // where the path passes this tower
+function sendRock(g, t, s) {
+  const d = gateOf(g, t); if (!g.foes.some(f => f.hp > 0 && !f.ours && f.d > .8 && f.d < d + .5)) { t.cd = .3; return; }
+  const u = put3(g, { sent: true, k: makes(t.l), hp: s.dmg, max: s.dmg, s, d, ox: 0, oy: 0, w: Math.random() * 6, t: 0, from: { x: t.x, y: t.y + .18 + Math.min(t.l, 4) * .045 + Math.max(0, t.l - 4) * .015, z: t.z } }); t.cd = 1 / s.rate; t.kick = 1; point3(t, u); g.sent.push(u); Object.assign(u, u.from); g.ev.push({ e: 'send', k: u.k, ...u.from, t });
+}
+function slowNear(g, p, r, slow, hold) { for (const f of g.foes) if (f.hp > 0 && !f.ours && !FOES[f.k].icy && dist(f, p) <= r + FOES[f.k].r * .5) { f.slow = f.slowT > 0 ? Math.max(f.slow, slow) : slow; f.slowT = Math.max(f.slowT, hold); } }
+function rollOn(g, dt) {
+  const bits = []; for (const u of g.sent) {
+    const b = SENDS[u.k], big = b.r > .45 || b.pull; let f = null; for (const o of g.foes) if (o.hp > 0 && !o.ours && !o.raid && o.d < u.d + .2 && (!f || o.d > f.d)) f = o;      // small thrusters nudge it into the way of the next one
+    const k = Math.min(1, dt * (big ? 1 : 2)), [lx, ly] = f && u.d - f.d < 4 ? lane(f, f.d) : [0, 0]; u.ox += (lx - u.ox) * k; u.oy += (ly - u.oy) * k; u.d -= b.v * dt; u.t += dt; u.hit = (u.hit || 0) - dt; put3(g, u); u.dx *= -1; u.dy *= -1; u.dz *= -1;
+    if (u.from) { const a = Math.min(1, u.t / 1.2), q = a * a * (3 - 2 * a); u.x = u.from.x + (u.x - u.from.x) * q; u.y = u.from.y + (u.y - u.from.y) * q + Math.sin(Math.sqrt(q) * Math.PI) * .6; u.z = u.from.z + (u.z - u.from.z) * q; if (a === 1) u.from = null; }
+    const keep = u.s.keep || 1, wide = u.s.wide || 1, frost = b.frost * wide; if (frost) slowNear(g, u, frost, b.slow || .45, u.s.hold || 1.4);
+    if (b.storm && !u.from && (u.bolt = (u.bolt || 0) - dt) <= 0) { let o = null, m = b.storm * wide; for (const q of g.foes) { const r = dist(q, u); if (q.hp > 0 && !q.ours && q.d > .8 && r < m) { m = r; o = q; } } if (o) { u.bolt = .45; g.ev.push({ e: 'storm', x: o.x, y: o.y, z: o.z, u }); hurt(g, o, u.max * .04, true); } }
+    if (b.pull && !u.from) for (const o of g.foes) {      // its gravity drags the ships near it off their course and into it
+      const r = dist(o, u), far = b.pull * wide; if (o.hp <= 0 || o.ours || r > far || o.d < .8) continue; if (o.raid) { o.raid = null; o.q = o.qv = null; }
+      const w = FOES[o.k].r > .45 ? .35 : 1, a = 9 * w * (1 - r / far) * dt / (r || 1); o.q ||= { x: 0, y: 0, z: 0 }; o.qv ||= { x: 0, y: 0, z: 0 }; o.qv.x += (u.x - o.x) * a; o.qv.y += (u.y - o.y) * a; o.qv.z += (u.z - o.z) * a;
+    }
+    for (const o of g.foes) {
+      if (u.hp <= 0) break; if (o.hp <= 0 || o.ours || dist(o, u) > FOES[o.k].r + (b.bite || b.r) + .1) continue;
+      const n = Math.min(u.hp * keep, o.hp); u.hp -= n / keep; u.hit = .1; if (u.k === 'hole') g.ev.push({ e: 'gulp', x: o.x, y: o.y, z: o.z, u }); hurt(g, o, n, true); if (u.k !== 'hole') g.ev.push({ e: 'crack', x: (o.x + u.x) / 2, y: (o.y + u.y) / 2, z: (o.z + u.z) / 2, last: u.hp <= 0 });
+    }
+    if (u.hp > .5) continue; u.hp = 0;
+    if (frost) { slowNear(g, u, frost * 1.5, .6, (u.s.hold || 1.4) + .8); g.ev.push({ e: 'splat', k: 'cryo', x: u.x, y: u.y, z: u.z, r: frost * 1.2 }); } else g.ev.push({ e: 'break', k: u.k, x: u.x, y: u.y, z: u.z, dx: u.dx, dy: u.dy, dz: u.dz, r: b.r });
+    if (b.parts) for (let i = 0; i < b.parts[1]; i++) { const w = i - (b.parts[1] - 1) / 2, hp = u.max * PART; bits.push(put3(g, { ...u, k: b.parts[0], hp, max: hp, hit: 0, d: u.d + w * .2, ox: u.ox + w * .55, oy: u.oy + (i % 2 - .5) * .3, w: Math.random() * 6, from: null })); }
+  }
+  g.sent = g.sent.filter(u => u.hp > 0 && u.d > .4); g.sent.push(...bits);
+}
 function layMine(g, t, s) {               // picks a free spot on the path that the tower can see
   const mine = g.mines.filter(o => o.home === t); if (mine.length >= s.mines) return null;
   const spots = []; for (let d = 1.2; d < g.len - .9; d += .2) { const p = at(g, d); if (dist(p, t) <= s.range && !g.mines.some(o => dist(o.to, p) < .42) && clear(g, t, p)) spots.push(p); }
@@ -319,7 +362,7 @@ function raid(g, f, pace, dt) {          // a strafing run: dive at a tower with
   else if (l < .35 || q.time > 3.5) { f.raid = null; f.q = { x: f.x - home.x, y: f.y - home.y, z: f.z - home.z }; f.qv = { x: 0, y: 0, z: 0 }; }
 }
 // A guest near the station (missions with `guest`): towers that fire make noise. While a wave is on, quiet brings the guest closer and too much noise sends it back.
-const NOISE = { blaster: 1, cryo: 0, missile: 3, pulse: 3, sling: 3, laser: 1, bay: 2, layer: 1, ram: 3, repair: 0, mine: 1, boost: 0, mind: 0 }, ECHO = 1.8;      // a shot is heard for this many seconds
+const NOISE = { blaster: 1, cryo: 0, missile: 3, pulse: 3, sling: 3, forge: 2, laser: 1, bay: 2, layer: 1, ram: 3, repair: 0, mine: 1, boost: 0, mind: 0 }, ECHO = 1.8;      // a shot is heard for this many seconds
 function listen(g, dt) {
   const q = g.guest, was = q.loud > q.limit; q.loud = 0;
   for (const t of g.towers) { if (!(t.frozen > 0) && (t.k === 'laser' ? t.tgt : t.k === 'mine' ? t.busy : t.k === 'bay' ? g.units.some(u => u.home === t) : t.kick > .8)) t.heard = g.t; if (g.t - t.heard < ECHO) q.loud += NOISE[t.k]; }
@@ -373,6 +416,7 @@ function step(g, dt) {
     if (t.k === 'repair') { if (t.cd <= 0 && g.fixers.filter(u => u.home === t).length < s.squad) { t.cd = 1; g.fixers.push({ home: t, x: t.x, y: t.y, z: t.z, ax: 1, ay: 0, az: 0, w: Math.random() * 6, job: null }); } continue; }
     if (t.cd > 0) continue;
     if (t.k === 'ram') { if (g.foes.some(f => f.d > .8)) { t.cd = 1 / s.rate; t.kick = 1; const u = put3(g, { hp: s.dmg, max: s.dmg, s, d: g.len - .5, ox: 0, oy: 0, w: Math.random() * 6 }); g.rams.push(u); g.ev.push({ e: 'scramble', x: u.x, y: u.y, z: u.z, t }); } continue; }
+    if (t.k === 'forge') { sendRock(g, t, s); continue; }
     if (t.k === 'layer') { const m = layMine(g, t, s); t.cd = m ? 1 / s.rate : .3; if (m) { t.kick = 1; point3(t, m.to); g.ev.push({ e: 'lay', t }); } continue; }
     if (t.k === 'pulse') { if (g.foes.some(f => f.hp > 0 && f.d > .8 && dist(f, t) < s.range * .85 && clear(g, t, f))) { t.cd = 1 / s.rate; t.kick = 1; g.pulses.push({ t, s, x: t.x, y: t.y, z: t.z, r: .2, hit: new Set() }); g.ev.push({ e: 'pulse', x: t.x, y: t.y, z: t.z, r: s.range }); } continue; }
     const f = choose(g, t, s);
@@ -466,6 +510,7 @@ function step(g, dt) {
       hurt(g, f, b.dmg);
     }
   }
+  if (g.sent.length) rollOn(g, dt);
   if (g.turned.length) obey(g, dt);
   g.shots = g.shots.filter(b => !b.done);
   g.foes = g.foes.filter(f => f.hp > 0 && !f.ours);
