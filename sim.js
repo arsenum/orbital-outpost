@@ -34,7 +34,7 @@ const TOWERS = {
   repair:  { name: 'Repair bay', tip: 'Drones thaw towers, mend the station', cost: 130, range: 0, dmg: 0, rate: 0, squad: 1, mend: 16 },   // reaches the whole map; a drone mends one core cell in 16 seconds of battle
   mine:    { name: 'Mining rig', tip: 'Digs credits out of its asteroid', cost: 100, range: 0, dmg: 0, rate: 0, pay: [5, 9, 15, 23, 33, 44, 57, 72, 90, 112], every: 3.5, loads: 5 },   // up to five loads a wave, so waiting around earns nothing
   mind:    { name: 'Brainwasher', short: 'Brainwash', tip: 'Turns comets, asteroids and ships to your side for good', cost: 180, range: 3.1, dmg: 150, rate: 1 / 6 },   // dmg is the strongest hull it can take over, so a bigger enemy has to be shot down to that first
-  boost:   { name: 'Booster', tip: 'Nearby towers hit harder, fire faster and reach farther', cost: 130, range: 0, dmg: 0, rate: 0, aura: 3.6, boost: [.15, .2, .25, .3, .35] },   // helps every tower that attacks within its aura; boosters do not add up, the strongest one counts
+  boost:   { name: 'Booster', tip: 'Nearby towers hit harder, fire faster and reach farther', cost: 130, range: 0, dmg: 0, rate: 0, aura: 3.6, boost: [.2, .28, .36, .43, .5] },   // helps every tower that attacks within its aura; boosters do not add up, the strongest one counts
 };
 const FOES = {
   scout:   { name: ['scout','scouts'], hp: 22, speed: 1.15, armor: 0, pay: 4, bite: 1, r: .26 },
