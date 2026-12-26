@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "claudia",
- "version": 1,
+ "version": 2,
  "title": "Claudia",
  "cast": {
   "claudia": {
@@ -16,6 +16,40 @@
   }
  },
  "comments": {
+  "line-12sbg1r": [
+   {
+    "clip": "line-12sbg1r",
+    "who": "claudia",
+    "words": "Exactly on the mark. I would smile, but I am still practicing."
+   },
+   {
+    "clip": "line-12sbg1r-2",
+    "who": "claudia",
+    "words": "Perfect placement. I am nodding. Can you tell I am nodding?"
+   },
+   {
+    "clip": "line-12sbg1r-3",
+    "who": "claudia",
+    "words": "Correct to the centimeter. I may frame this."
+   }
+  ],
+  "line-1nvodv5": [
+   {
+    "clip": "line-1nvodv5",
+    "who": "claudia",
+    "words": "Not the spot I marked. I ran the numbers again. It works."
+   },
+   {
+    "clip": "line-1nvodv5-2",
+    "who": "claudia",
+    "words": "That was not in my calculations. I like surprises. I think."
+   },
+   {
+    "clip": "line-1nvodv5-3",
+    "who": "claudia",
+    "words": "Unexpected. I have updated my calculations and my opinion."
+   }
+  ],
   "line-15jd9wy": [
    {
     "clip": "line-15jd9wy",
@@ -23,9 +57,56 @@
     "words": "Stronger. I approve. This is my excited voice."
    },
    {
+    "clip": "line-15jd9wy-2",
+    "who": "claudia",
+    "words": "More power. My fans are spinning with joy."
+   },
+   {
     "clip": "line-15jd9wy-3",
     "who": "claudia",
     "words": "An upgrade. I know the feeling. It tickles."
+   }
+  ],
+  "goodslow": [
+   {
+    "clip": "goodslow",
+    "who": "claudia",
+    "words": "Good choice. You slowed them down first, so every tower gets more shots. That is arithmetic, and it is beautiful."
+   },
+   {
+    "clip": "goodslow-2",
+    "who": "claudia",
+    "words": "Smart. You did not buy a bigger gun. You bought more time. Time is better."
+   },
+   {
+    "clip": "goodslow-3",
+    "who": "claudia",
+    "words": "Cryo, before the fast ones. Yes. That is the order."
+   },
+   {
+    "clip": "goodslow-4",
+    "who": "claudia",
+    "words": "Fast enemies, so you change the speed. I had that on my list."
+   },
+   {
+    "clip": "goodslow-5",
+    "who": "claudia",
+    "words": "Oh, that is clever! Now they have to live by our clock!"
+   },
+   {
+    "clip": "goodslow-6",
+    "who": "claudia",
+    "words": "Nobody can dodge in slow motion. You knew that, did you not?"
+   },
+   {
+    "clip": "goodslow-7",
+    "who": "claudia",
+    "words": "Yes! Take away their speed, and what are they? Targets! I love this plan!"
+   },
+   {
+    "clip": "goodslow-8",
+    "who": "claudia",
+    "words": "You looked at how they move, and not at how many there are. That is rare."
    }
   ],
   "goodspot": [
@@ -33,6 +114,130 @@
     "clip": "goodspot",
     "who": "claudia",
     "words": "Good spot, Captain. It sees them coming and it sees them leaving. Two chances for the price of one."
+   },
+   {
+    "clip": "goodspot-2",
+    "who": "claudia",
+    "words": "That is the rock I would have picked. I will try not to be smug about both of us."
+   },
+   {
+    "clip": "goodspot-3",
+    "who": "claudia",
+    "words": "Longest view out there. Noted. Next."
+   },
+   {
+    "clip": "goodspot-4",
+    "who": "claudia",
+    "words": "Oh. That is the best free rock we have, and nobody marked it for you."
+   },
+   {
+    "clip": "goodspot-5",
+    "who": "claudia",
+    "words": "You followed the whole path with your eyes first. I saw you do it."
+   },
+   {
+    "clip": "goodspot-6",
+    "who": "claudia",
+    "words": "There! That one! I was about to shout it, and you were already building!"
+   },
+   {
+    "clip": "goodspot-7",
+    "who": "claudia",
+    "words": "Same tower, better place, twice the work. Geography is free, Captain."
+   },
+   {
+    "clip": "goodspot-8",
+    "who": "claudia",
+    "words": "Hm. No notes. That is unusual for me."
+   },
+   {
+    "clip": "goodspot-9",
+    "who": "claudia",
+    "words": "I have maps of every rock in this sky. You found the right one by thinking."
+   }
+  ],
+  "goodtool": [
+   {
+    "clip": "goodtool",
+    "who": "claudia",
+    "words": "Good choice. You looked at what is coming, and then you chose. Most people do it the other way round."
+   },
+   {
+    "clip": "goodtool-2",
+    "who": "claudia",
+    "words": "Right tool, right problem. You read the wave before you built. Keep doing that."
+   },
+   {
+    "clip": "goodtool-3",
+    "who": "claudia",
+    "words": "That will do nicely against those. Carry on."
+   },
+   {
+    "clip": "goodtool-4",
+    "who": "claudia",
+    "words": "That was not a guess. That was homework. I can always tell."
+   },
+   {
+    "clip": "goodtool-5",
+    "who": "claudia",
+    "words": "Tam wanted something louder. You wanted something that works. Do not tell Tam."
+   },
+   {
+    "clip": "goodtool-6",
+    "who": "claudia",
+    "words": "First you asked what they are afraid of. Then you built exactly that."
+   },
+   {
+    "clip": "goodtool-7",
+    "who": "claudia",
+    "words": "Exactly the right tower, before I could say a word! Do you know how good that is?"
+   },
+   {
+    "clip": "goodtool-8",
+    "who": "claudia",
+    "words": "They have no idea what is waiting for them. You do. I do. How lovely."
+   }
+  ],
+  "goodmine": [
+   {
+    "clip": "goodmine",
+    "who": "claudia",
+    "words": "You spent now to have more later. That is patience, and it is worth more than ore. Good choice."
+   },
+   {
+    "clip": "goodmine-2",
+    "who": "claudia",
+    "words": "A mining rig, this early? Brave. And correct. I checked it twice."
+   },
+   {
+    "clip": "goodmine-3",
+    "who": "claudia",
+    "words": "Digging before shooting. I like the order of that."
+   },
+   {
+    "clip": "goodmine-4",
+    "who": "claudia",
+    "words": "Marsh is nervous about that rig. That usually means it is a good idea."
+   },
+   {
+    "clip": "goodmine-5",
+    "who": "claudia",
+    "words": "You are thinking five waves ahead. I thought only I did that."
+   },
+   {
+    "clip": "goodmine-6",
+    "who": "claudia",
+    "words": "Plant a tree early, and you sit in the shade later. That rig is a tree."
+   },
+   {
+    "clip": "goodmine-7",
+    "who": "claudia",
+    "words": "Investing. In space. In a hurry. Very good."
+   },
+   {
+    "clip": "goodmine-8",
+    "who": "claudia",
+    "words": "Do you know what that rig will be worth by the end? I do! Oh, well done!"
    }
   ],
   "goodupgrade": [
@@ -40,6 +245,95 @@
     "clip": "goodupgrade",
     "who": "claudia",
     "words": "Good choice. One strong tower in the best spot beats two weak ones in bad spots."
+   },
+   {
+    "clip": "goodupgrade-2",
+    "who": "claudia",
+    "words": "You made something good even better, instead of starting again. I approve."
+   },
+   {
+    "clip": "goodupgrade-3",
+    "who": "claudia",
+    "words": "Better, not more. Yes."
+   },
+   {
+    "clip": "goodupgrade-4",
+    "who": "claudia",
+    "words": "That tower does most of the work. You noticed, and you helped it."
+   },
+   {
+    "clip": "goodupgrade-5",
+    "who": "claudia",
+    "words": "You could have had something new and shiny. You chose the one that matters!"
+   },
+   {
+    "clip": "goodupgrade-6",
+    "who": "claudia",
+    "words": "Find your best, and make it stronger. That works for people too, Captain."
+   },
+   {
+    "clip": "goodupgrade-7",
+    "who": "claudia",
+    "words": "That one earned it. Sensible."
+   },
+   {
+    "clip": "goodupgrade-8",
+    "who": "claudia",
+    "words": "My favorite rock, my favorite tower, and now it is magnificent! Look at it!"
+   },
+   {
+    "clip": "goodupgrade-9",
+    "who": "claudia",
+    "words": "Everybody wants more. You wanted better. I could talk about that for an hour."
+   }
+  ],
+  "goodsave": [
+   {
+    "clip": "goodsave",
+    "who": "claudia",
+    "words": "You kept some credits back, and look, you needed them. That was not luck. That was planning."
+   },
+   {
+    "clip": "goodsave-2",
+    "who": "claudia",
+    "words": "A plan for when the plan goes wrong. That is the best kind of plan, Captain."
+   },
+   {
+    "clip": "goodsave-4",
+    "who": "claudia",
+    "words": "I would have spent that credit by now. I am glad it was yours."
+   },
+   {
+    "clip": "goodsave-5",
+    "who": "claudia",
+    "words": "We were in trouble, and you had saved just enough! Oh, I like you!"
+   },
+   {
+    "clip": "goodsave-6",
+    "who": "claudia",
+    "words": "Something broke, and you were ready. That is what ready means."
+   },
+   {
+    "clip": "goodsave-7",
+    "who": "claudia",
+    "words": "Everybody saves when it is easy. You did it when you wanted to spend. I am in awe."
+   }
+  ],
+  "goodrepair": [
+   {
+    "clip": "goodrepair",
+    "who": "claudia",
+    "words": "Good choice. You looked after what you already have. People forget that one."
+   },
+   {
+    "clip": "goodrepair-2",
+    "who": "claudia",
+    "words": "A repair bay does not look heroic. It is why everything else still works. Well chosen."
+   },
+   {
+    "clip": "goodrepair-3",
+    "who": "claudia",
+    "words": "Repairs. Somebody had to think of it."
    }
   ],
   "goodclean": [
@@ -47,6 +341,46 @@
     "clip": "goodclean",
     "who": "claudia",
     "words": "Not one got through. That was not the towers, Captain. That was where you put them."
+   },
+   {
+    "clip": "goodclean-2",
+    "who": "claudia",
+    "words": "Perfect. I went looking for a mistake, to be helpful. I could not find one."
+   },
+   {
+    "clip": "goodclean-3",
+    "who": "claudia",
+    "words": "Not a scratch. Next, please."
+   },
+   {
+    "clip": "goodclean-4",
+    "who": "claudia",
+    "words": "Somebody far away slept well tonight because of that. They will never know. I will."
+   },
+   {
+    "clip": "goodclean-5",
+    "who": "claudia",
+    "words": "Same number of cells as before. I enjoy that kind of arithmetic."
+   },
+   {
+    "clip": "goodclean-6",
+    "who": "claudia",
+    "words": "Nothing! Nothing got through! I had eleven warnings ready, and I used none of them!"
+   },
+   {
+    "clip": "goodclean-7",
+    "who": "claudia",
+    "words": "I wanted to remember what perfect looks like. So I have saved that one."
+   },
+   {
+    "clip": "goodclean-8",
+    "who": "claudia",
+    "words": "They came a very long way for that. I almost feel sorry for them."
+   },
+   {
+    "clip": "goodclean-9",
+    "who": "claudia",
+    "words": "Do you know why that worked? Think about it. The answer is something you did."
    }
   ]
  }
