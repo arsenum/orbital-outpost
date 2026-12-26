@@ -88,6 +88,11 @@
      "world"
     ],
     [
+     "claudia",
+     "Everybody has counted them. In all these years, has anybody asked them anything? I have a list of questions.",
+     "station"
+    ],
+    [
      "pip",
      "Now Pip counts six.",
      "station"
@@ -112,6 +117,10 @@
      "tam",
      "They are not shooting at us. They are flying straight at our lights."
     ],
+    "2": [
+     "claudia",
+     "They fly at whatever is brightest. That is us. So use it, Captain. You know exactly where they are going."
+    ],
     "3": [
      "pip",
      "Six voices. Pip is still counting."
@@ -130,6 +139,11 @@
     [
      "pip",
      "If that is small, Pip would like to not meet large.",
+     "station"
+    ],
+    [
+     "claudia",
+     "Small is an opinion. I would like a number, please. And then I would like to sit down.",
      "station"
     ]
    ],
@@ -239,6 +253,11 @@
      "station"
     ],
     [
+     "claudia",
+     "Nobody stare. How would you like it, if you were frightened, and six people came to look?",
+     "station"
+    ],
+    [
      "marsh",
      "Then that is our seventh voice. Too frightened to sing.",
      "world"
@@ -263,6 +282,10 @@
      "pip",
      "Pip told the whale a joke. It did not laugh, but it moved closer."
     ],
+    "3": [
+     "claudia",
+     "Marsh wants to call the mother. I say wait, and let the little one choose. We are still arguing."
+    ],
     "4": [
      "tam",
      "Ice from the high clouds. Watch your towers."
@@ -282,6 +305,11 @@
      "marsh",
      "A small note is still a note.",
      "world"
+    ],
+    [
+     "claudia",
+     "I was wrong, by the way. I said it would take a week. Kindness is faster than I calculated.",
+     "station"
     ],
     [
      "tam",
@@ -307,6 +335,12 @@
      "pip",
      "repair",
      "Pip asks for a repair bay, please. Ice is coming, and Pip marked a cozy spot."
+    ],
+    [
+     5,
+     "claudia",
+     "blaster",
+     "Ten scouts, right behind those gunships. Another blaster, I think. What do you think?"
     ]
    ]
   },
@@ -407,12 +441,21 @@
      "marsh",
      "Who said that?",
      "station"
+    ],
+    [
+     "claudia",
+     "Somebody very cheerful, who has not checked her work in thirty years. I have several questions for her.",
+     "gate"
     ]
    ],
    "radio": {
     "2": [
      "tam",
      "I tried to call her. She said \"thank you, two sugars\"."
+    ],
+    "3": [
+     "claudia",
+     "She is not wicked, Captain. She is busy. From the outside, those two can look exactly the same."
     ],
     "4": [
      "pip",
@@ -443,6 +486,11 @@
      "pip",
      "Everybody has told her. She cannot hear.",
      "station"
+    ],
+    [
+     "claudia",
+     "Then telling does not work, and telling louder will not work either. We need a better idea. Who has one?",
+     "station"
     ]
    ],
    "orders": [
@@ -472,7 +520,9 @@
    "coins": 580,
    "hp": 2.4,
    "fresh": [
-    "layer", "boost"],
+    "layer",
+    "boost"
+   ],
    "waves": [
     [
      [
@@ -563,6 +613,11 @@
          "tam",
          "Lights it is. I will wire up every lamp we have.",
          "station"
+        ],
+        [
+         "claudia",
+         "Lights. Yes. You asked what she can still do, not what she cannot. That is how problems get solved.",
+         "station"
         ]
        ]
       ],
@@ -577,6 +632,11 @@
         [
          "pip",
          "Pip will ask very politely.",
+         "station"
+        ],
+        [
+         "claudia",
+         "You asked the ones who live here. They nearly always know more than the visitors. I like that very much.",
          "station"
         ]
        ]
@@ -593,10 +653,20 @@
          "pip",
          "It did not work, and now Pip is dizzy. Good to know. Lights next?",
          "station"
+        ],
+        [
+         "claudia",
+         "You tried it, you saw it fail, and you changed your mind. That is a very good choice, Captain.",
+         "station"
         ]
        ]
       ]
      ]
+    ],
+    [
+     "claudia",
+     "I had a different plan, with charts. Yours is better. I am putting the charts away.",
+     "station"
     ],
     [
      "marsh",
@@ -612,6 +682,10 @@
     "2": [
      "tam",
      "Half the lamps are up. Buy me a little more time."
+    ],
+    "3": [
+     "claudia",
+     "Sound needs air, Captain. Light does not. That is why you can see a star, and never hear one."
     ],
     "5": [
      "dora",
@@ -632,6 +706,11 @@
      "pip",
      "It is getting quieter. Captain, it is getting quieter!",
      "world"
+    ],
+    [
+     "claudia",
+     "She stopped the moment somebody reached her. Remember that, the next time you think a person will never change.",
+     "station"
     ],
     [
      "tam",
@@ -657,6 +736,12 @@
      "pip",
      "laser",
      "Comets and ice! Pip would like a laser dish there, please."
+    ],
+    [
+     6,
+     "claudia",
+     "missile",
+     "Rocks and fighters together. I would put missiles there. Convince me otherwise, and I will enjoy it."
     ]
    ]
   },
@@ -756,6 +841,11 @@
      "gate"
     ],
     [
+     "claudia",
+     "Yes. Very. And nobody said so, which was not kind of them. It was only polite.",
+     "station"
+    ],
+    [
      "tam",
      "Your helpers are still running, Dora. How do we stop them?",
      "station"
@@ -779,6 +869,10 @@
     "1": [
      "dora",
      "Mind that one, it bites. Sorry about that."
+    ],
+    "3": [
+     "claudia",
+     "You are spending a lot on the front, Captain. I would save some for the end. Prove me wrong."
     ],
     "4": [
      "pip",
@@ -823,6 +917,11 @@
          "pip",
          "She is humming. She is terrible at it. The whales do not seem to mind.",
          "world"
+        ],
+        [
+         "claudia",
+         "You did not ask what she can do for us. You asked what she needs. That was beautifully done.",
+         "station"
         ]
        ]
       ],
@@ -843,10 +942,20 @@
          "dora",
          "Quietly! Yes! Sorry! Yes.",
          "gate"
+        ],
+        [
+         "claudia",
+         "She is loud, and large, and kind. You found the one job that needs all three. How did you do that?",
+         "station"
         ]
        ]
       ]
      ]
+    ],
+    [
+     "claudia",
+     "I had a speech ready about all of this. Then they sang. I think they made the point better.",
+     "world"
     ],
     [
      "marsh",
@@ -1034,9 +1143,11 @@
  "clips": [
   "idle-dora",
   "line-102bqn7",
+  "line-107mnst",
   "line-11jmb7k",
   "line-12bhg9p",
   "line-13jpviz",
+  "line-157i3oz",
   "line-15umis9",
   "line-15wpfh",
   "line-16cnui5",
@@ -1048,7 +1159,9 @@
   "line-1b7mco4",
   "line-1bnxqqt",
   "line-1czqm7d",
+  "line-1dn747u",
   "line-1ebcsn6",
+  "line-1f43qpk",
   "line-1f7yp2z",
   "line-1fzvpfl",
   "line-1hsfenj",
@@ -1059,6 +1172,7 @@
   "line-1knxxsm",
   "line-1ljil1h",
   "line-1lrdpog",
+  "line-1m3lac8",
   "line-1mkv2vh",
   "line-1mmj61h",
   "line-1oi84f3",
@@ -1075,10 +1189,17 @@
   "line-1tvc34k",
   "line-1vyfzsj",
   "line-1w7n4sb",
+  "line-1x1aotk",
   "line-1xpdebr",
+  "line-1yoi0h2",
   "line-3mrl9f",
+  "line-4wa603",
+  "line-5nbrd5",
+  "line-6tuus1",
   "line-6u4ema",
+  "line-86oho6",
   "line-8lvoh7",
+  "line-8odhcl",
   "line-9jk1ah",
   "line-9sa8od",
   "line-abh3fo",
@@ -1089,6 +1210,8 @@
   "line-be31nd",
   "line-c4ov7z",
   "line-cr6t32",
+  "line-e3xo86",
+  "line-flghmc",
   "line-fwne87",
   "line-g5c3ws",
   "line-g9c74a",
@@ -1096,6 +1219,7 @@
   "line-hyicrk",
   "line-jejfkg",
   "line-jfn8v1",
+  "line-m35jzm",
   "line-mjo29t",
   "line-n620rn",
   "line-o2y65t",
@@ -1103,13 +1227,20 @@
   "line-o8q1p1",
   "line-oak8l1",
   "line-p6u3it",
+  "line-pgn3ec",
+  "line-pnx7j6",
   "line-ptz34q",
   "line-sbxiew",
+  "line-suczfn",
+  "line-v3zix0",
   "line-vy17un",
   "line-vyleav",
   "line-w7y139",
   "line-wed1hf",
   "line-wxozwh",
+  "line-xbbsgs",
+  "line-xm202u",
+  "line-xo1677",
   "line-xqz3f8",
   "line-xv3sz5",
   "line-xwf24e",
