@@ -81,7 +81,7 @@ const mesh = (geo, mat = solid) => { const m = new T.Mesh(geo, mat); m.castShado
 // The towers' shapes are in models.js.
 const glassMat = new T.MeshStandardMaterial({ color: '#a5e4ff', transparent: true, opacity: .5, roughness: .05, emissive: '#5fb8dc', emissiveIntensity: .25 }), baked = {};
 function makeTower(k, l, ghost) {
-  const n = Math.min(l, 2), crown = l < 3 ? [] : pylons(l);   // levels 4 and 5 add armoured pylons and a thin ring of light
+  const n = Math.min(l, 2), crown = l < 3 ? [] : pylons(Math.min(l, 7));   // from level 4 on there are armoured pylons and a thin ring of light
   const b = baked[k + l] ||= (m => ({ base: bake([...m.base, ...crown]), top: bake(m.top), glass: m.glass }))(MODEL[k](n)), o = new T.Group(), mat = ghost ? ghostMat : solid;
   const base = mesh(b.base, mat), top = mesh(b.top, mat); o.add(base, top); o.top = top; o.k = k; o.l = l; o.born = clock;
   if (b.glass) { const q = new T.Mesh(unit, glassMat); q.scale.set(.045, .27, .27); q.position.y = .68; top.add(q); }

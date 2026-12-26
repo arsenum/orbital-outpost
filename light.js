@@ -43,7 +43,7 @@ const ENGINES = {
   scout: [[-.205, .02, .1, .03], [-.205, .02, -.1, .03]], fighter: [[-.27, .005, .072, .034], [-.27, .005, -.072, .034]], tank: [[-.46, -.01, .36, .075], [-.46, -.01, -.36, .075], [-.38, 0, .05, .05], [-.38, 0, -.05, .05]], mini: [[-.135, 0, 0, .032]],
   carrier: [[-.59, 0, .31, .075], [-.59, 0, -.31, .075], [-.54, .03, .09, .055], [-.54, .03, -.09, .055]], boss: [[-.96, 0, .5, .09], [-.96, 0, -.5, .09], [-.97, .01, .3, .12], [-.97, .01, -.3, .12], [-.97, .01, .1, .12], [-.97, .01, -.1, .12]],
 };
-const FLAME = { scout: [.35, 2.2, 1.9], fighter: [3.2, 1.3, .35], tank: [3.2, 1.1, .25], mini: [3.4, 1.7, .6], carrier: [3.3, 1.5, .45], boss: [3.6, 1.1, .3], cold: [.5, 1.5, 3], ours: [.45, 1.3, 3.6], mend: [.4, 2.8, 1.2] };
+const FLAME = { scout: [.35, 2.2, 1.9], fighter: [3.2, 1.3, .35], tank: [3.2, 1.1, .25], mini: [3.4, 1.7, .6], carrier: [3.3, 1.5, .45], boss: [3.6, 1.1, .3], cold: [.5, 1.5, 3], ours: [.45, 1.3, 3.6], mend: [.4, 2.8, 1.2], mind: [3, .7, 2.5] };
 const LP = new T.Vector3(), LQ = new T.Vector3();
 function burn(m, list, c, long, seed, pw = 1) {          // engine plumes behind a ship whose place and heading are in the matrix m
   const e = m.elements, k = Math.hypot(e[0], e[1], e[2]); for (let i = 0; i < list.length; i++) { const [x, y, z, r] = list[i], l = r * long * 1.45 * (.9 + Math.sin(clock * 41 + seed * 7 + i * 2.4) * .1); lum.strip('plume', LP.set(x, y, z).applyMatrix4(m), LQ.set(x - l, y, z).applyMatrix4(m), r * k * 2.1, c, seed + i * 3.7, pw); }

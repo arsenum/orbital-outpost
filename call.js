@@ -65,6 +65,9 @@ const CrewCall = (() => {
   }
   const FADE = 150, GAP = 260;                            // ms: picture blend between clips, and the breath between two speakers
 
+  const peek = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); peek.canvas.width = peek.canvas.height = 8;
+  const black = v => { try { peek.fillRect(0, 0, 8, 8); peek.drawImage(v, 0, 0, 8, 8); const d = peek.getImageData(0, 0, 8, 8).data; for (let i = 0; i < d.length; i++) if (i % 4 < 3 && d[i] > 14) return false; return true; } catch (e) { return false; } };
+
   const make = (host, opts = {}) => {
     const { base = '', url: at = id => `${base}${id}.mp4`, cast = {}, live = [], cutIn = 5, solo = false, lively = false, idles = {} } = opts;   // lively: listeners keep moving while the call is paused
     const root = host.shadowRoot || host.attachShadow({ mode: 'open' }); root.innerHTML = `<style>${CSS}</style><div id="row"></div><p id="words" aria-live="polite"></p>`;
@@ -168,6 +171,7 @@ const CrewCall = (() => {
         const talks = now?.t === t && now.begun, v = talks ? now.v : t.rest, there = t.f.classList.contains(solo ? 'on' : 'off') === solo, still = !v.paused && !v.ended && v === t.seen && v.currentTime === t.time;
         if (there && !talks && (v.paused || v.ended) && (!paused || lively)) rest(t);                   // a listener who stopped for any reason moves again
         t.still = still && !paused ? (t.still || 0) + 1 : 0; t.seen = v; t.time = v.currentTime;
+        if (talks && !v.paused && black(v)) { if (++t.black > 1) { report(`${now.id} went black`); now.cut?.(); } } else t.black = 0;      // a player the system has dropped shows black: the listening loop is better
         if (talks && t.still === 3) now.cut?.();           // a speaker who is stuck gives up the turn, and the listening loop under it shows again
         else if (!talks && !v.decoded) { if (t.still === 2) t.f.classList.add('wait'); else if (!t.still && v.currentTime > 0) t.f.classList.remove('wait'); }
       }
