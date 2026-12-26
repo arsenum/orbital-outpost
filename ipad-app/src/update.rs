@@ -61,7 +61,8 @@ pub fn UpdateNotice() -> Element {
                 continue;
             };
             let health = document::eval("return window.__health || ''").join::<String>().await;
-            if let Ok(text) = health {
+            // Empty right after the start: keep the note from the run before.
+            if let Some(text) = health.ok().filter(|text| !text.is_empty()) {
                 let _ = fs::write(folder.join("health.txt"), text);
             }
         }
