@@ -7,7 +7,7 @@ use dioxus::prelude::*;
 
 #[cfg(feature = "hosted")]
 mod hosted;
-mod passkey;
+mod owner;
 mod profiles;
 mod settings;
 mod update;

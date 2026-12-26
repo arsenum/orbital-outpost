@@ -1,10 +1,10 @@
-//! Who is playing: a person signs in with a passkey and makes any number of profiles. Each
-//! profile has a name, a color, an emblem and its own progress.
+//! Who is playing: the iPad's owner signs in with Touch ID, Face ID or the passcode each time the app
+//! opens, and makes any number of profiles. Each profile has a name, a color, an emblem and its own progress.
 //!
 //! Everything stays on this iPad. The list is a small file here; a profile's progress is in the web
 //! view's storage, where `shell.js` keeps it apart by the profile's `slot`. The empty slot is the
 //! progress from before there were profiles, and the first profile made here takes it over.
-use crate::passkey::{self, Problem};
+use crate::owner::{self, Problem};
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::{fs, io, path::PathBuf, time::Duration};
@@ -38,73 +38,40 @@ struct Profile {
     emblem: usize,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-struct Account {
-    /// The number in the person's passkey.
-    id: String,
-    /// Empty when the passkey was made on another device: a passkey doesn't tell its name.
-    name: String,
-    profiles: Vec<Profile>,
-}
-
+/// The profiles on this iPad. They belong to whoever can unlock it, so they stay when the keychain
+/// starts afresh, as on a new iPad set up from a backup.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 struct Book {
-    accounts: Vec<Account>,
-    signed_in: Option<String>,
+    profiles: Vec<Profile>,
     /// How many slots were given out. A number is never used twice.
     slots: u32,
 }
 
 impl Book {
-    fn account(&self) -> Option<&Account> {
-        let id = self.signed_in.as_ref()?;
-        self.accounts.iter().find(|a| a.id == *id)
-    }
-
-    fn account_mut(&mut self) -> Option<&mut Account> {
-        let id = self.signed_in.clone()?;
-        self.accounts.iter_mut().find(|a| a.id == id)
-    }
-
-    fn enter(&mut self, id: String, name: String) {
-        if !self.accounts.iter().any(|a| a.id == id) {
-            self.accounts.push(Account { id: id.clone(), name, profiles: vec![] });
-        }
-        self.signed_in = Some(id);
-    }
-
     /// Changes the profile with this slot, or makes a new one. Returns it.
-    fn keep(&mut self, slot: Option<String>, name: String, color: usize, emblem: usize) -> Option<Profile> {
-        self.account()?;
+    fn keep(&mut self, slot: Option<String>, name: String, color: usize, emblem: usize) -> Profile {
         let slot = slot.unwrap_or_else(|| {
             self.slots += 1;
             if self.slots == 1 { String::new() } else { format!("p{}", self.slots) }
         });
         let profile = Profile { slot, name, color, emblem };
-        let profiles = &mut self.account_mut()?.profiles;
-        match profiles.iter_mut().find(|p| p.slot == profile.slot) {
+        match self.profiles.iter_mut().find(|p| p.slot == profile.slot) {
             Some(old) => *old = profile.clone(),
-            None => profiles.push(profile.clone()),
+            None => self.profiles.push(profile.clone()),
         }
-        Some(profile)
+        profile
     }
 
     fn drop_profile(&mut self, slot: &str) {
-        if let Some(account) = self.account_mut() {
-            account.profiles.retain(|p| p.slot != slot);
-        }
+        self.profiles.retain(|p| p.slot != slot);
     }
 
-    /// Forgets the account. Returns the slots whose progress goes with it.
-    fn drop_account(&mut self) -> Vec<String> {
-        let Some(id) = self.signed_in.take() else { return vec![] };
-        let (gone, kept) = std::mem::take(&mut self.accounts).into_iter().partition(|a| a.id == id);
-        self.accounts = kept;
-        let gone: Vec<Account> = gone;
-        gone.into_iter().flat_map(|a| a.profiles).map(|p| p.slot).collect()
+    /// Forgets every profile. Returns the slots whose progress goes with them.
+    fn drop_all(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.profiles).into_iter().map(|p| p.slot).collect()
     }
 
-    /// Playing without an account goes on with the earlier progress until a profile takes it over.
+    /// Playing without signing in goes on with the earlier progress until a profile takes it over.
     fn guest(&self) -> Player {
         let slot = if self.slots == 0 { "" } else { "guest" };
         Player { slot: slot.to_string(), name: None }
@@ -165,7 +132,7 @@ impl Player {
 
 /// Who plays when the app opens: nobody yet if there is a sign-in, so that the screen shows first.
 pub fn at_start() -> Option<Player> {
-    (!passkey::available()).then(|| Player { slot: String::new(), name: None })
+    (!owner::available()).then(|| Player { slot: String::new(), name: None })
 }
 
 #[derive(Clone, PartialEq)]
@@ -173,8 +140,6 @@ enum Screen {
     Closed,
     /// The sign-in, or the list of profiles once signed in.
     Home,
-    /// Asks for the name of a new passkey.
-    NewPasskey,
     Edit(Option<Profile>),
     Account,
 }
@@ -191,10 +156,11 @@ async fn erase(slots: Vec<String>) {
 pub fn Profiles(player: Signal<Option<Player>>) -> Element {
     let mut book = use_signal(load);
     let mut screen = use_signal(|| if player.peek().is_some() { Screen::Closed } else { Screen::Home });
+    let mut signed_in = use_signal(|| false); // each start of the app asks again
     let mut note = use_signal(String::new);
     let mut busy = use_signal(|| false);
 
-    if !passkey::available() {
+    if !owner::available() {
         return rsx! {};
     }
 
@@ -204,63 +170,51 @@ pub fn Profiles(player: Signal<Option<Player>>) -> Element {
         }
         screen.set(Screen::Closed);
     };
-    // With a name it makes a new passkey, without one it uses one that exists.
-    let mut enter = move |name: Option<String>| {
+    let sign_in = move |_| async move {
         if busy() {
             return;
         }
         busy.set(true);
         note.set(String::new());
-        spawn(async move {
-            let answer = match &name {
-                Some(name) => passkey::create(name).await,
-                None => passkey::sign_in().await,
-            };
-            match answer {
-                Ok(id) => {
-                    book.write().enter(id, name.unwrap_or_default());
-                    save(&book.peek());
-                    // Someone who played without signing in chooses a profile first.
-                    player.set(None);
-                    let new = book.peek().account().is_some_and(|a| a.profiles.is_empty());
-                    screen.set(if new { Screen::Edit(None) } else { Screen::Home });
-                }
-                Err(Problem::Cancelled) if name.is_none() => note.set("You aren't signed in yet. If you have no passkey for the game, make a new one.".into()),
-                Err(Problem::Cancelled) => note.set("No passkey was made.".into()),
-                Err(Problem::Failed(why)) => {
-                    println!("GAME passkey failed: {why}");
-                    note.set("That didn't work. Please try again.".into());
-                }
+        match owner::sign_in().await {
+            Ok(()) => {
+                signed_in.set(true);
+                // Someone who played without signing in chooses a profile first.
+                player.set(None);
+                let new = book.peek().profiles.is_empty();
+                screen.set(if new { Screen::Edit(None) } else { Screen::Home });
             }
-            busy.set(false);
-        });
+            Err(Problem::Cancelled) => note.set("You aren't signed in yet.".into()),
+            Err(Problem::NoPasscode) => note.set("This iPad has no passcode. Set one in Settings to sign in.".into()),
+            Err(Problem::Failed(why)) => {
+                println!("GAME sign-in failed: {why}");
+                note.set("The sign-in didn't work. Please try again.".into());
+            }
+        }
+        busy.set(false);
     };
 
-    let account = book.read().account().cloned();
+    let profiles = book.read().profiles.clone();
     let playing = player.read().clone();
-    let body = match (screen(), account) {
+    let body = match (screen(), signed_in()) {
         // Never shown: `shell.js` clicks it from the game's menu.
         (Screen::Closed, _) => {
             return rsx! {
                 button { id: "open-profiles", hidden: true, onclick: move |_| { note.set(String::new()); screen.set(Screen::Home) } }
             }
         }
-        (Screen::NewPasskey, None) => rsx! {
-            NewPasskey { busy: busy(), on_make: move |name| enter(Some(name)), on_back: move |_| { note.set(String::new()); screen.set(Screen::Home) } }
-        },
-        (_, None) => rsx! {
+        (_, false) => rsx! {
             h1 { id: "who-title", "Orbital Outpost" }
-            p { "Sign in to choose your profile. Each profile keeps its own progress on this iPad." }
+            p { "Sign in with Touch ID, Face ID or the iPad's passcode to choose your profile. Each profile keeps its own progress on this iPad." }
             div { class: "ways",
-                button { class: "go", disabled: busy(), onclick: move |_| enter(None), "Sign in with a passkey" }
-                button { disabled: busy(), onclick: move |_| { note.set(String::new()); screen.set(Screen::NewPasskey) }, "Make a new passkey" }
+                button { class: "go", disabled: busy(), onclick: sign_in, "Sign in" }
                 button { class: "quiet", disabled: busy(), onclick: move |_| { let guest = book.peek().guest(); play(guest) }, "Play without signing in" }
             }
         },
-        (Screen::Home | Screen::NewPasskey, Some(account)) => rsx! {
+        (Screen::Home, true) => rsx! {
             h1 { id: "who-title", "Who's playing?" }
             ul { class: "crew",
-                for p in account.profiles.clone() {
+                for p in profiles {
                     li { key: "{p.slot}",
                         button {
                             class: "card",
@@ -281,23 +235,22 @@ pub fn Profiles(player: Signal<Option<Player>>) -> Element {
                 }
             }
             div { class: "row",
-                button { class: "quiet", onclick: move |_| screen.set(Screen::Account), if account.name.is_empty() { "Signed in" } else { "Signed in as {account.name}" } }
+                button { class: "quiet", onclick: move |_| screen.set(Screen::Account), "Sign out" }
                 if playing.is_some() {
                     button { onclick: move |_| screen.set(Screen::Closed), "Back to the game" }
                 }
             }
         },
-        (Screen::Edit(old), Some(account)) => rsx! {
+        (Screen::Edit(old), true) => rsx! {
             Editor {
                 key: "{old.as_ref().map_or(\"new\", |p| &p.slot)}",
                 old: old.clone(),
                 first: book.read().slots == 0,
-                suggestion: account.name.clone(),
-                taken: account.profiles.iter().filter(|p| old.as_ref().is_none_or(|o| o.slot != p.slot)).map(|p| p.name.to_lowercase()).collect::<Vec<_>>(),
+                taken: profiles.iter().filter(|p| old.as_ref().is_none_or(|o| o.slot != p.slot)).map(|p| p.name.to_lowercase()).collect::<Vec<_>>(),
                 on_keep: move |(slot, name, color, emblem)| {
                     let kept = book.write().keep(slot, name, color, emblem);
                     save(&book.peek());
-                    if let Some(kept) = kept { play(Player::from(&kept)); }
+                    play(Player::from(&kept));
                 },
                 on_delete: move |slot: String| async move {
                     if player.peek().as_ref().is_some_and(|p| p.slot == slot) { player.set(None); }
@@ -309,18 +262,16 @@ pub fn Profiles(player: Signal<Option<Player>>) -> Element {
                 on_cancel: move |_| screen.set(Screen::Home),
             }
         },
-        (Screen::Account, Some(account)) => rsx! {
+        (Screen::Account, true) => rsx! {
             AccountPage {
-                name: account.name.clone(),
                 on_sign_out: move |_| {
                     player.set(None);
-                    book.write().signed_in = None;
-                    save(&book.peek());
+                    signed_in.set(false);
                     screen.set(Screen::Home);
                 },
                 on_delete: move |_| async move {
                     player.set(None);
-                    let slots = book.write().drop_account();
+                    let slots = book.write().drop_all();
                     save(&book.peek());
                     screen.set(Screen::Home);
                     erase(slots).await;
@@ -352,47 +303,12 @@ fn tidy(name: &str) -> Option<String> {
     name.chars().any(char::is_alphabetic).then_some(name)
 }
 
-#[component]
-fn NewPasskey(busy: bool, on_make: EventHandler<String>, on_back: EventHandler<()>) -> Element {
-    let mut name = use_signal(String::new);
-    let mut problem = use_signal(|| "");
-    use_future(move || async move {
-        if let Some(known) = known_name().await {
-            name.set(known);
-        }
-    });
-    let make = move |event: FormEvent| {
-        event.prevent_default();
-        match tidy(&name()) {
-            Some(name) => on_make.call(name),
-            None => problem.set("Please use letters in the name."),
-        }
-    };
-    rsx! {
-        h1 { id: "who-title", "Make a new passkey" }
-        p { "The iPad saves the passkey with your passwords, under this name. Next time you sign in with Face ID, Touch ID or the passcode." }
-        form { onsubmit: make,
-            label { r#for: "key-name", "Your name" }
-            input {
-                id: "key-name", value: "{name}", maxlength: "{LONGEST_NAME}", autocomplete: "off", placeholder: "First name or nickname",
-                oninput: move |e| { name.set(e.value()); problem.set(""); },
-            }
-            if !problem().is_empty() { p { class: "note", role: "alert", "{problem}" } }
-            div { class: "row",
-                button { r#type: "button", disabled: busy, onclick: move |_| on_back.call(()), "Back" }
-                button { class: "go", r#type: "submit", disabled: busy, "Make passkey" }
-            }
-        }
-    }
-}
-
 type Kept = (Option<String>, String, usize, usize);
 
 #[component]
 fn Editor(
     old: Option<Profile>,
     first: bool,
-    suggestion: String,
     taken: Vec<String>,
     on_keep: EventHandler<Kept>,
     on_delete: EventHandler<String>,
@@ -401,7 +317,6 @@ fn Editor(
     let start = old.clone();
     let mut name = use_signal(|| match &start {
         Some(p) => p.name.clone(),
-        None if taken.is_empty() => suggestion.chars().take(LONGEST_NAME).collect(),
         None => String::new(),
     });
     let mut color = use_signal(|| start.as_ref().map_or(taken.len() % COLORS.len(), |p| p.color));
@@ -413,7 +328,8 @@ fn Editor(
         if !first {
             return;
         }
-        if let Some(known) = known_name().await {
+        let known = known_name().await;
+        if let Some(known) = known.filter(|_| name.peek().is_empty()) {
             name.set(known);
         }
     });
@@ -475,12 +391,12 @@ fn Editor(
 }
 
 #[component]
-fn AccountPage(name: String, on_sign_out: EventHandler<()>, on_delete: EventHandler<()>, on_back: EventHandler<()>) -> Element {
+fn AccountPage(on_sign_out: EventHandler<()>, on_delete: EventHandler<()>, on_back: EventHandler<()>) -> Element {
     let mut sure = use_signal(|| false);
     if sure() {
         return rsx! {
             h1 { id: "who-title", "Delete all your profiles?" }
-            p { "All of your profiles and their progress are deleted from this iPad. This can't be undone. The passkey stays with your passwords, where you can delete it yourself." }
+            p { "All of your profiles and their progress are deleted from this iPad. This can't be undone." }
             div { class: "row",
                 button { onclick: move |_| sure.set(false), "Keep it" }
                 button { class: "danger", onclick: move |_| on_delete.call(()), "Delete all profiles" }
@@ -488,9 +404,8 @@ fn AccountPage(name: String, on_sign_out: EventHandler<()>, on_delete: EventHand
         };
     }
     rsx! {
-        h1 { id: "who-title", if name.is_empty() { "Your account" } else { "Signed in as {name}" } }
-        p { "You sign in with a passkey, which is kept with your passwords. Your profiles and their progress stay on this iPad." }
-        p { "After you sign out, your profiles wait here until you sign in again." }
+        h1 { id: "who-title", "Sign out?" }
+        p { "Your profiles and their progress stay on this iPad until you sign in again." }
         div { class: "row",
             button { class: "quiet", onclick: move |_| sure.set(true), "Delete my profiles" }
             button { onclick: move |_| on_back.call(()), "Back" }
@@ -507,38 +422,21 @@ mod tests {
     fn first_profile_takes_over_the_earlier_progress_and_no_other_does() {
         let mut book = Book::default();
         assert_eq!(book.guest().slot, "");
-        book.enter("a".into(), "a".into());
-        assert_eq!(book.keep(None, "Ann".into(), 0, 0).unwrap().slot, "");
-        assert_eq!(book.keep(None, "Bo".into(), 0, 0).unwrap().slot, "p2");
+        assert_eq!(book.keep(None, "Ann".into(), 0, 0).slot, "");
         assert_eq!(book.guest().slot, "guest");
-        book.enter("b".into(), "b".into());
-        assert_eq!(book.keep(None, "Cy".into(), 0, 0).unwrap().slot, "p3");
-        book.drop_profile("p3");
-        assert_eq!(book.keep(None, "Di".into(), 0, 0).unwrap().slot, "p4");
-        assert_eq!(book.accounts[0].profiles.len(), 2);
+        assert_eq!(book.keep(None, "Bo".into(), 0, 0).slot, "p2");
+        book.drop_profile("p2");
+        assert_eq!(book.keep(None, "Cy".into(), 0, 0).slot, "p3");
+        assert_eq!(book.drop_all(), ["", "p3"]);
+        assert_eq!(book.keep(None, "Di".into(), 0, 0).slot, "p4");
     }
 
     #[test]
-    fn editing_keeps_the_slot_and_signing_in_again_keeps_the_profiles() {
+    fn editing_keeps_the_slot() {
         let mut book = Book::default();
-        book.enter("a".into(), "a".into());
         book.keep(None, "Ann".into(), 0, 0);
         book.keep(Some(String::new()), "Anna".into(), 2, 3);
-        book.signed_in = None;
-        book.enter("a".into(), "a".into());
-        let profiles = &book.account().unwrap().profiles;
-        assert_eq!((profiles.len(), profiles[0].name.as_str(), profiles[0].color), (1, "Anna", 2));
-    }
-
-    #[test]
-    fn deleting_an_account_leaves_the_others() {
-        let mut book = Book::default();
-        book.enter("a".into(), "a".into());
-        book.keep(None, "Ann".into(), 0, 0);
-        book.enter("b".into(), "b".into());
-        book.keep(None, "Bo".into(), 0, 0);
-        assert_eq!(book.drop_account(), ["p2"]);
-        assert_eq!((book.accounts.len(), book.accounts[0].id.as_str(), book.account()), (1, "a", None));
+        assert_eq!((book.profiles.len(), book.profiles[0].name.as_str(), book.profiles[0].color), (1, "Anna", 2));
     }
 
     #[test]

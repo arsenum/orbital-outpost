@@ -24,21 +24,14 @@ On such an iPad the app also writes `Documents/health.txt` once a minute: graphi
 
 ## Sign-in and profiles
 
-`dx build ... --features passkeys` adds a sign-in with a passkey, and profiles that each keep their own
-progress (`src/passkey.rs`, `src/profiles.rs`, `assets/slots.js`). Without the feature the app works as before.
-The first profile takes over the progress that is already on the iPad. Nothing leaves the iPad.
+Each time it opens, the app asks for Touch ID, Face ID or the iPad's passcode (`src/owner.rs`) and then who is
+playing (`src/profiles.rs`). Each profile keeps its own progress (`assets/slots.js`). The first one takes over the
+progress that is already on the iPad. Nothing leaves the iPad, and the signature needs nothing new.
 
-A passkey belongs to a web address, here arsenum.com. Before the feature works on an iPad:
-- the .app's signature needs `com.apple.developer.associated-domains` with `webcredentials:arsenum.com`, so its
-  profile must be for this one app identifier, with Associated Domains switched on;
-- `https://arsenum.com/.well-known/apple-app-site-association` must list the app:
-  `{"webcredentials":{"apps":["<identifier prefix>.com.arsenum.orbitaloutpost"]}}`, as JSON and without a redirect.
+iPadOS doesn't tell the app whose finger or face it was, so everyone who can unlock the iPad sees all profiles.
 
-The identifier's prefix must stay the one of the installed app, or iPadOS refuses the update and the saved
-games would be lost with the old app.
-
-Try the screens on a computer: build with `--features desktop` and start with `ORBITAL_PASSKEY=<any word>`,
-which stands in for the iPad's passkey sheet.
+Try the screens on a computer: build with `--features desktop` and start with `ORBITAL_OWNER=1`,
+which stands in for the iPad's check.
 
 ## Videos hosted by Apple (App Store build only)
 
