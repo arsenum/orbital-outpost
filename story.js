@@ -33,7 +33,7 @@ function cut() {                         // one line: who speaks, what they say,
   const key = at3 + (show3 || ''); if (key === tale.was) return; tale.was = key;
   g.foes = []; if (show3) for (let i = 0; i < show3[1]; i++) { const f = spawn(g, show3[0], 1, 2.6 - i * (FOES[show3[0]].r * 2 + .35)); f.hp = f.max = 1; g.foes.push(f); }
   const b = g.bodies[0], gate = at(g, 2.2), p = at3 === 'guest' && g.guest ? guest.at() : at3 === 'world' ? b : at3 === 'gate' ? g.foes[0] || gate : at3 === 'tower' && g.towers.length ? g.towers[0] : at3 === 'tower' ? g.rt.rocks[4] : station.position;
-  Object.assign(film3, { x: p.x, y: p.y, z: p.z, d: at3 === 'world' ? b.r * 3.4 + 1.6 : at3 === 'gate' ? (show3?.[0] === 'boss' ? 5.2 : 4) : 4.4, held: 0 }); frameScene(at3 === 'world' ? b.r : at3 === 'gate' ? .6 : at3 === 'tower' ? .8 : 1.05);
+  Object.assign(film3, { x: p.x, y: p.y, z: p.z, d: at3 === 'world' ? b.r * 3.4 + 1.6 : at3 === 'gate' ? (show3?.[0] === 'boss' ? 5.2 : 4) : 4.4, held: 0 }); frameScene(at3 === 'world' ? b.r : at3 === 'gate' ? .6 : at3 === 'tower' ? .8 : 1.05, at3 === 'station' ? .62 : .32);
   film3.y -= film3.d * (tall ? .2 : .1); eye.az = film3.az; eye.p = film3.p; eye.d = film3.d * (tall ? 1.35 : 1) * 1.12; eye.look.set(film3.x, film3.y, film3.z);
 }
 function forward() {                     // first press finishes the sentence, the next one moves on
