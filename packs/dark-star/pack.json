@@ -1,0 +1,808 @@
+{
+ "format": 1,
+ "id": "dark-star",
+ "title": "The star that would not light",
+ "about": "A young lamplighter has found one star that will not light, however hard she tries. Everything shiny for miles is now in trouble.",
+ "cast": {
+  "wick": {
+   "name": "Wick",
+   "role": "Lamplighter, first week",
+   "hue": "#f2b84b",
+   "idles": [
+    "idle-wick"
+   ]
+  }
+ },
+ "missions": [
+  {
+   "name": "One star is out",
+   "map": "Black hole",
+   "coins": 300,
+   "hp": 1.1,
+   "fresh": [
+    "blaster",
+    "cryo",
+    "mine"
+   ],
+   "waves": [
+    [
+     [
+      "scout",
+      6,
+      1
+     ]
+    ],
+    [
+     [
+      "scout",
+      9,
+      0.8
+     ]
+    ],
+    [
+     [
+      "rock",
+      2,
+      2
+     ],
+     [
+      "scout",
+      6,
+      0.8
+     ]
+    ],
+    [
+     [
+      "fighter",
+      6,
+      0.9
+     ]
+    ],
+    [
+     [
+      "fighter",
+      7,
+      0.7
+     ],
+     [
+      "scout",
+      8,
+      0.6
+     ]
+    ]
+   ],
+   "intro": [
+    [
+     "pip",
+     "Somebody is knocking on the black hole.",
+     "world"
+    ],
+    [
+     "wick",
+     "Hello? Star? It is Wick, the new lamplighter. You are out. I am here to light you.",
+     "world"
+    ],
+    [
+     "tam",
+     "Should somebody tell her?",
+     "station"
+    ],
+    [
+     "claudia",
+     "Yes, and kindly. She is wrong about the star, and right to try. That is more than most people manage.",
+     "station"
+    ],
+    [
+     "marsh",
+     "In a minute. She has brought a very long match, and half the Magpies in the sky are following it.",
+     "gate",
+     [
+      "scout",
+      5
+     ]
+    ]
+   ],
+   "radio": {
+    "1": [
+     "tam",
+     "Magpies are machines that collect shiny things. We are quite shiny, Captain."
+    ],
+    "2": [
+     "claudia",
+     "Things speed up as they fall toward the hole, Captain. So where do you want your towers? Think about it."
+    ],
+    "3": [
+     "wick",
+     "Match number four! It went in, and it did not come out. Is that normal?"
+    ],
+    "5": [
+     "pip",
+     "A Magpie took a spoon! That was the good spoon!"
+    ]
+   },
+   "outro": [
+    [
+     "wick",
+     "I am sorry about the Magpies. They like my lamp. Everybody likes my lamp, except this star.",
+     "station"
+    ],
+    [
+     "marsh",
+     "How long have you been a lamplighter?",
+     "station"
+    ],
+    [
+     "wick",
+     "Since Monday.",
+     "station"
+    ],
+    [
+     "pip",
+     "It is Tuesday.",
+     "station"
+    ],
+    [
+     "claudia",
+     "On my first day, I corrected everybody. On my second day, nobody talked to me. You are doing much better.",
+     "station"
+    ]
+   ],
+   "orders": [
+    [
+     1,
+     "tam",
+     "blaster",
+     "Begin with a blaster on that rock, Captain. Things move fast near the hole."
+    ],
+    [
+     2,
+     "claudia",
+     "cryo",
+     "Everything speeds up as it falls in close. I would put a cryo pod there. Would you?"
+    ],
+    [
+     4,
+     "pip",
+     "mine",
+     "We need a new spoon. A mining rig over there, please!"
+    ]
+   ]
+  },
+  {
+   "name": "A bigger match",
+   "map": "Black hole",
+   "coins": 480,
+   "hp": 1.6,
+   "fresh": [
+    "missile",
+    "bay",
+    "boost"
+   ],
+   "waves": [
+    [
+     [
+      "scout",
+      12,
+      0.5
+     ]
+    ],
+    [
+     [
+      "rock",
+      4,
+      1.6
+     ],
+     [
+      "scout",
+      6,
+      0.6
+     ]
+    ],
+    [
+     [
+      "fighter",
+      10,
+      0.6
+     ]
+    ],
+    [
+     [
+      "tank",
+      4,
+      1.2
+     ],
+     [
+      "scout",
+      8,
+      0.5
+     ]
+    ],
+    [
+     [
+      "carrier",
+      1,
+      1
+     ],
+     [
+      "fighter",
+      6,
+      0.6
+     ]
+    ],
+    [
+     [
+      "rock",
+      5,
+      1.2
+     ],
+     [
+      "tank",
+      4,
+      1
+     ]
+    ]
+   ],
+   "intro": [
+    [
+     "wick",
+     "I have tried nine matches. I have tried asking nicely. What should I try next?",
+     "station"
+    ],
+    [
+     "claudia",
+     "Nine tries, and the same answer every time. That is not failing. That is evidence. What is it telling you?",
+     "station"
+    ],
+    [
+     "tam",
+     "She is asking you, Captain.",
+     "station",
+     null,
+     [
+      [
+       "A bigger match",
+       [
+        [
+         "wick",
+         "Yes! The biggest one! Please stand back. Farther. A bit farther than that.",
+         "world"
+        ],
+        [
+         "tam",
+         "I admire her very much, and I am going to hold on to something.",
+         "station"
+        ],
+        [
+         "claudia",
+         "It did not work, and it was still worth trying. Now we know. It is not the size of the match.",
+         "station"
+        ]
+       ]
+      ],
+      [
+       "Ask someone who knows",
+       [
+        [
+         "wick",
+         "Ask? You can do that? They only taught us about matches.",
+         "station"
+        ],
+        [
+         "marsh",
+         "It is the best tool we have. Tam, what do you know about that star?",
+         "station"
+        ],
+        [
+         "claudia",
+         "You asked. Captain, asking is not the slow way. It is nearly always the fast one.",
+         "station"
+        ]
+       ]
+      ],
+      [
+       "Look at it closely",
+       [
+        [
+         "wick",
+         "Oh. I never really looked. There is a ring of light, all around the dark part.",
+         "world"
+        ],
+        [
+         "tam",
+         "Good eyes. That ring is dust, so hot and so fast that it shines.",
+         "world"
+        ],
+        [
+         "claudia",
+         "Everybody else wanted to do something. You looked first. Most discoveries begin like that. I have goosebumps. Nearly.",
+         "station"
+        ]
+       ]
+      ]
+     ]
+    ],
+    [
+     "marsh",
+     "We will help her find out. But first, the Magpies are back, and they brought friends.",
+     "gate",
+     [
+      "rock",
+      2
+     ]
+    ]
+   ],
+   "radio": {
+    "2": [
+     "tam",
+     "Here is the thing, Wick. Light can go into that star. It pulls so hard that none can leave."
+    ],
+    "3": [
+     "claudia",
+     "One of them is looking at my hair clip. Pip made me that clip. I have strong opinions about this one."
+    ],
+    "4": [
+     "wick",
+     "So all my matches are still burning in there? I just cannot see them?"
+    ],
+    "6": [
+     "marsh",
+     "Nearly done. Mind the heavy ones, Captain."
+    ]
+   },
+   "outro": [
+    [
+     "wick",
+     "Then it was never broken. It is just a different kind of star.",
+     "world"
+    ],
+    [
+     "claudia",
+     "People used to ask what was wrong with me. Nothing was. They had the wrong question.",
+     "station"
+    ],
+    [
+     "tam",
+     "It is called a black hole. You tried to light it nine times. That is how you found out.",
+     "station"
+    ],
+    [
+     "wick",
+     "I have to write it in the lamp book. There is no box for \"different\".",
+     "station"
+    ],
+    [
+     "marsh",
+     "Then draw one.",
+     "station"
+    ]
+   ],
+   "orders": [
+    [
+     1,
+     "marsh",
+     "blaster",
+     "The marked rock, Captain. A blaster to begin with."
+    ],
+    [
+     2,
+     "pip",
+     "missile",
+     "Rocks are coming! Pip votes for missiles, right there."
+    ],
+    [
+     4,
+     "claudia",
+     "bay",
+     "Bigger nests are coming. I say drone bay. If you have a better idea, I want to see it."
+    ]
+   ]
+  },
+  {
+   "name": "Lights out",
+   "map": "Black hole",
+   "coins": 760,
+   "hp": 1.45,
+   "fresh": [
+    "laser",
+    "layer",
+    "repair"
+   ],
+   "waves": [
+    [
+     [
+      "fighter",
+      12,
+      0.5
+     ]
+    ],
+    [
+     [
+      "tank",
+      6,
+      1
+     ],
+     [
+      "scout",
+      10,
+      0.4
+     ]
+    ],
+    [
+     [
+      "rock",
+      5,
+      1.3
+     ],
+     [
+      "comet",
+      2,
+      1.8
+     ]
+    ],
+    [
+     [
+      "carrier",
+      2,
+      2.6
+     ],
+     [
+      "fighter",
+      6,
+      0.5
+     ]
+    ],
+    [
+     [
+      "tank",
+      8,
+      0.9
+     ],
+     [
+      "shard",
+      10,
+      0.3
+     ]
+    ],
+    [
+     [
+      "scout",
+      14,
+      0.4
+     ],
+     [
+      "boss",
+      1,
+      1
+     ]
+    ]
+   ],
+   "intro": [
+    [
+     "tam",
+     "That big shape is the Great Nest. It is where the Magpies keep everything they ever took.",
+     "gate",
+     [
+      "boss",
+      1
+     ]
+    ],
+    [
+     "pip",
+     "Is the good spoon in there?",
+     "station"
+    ],
+    [
+     "wick",
+     "This is my fault. They followed my lamp. I should have stayed in the lamp school.",
+     "station"
+    ],
+    [
+     "marsh",
+     "My first week, I parked a ship inside another ship. You are doing fine. Any ideas?",
+     "station"
+    ],
+    [
+     "claudia",
+     "It was two ships. He asked me never to mention it. I disagree. Everybody should hear about it.",
+     "station"
+    ],
+    [
+     "wick",
+     "They only see shiny things. So maybe we should stop being shiny.",
+     "station"
+    ]
+   ],
+   "radio": {
+    "1": [
+     "claudia",
+     "I have nine hundred lamps, Captain. I am switching them off, one by one. Please hold on."
+    ],
+    "3": [
+     "claudia",
+     "I argued against this plan for a whole minute. Then I saw it was better than mine. Well done, Wick."
+    ],
+    "4": [
+     "pip",
+     "It is getting dark. Pip is not scared. Pip is holding hands with a broom."
+    ],
+    "5": [
+     "claudia",
+     "I have left one lamp on. It is the one Wick is holding. She should do that one herself."
+    ],
+    "6": [
+     "wick",
+     "Last one is my own lamp. Ready? I am blowing it out."
+    ]
+   },
+   "outro": [
+    [
+     "tam",
+     "They cannot find us. They are looking around for something shiny.",
+     "gate"
+    ],
+    [
+     "wick",
+     "Look! They found the ring! It is the shiniest thing there is!",
+     "world"
+    ],
+    [
+     "marsh",
+     "They will be going around that for years, and loving every minute.",
+     "world"
+    ],
+    [
+     "pip",
+     "Everybody, look up! Pip can see all the stars. Were they always there?",
+     "world"
+    ],
+    [
+     "claudia",
+     "Some of that light left home before there were any people. It came all this way. The least we can do is look.",
+     "world"
+    ],
+    [
+     "wick",
+     "Always. We were just too bright to see them. Captain, what shall I write in the lamp book?",
+     "station",
+     null,
+     [
+      [
+       "Leave this one dark",
+       [
+        [
+         "wick",
+         "Leave this one dark. It is good at it.",
+         "station"
+        ],
+        [
+         "marsh",
+         "That may be the wisest thing anybody ever wrote in a lamp book.",
+         "station"
+        ],
+        [
+         "claudia",
+         "Not everything that is different needs to be fixed. I am quite attached to that idea. Thank you, Captain.",
+         "station"
+        ]
+       ]
+      ],
+      [
+       "Hang a lamp beside it",
+       [
+        [
+         "wick",
+         "A small one, beside it. So that nobody trips. And so that it has company.",
+         "station"
+        ],
+        [
+         "pip",
+         "Pip will wave to it every night. Hello, small lamp. Hello, big dark.",
+         "station"
+        ],
+        [
+         "claudia",
+         "You did not try to change it. You kept it company. Those are very different things, and yours is kinder.",
+         "station"
+        ]
+       ]
+      ]
+     ]
+    ],
+    [
+     "tam",
+     "Shall I turn our lights back on? No? Five more minutes, then.",
+     "world"
+    ]
+   ],
+   "orders": [
+    [
+     1,
+     "tam",
+     "laser",
+     "Big nests need a hot beam. A laser dish on that rock, Captain."
+    ],
+    [
+     3,
+     "claudia",
+     "layer",
+     "Those rocks fall fast. I would leave mines in their way. Prove me wrong, if you can."
+    ],
+    [
+     4,
+     "pip",
+     "repair",
+     "It is hard to fix things in the dark. A repair bay would help Pip."
+    ],
+    [
+     6,
+     "marsh",
+     "laser",
+     "Here comes the Great Nest. Upgrade a laser, and give Wick her moment.",
+     "up"
+    ]
+   ]
+  }
+ ],
+ "records": [
+  [
+   1,
+   "wick",
+   "The lamplighter's promise",
+   "Lamp school, first lesson",
+   [
+    "I will go where it is dark. I will bring a light. I will not mind the cold.",
+    "I will not lick the matches. (This one was added later.)"
+   ]
+  ],
+  [
+   2,
+   "tam",
+   "Why the dark star is dark",
+   "Workshop notes",
+   [
+    "Everything pulls on everything a little. That is gravity. A black hole is so heavy, and so small, that near it the pull wins against everything. Even light.",
+    "We cannot see the hole itself. We see the hot dust going around it, and we see the stars behind it look bent. That is how you find something invisible. You look at what is next to it."
+   ]
+  ],
+  [
+   3,
+   "marsh",
+   "Five minutes of dark",
+   "Station record",
+   [
+    "We now turn off all the lamps once a month. It was meant to be five minutes. It has never once been five minutes.",
+    "Pip counted four thousand stars, and then lost count, and then said that was the best part."
+   ]
+  ]
+ ],
+ "films": {
+  "match": {
+   "slot": "before-1",
+   "title": "The longest match",
+   "captions": [
+    [
+     0.8,
+     "Wick",
+     "Lamp book, day two. I have found a star that is out. It is a big one. I have brought my longest match."
+    ]
+   ]
+  },
+  "edge": {
+   "slot": "after-2",
+   "title": "Where it shines",
+   "captions": [
+    [
+     0.8,
+     "Tam",
+     "Light goes in, and it cannot come back out. So we look at the edge instead. That is where it shines."
+    ]
+   ]
+  },
+  "magpies": {
+   "slot": "before-3",
+   "title": "One spoon, two bells",
+   "captions": [
+    [
+     0.7,
+     "Pip",
+     "The Magpies took one spoon, two bells, and eleven door knobs. They polish them every night. Pip almost likes them."
+    ]
+   ]
+  },
+  "dark": {
+   "slot": "ending-0",
+   "title": "Five more minutes",
+   "captions": [
+    [
+     0.9,
+     "Marsh",
+     "We kept the lamps off a little longer than we needed to. Nobody complained. Nobody said anything at all."
+    ]
+   ]
+  },
+  "company": {
+   "slot": "ending-1",
+   "title": "The small lamp",
+   "captions": [
+    [
+     0.8,
+     "Wick",
+     "Lamp book, day three. One star, left dark on purpose. One small lamp beside it, so it is not alone."
+    ]
+   ]
+  }
+ },
+ "clips": [
+  "idle-wick",
+  "line-10ex7fi",
+  "line-12rs6ci",
+  "line-13fwfe3",
+  "line-1422ejw",
+  "line-15dhmj4",
+  "line-15dkokt",
+  "line-15gimy2",
+  "line-19vtqrg",
+  "line-1b83ar7",
+  "line-1bwnhw1",
+  "line-1c195fe",
+  "line-1c5bq53",
+  "line-1chfx16",
+  "line-1co9ale",
+  "line-1cptupz",
+  "line-1d34rqh",
+  "line-1dv05kk",
+  "line-1e3i6wd",
+  "line-1f29kdb",
+  "line-1faoxa9",
+  "line-1jvfufl",
+  "line-1k7semb",
+  "line-1my33ij",
+  "line-1n51nfy",
+  "line-1ov6r8g",
+  "line-1phy3ec",
+  "line-1qb9dae",
+  "line-1ree7cn",
+  "line-1rlavxt",
+  "line-1rndlgp",
+  "line-1rzl0kj",
+  "line-1txyeow",
+  "line-1tz8q5u",
+  "line-1ur33f5",
+  "line-1v34gq8",
+  "line-1vmaetm",
+  "line-1w9fe5r",
+  "line-1x10m0c",
+  "line-1xomj5l",
+  "line-60rut4",
+  "line-6rdjvx",
+  "line-ajhfwq",
+  "line-as758f",
+  "line-e2gidz",
+  "line-fyhbor",
+  "line-h3hpm0",
+  "line-hta9xw",
+  "line-i8mcou",
+  "line-if0e3",
+  "line-iprk44",
+  "line-kavdjt",
+  "line-kk705u",
+  "line-lkkaz0",
+  "line-nan5ec",
+  "line-neuzr",
+  "line-pd9gjg",
+  "line-pez5nb",
+  "line-ra9wf",
+  "line-t5azn4",
+  "line-u6t38k",
+  "line-udoe4o",
+  "line-uya8a0",
+  "line-vwgcvq",
+  "line-w3rt5j",
+  "line-wa8rrn",
+  "line-wfl2id",
+  "line-xv0v0k",
+  "line-y8pn6t",
+  "line-yno28x",
+  "line-z64zbg"
+ ]
+}

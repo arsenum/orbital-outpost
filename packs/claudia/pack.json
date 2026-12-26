@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "claudia",
- "version": 3,
+ "version": 4,
  "title": "Claudia",
  "cast": {
   "claudia": {
@@ -16,6 +16,223 @@
   }
  },
  "comments": {
+  "wave": [
+   {
+    "clip": "wave-10",
+    "who": "claudia",
+    "words": "Here they come. I know where I would stand. Show me where you would."
+   },
+   {
+    "clip": "wave-11",
+    "who": "claudia",
+    "words": "Visitors. None of them were invited. Let us be clear about that."
+   }
+  ],
+  "clear": [
+   {
+    "clip": "clear-10",
+    "who": "claudia",
+    "words": "That worked. Do you know why it worked? That is the useful part."
+   },
+   {
+    "clip": "clear-11",
+    "who": "claudia",
+    "words": "Quiet again. I like quiet. It means somebody did a good job."
+   }
+  ],
+  "corehit": [
+   {
+    "clip": "corehit-8",
+    "who": "claudia",
+    "words": "They hit our core. What let them through? Fix that first, and be cross later."
+   },
+   {
+    "clip": "corehit-9",
+    "who": "claudia",
+    "words": "That one hurt us. There is a hole in our line. Let us find it."
+   }
+  ],
+  "praise": [
+   {
+    "clip": "praise-7",
+    "who": "claudia",
+    "words": "That was a large one. Was. Good shot, Captain."
+   }
+  ],
+  "needupgrade": [
+   {
+    "clip": "needupgrade-6",
+    "who": "claudia",
+    "words": "You are saving credits. For what? A stronger tower helps us now."
+   }
+  ],
+  "needtowers": [
+   {
+    "clip": "needtowers-5",
+    "who": "claudia",
+    "words": "There is a gap in our line. I see it, and they see it. Your turn."
+   }
+  ],
+  "leak": [
+   {
+    "clip": "leak-6",
+    "who": "claudia",
+    "words": "Some of them are past the front. Do not chase them. Meet them at the door."
+   }
+  ],
+  "boss": [
+   {
+    "clip": "boss-6",
+    "who": "claudia",
+    "words": "That one is very large. Large things are slow. We have time, if we use it."
+   }
+  ],
+  "bossdown": [
+   {
+    "clip": "bossdown-5",
+    "who": "claudia",
+    "words": "It was the biggest thing out there, and you beat it. I need a moment."
+   }
+  ],
+  "corelow": [
+   {
+    "clip": "corelow-6",
+    "who": "claudia",
+    "words": "The core is nearly gone. Stay calm with me. What can you build right now?"
+   }
+  ],
+  "frozen": [
+   {
+    "clip": "frozen-4",
+    "who": "claudia",
+    "words": "That tower is frozen. Being angry at ice does not melt it. A repair bay does."
+   }
+  ],
+  "needcryo": [
+   {
+    "clip": "needcryo-4",
+    "who": "claudia",
+    "words": "Too fast to hit? Then we change the speed. A cryo pod does that."
+   }
+  ],
+  "needlaser": [
+   {
+    "clip": "needlaser-4",
+    "who": "claudia",
+    "words": "Small shots bounce off thick armor. A laser does not bounce. That is my whole argument."
+   }
+  ],
+  "needmissile": [
+   {
+    "clip": "needmissile-4",
+    "who": "claudia",
+    "words": "They fly very close together. That is kind of them. One missile could thank them all."
+   }
+  ],
+  "needmine": [
+   {
+    "clip": "needmine-4",
+    "who": "claudia",
+    "words": "We are nearly out of credits. A mining rig costs something now, and pays us every wave."
+   }
+  ],
+  "needlayer": [
+   {
+    "clip": "needlayer-4",
+    "who": "claudia",
+    "words": "Mines are patient. They wait at the far end, so that we do not have to."
+   }
+  ],
+  "comet": [
+   {
+    "clip": "comet-4",
+    "who": "claudia",
+    "words": "A comet. Fast, cold and in a hurry. Shoot early. There is no second look."
+   }
+  ],
+  "ice": [
+   {
+    "clip": "ice-4",
+    "who": "claudia",
+    "words": "Ice asteroids. They freeze the nearest tower. Break them before they get close."
+   }
+  ],
+  "rocks": [
+   {
+    "clip": "rocks-4",
+    "who": "claudia",
+    "words": "Big rocks break into small rocks. Plan for the small ones too."
+   }
+  ],
+  "carrier": [
+   {
+    "clip": "carrier-4",
+    "who": "claudia",
+    "words": "That carrier sends a new drone every few seconds. Stop the factory, not the toys."
+   }
+  ],
+  "win": [
+   {
+    "clip": "win-4",
+    "who": "claudia",
+    "words": "We won. I had a list of six mistakes ready. I am only going to mention two."
+   }
+  ],
+  "lose": [
+   {
+    "clip": "lose-4",
+    "who": "claudia",
+    "words": "We lost. Now we know something that we did not know before. Shall we try again?"
+   }
+  ],
+  "firstbuild": [
+   {
+    "clip": "firstbuild-4",
+    "who": "claudia",
+    "words": "The first tower. Everything big begins with one small decision. That was yours."
+   }
+  ],
+  "lastwave": [
+   {
+    "clip": "lastwave-4",
+    "who": "claudia",
+    "words": "The last wave. Everything you learned today is for this one."
+   }
+  ],
+  "escape": [
+   {
+    "clip": "escape-4",
+    "who": "claudia",
+    "words": "Four small ships came out of the wreck. It had a plan for losing. Stop them."
+   }
+  ],
+  "chat": [
+   {
+    "clip": "chat-23",
+    "who": "claudia",
+    "words": "Everything you see out there is falling. The trick is to keep missing. We call that an orbit."
+   },
+   {
+    "clip": "chat-24",
+    "who": "claudia",
+    "words": "People ask if I am smarter than them. Wrong question. Together we are smarter than me."
+   },
+   {
+    "clip": "chat-25",
+    "who": "claudia",
+    "words": "I learned to laugh last week. I am saving it for the right moment."
+   },
+   {
+    "clip": "chat-26",
+    "who": "claudia",
+    "words": "Some of that starlight is older than every city on Earth. And it came all this way to us."
+   },
+   {
+    "clip": "chat-27",
+    "who": "claudia",
+    "words": "Nobody can hear you in space. Sound needs air. That is why I like the radio."
+   }
+  ],
   "line-12sbg1r": [
    {
     "clip": "line-12sbg1r",
