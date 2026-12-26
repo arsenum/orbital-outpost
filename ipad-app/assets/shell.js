@@ -16,6 +16,27 @@
 // Lets the game open its page in the iPad's Settings, for a microphone that was refused.
 window.openSettings = () => parent.document.getElementById('open-settings')?.click();
 
+// Listening switches the iPad's sound to its call mode, and WebKit stays there for as long as anything plays. So ask for
+// that mode only while the player speaks, and rest the game's mixer meanwhile, so that it starts cleanly afterwards.
+let spoken = 0;
+for (const name of ['SpeechRecognition', 'webkitSpeechRecognition']) {
+  const Listener = window[name]; if (!Listener) continue;
+  const mixer = () => { try { return (0, eval)('ac'); } catch { return null; } };
+  const mode = type => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) { console.warn('sound mode ' + type, e); } };
+  window[name] = class extends Listener {
+    constructor() {
+      super();
+      const done = () => { if (!this.busy) return; this.busy = false; mode('playback'); if (this.rested) mixer()?.resume().catch(() => {}); };
+      this.done = done; this.addEventListener('end', done); this.addEventListener('error', done);
+    }
+    start() {
+      this.busy = true; spoken++; mode('play-and-record');
+      this.rested = mixer()?.state === 'running'; if (this.rested) mixer().suspend().catch(() => {});
+      try { super.start(); } catch (e) { this.done(); throw e; }
+    }
+  };
+}
+
 // Health: a few facts about this run, once a minute, for the note that update.rs keeps. Nothing about the player.
 (() => {
   const read = code => { try { return (0, eval)(code); } catch { return null; } };
@@ -24,7 +45,7 @@ window.openSettings = () => parent.document.getElementById('open-settings')?.cli
   const sound = () => {
     const c = read('ac'); if (!c) return null;
     const was = clock; clock = [c.currentTime, performance.now()];
-    return { rate: c.sampleRate, state: c.state, delayMs: Math.round(1e3 * ((c.baseLatency || 0) + (c.outputLatency || 0))), session: navigator.audioSession?.type, lostMs: was && Math.round(clock[1] - was[1] - 1e3 * (clock[0] - was[0])) };
+    return { rate: c.sampleRate, state: c.state, delayMs: Math.round(1e3 * ((c.baseLatency || 0) + (c.outputLatency || 0))), session: navigator.audioSession?.type, spoken, lostMs: was && Math.round(clock[1] - was[1] - 1e3 * (clock[0] - was[0])) };
   };
   const said = [], info = console.info, warn = console.warn;
   console.info = (...a) => { if (/^Ask the crew:/.test(a[0]) && said.length < 20) said.push(a[0]); info.apply(console, a); };
