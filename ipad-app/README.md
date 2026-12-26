@@ -12,3 +12,10 @@ A Dioxus 0.7 shell around the game in `../orbit-defense`. The game's page runs u
 Runs on an iPad Air 13-inch (M4) with iPadOS 27.2.
 
 For TestFlight or the App Store, copy the finished .app and run `store/prepare-store.sh <copy> VERSION BUILD` before signing.
+
+## Update notice
+
+An install closes the game, so it waits until the game isn't running. Meanwhile the iMac Pro puts the
+waiting version's text ("Version from ...") into the app's `Documents/update.txt`, and the app shows
+"Update ready". "Update now" leaves `Documents/update-now` and closes the app; the iMac Pro then
+installs and opens it again. See `src/update.rs`. Store builds never get the file, so nothing shows.

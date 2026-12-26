@@ -5,6 +5,8 @@
 //! page. A frame also lets the game reload itself, which it does to switch graphics modes.
 use dioxus::prelude::*;
 
+mod update;
+
 // Fixed folder names, so that the game's relative links work.
 static GAME: Asset = asset!(
     "/assets/game",
@@ -84,10 +86,12 @@ fn App() -> Element {
     });
     rsx! {
         style { {SHELL_CSS} }
+        link { rel: "stylesheet", href: "{FONTS}/fonts.css" }
         iframe {
             title: "Orbital Outpost",
             allow: "autoplay; fullscreen; microphone",
             srcdoc: page,
         }
+        update::UpdateNotice {}
     }
 }
