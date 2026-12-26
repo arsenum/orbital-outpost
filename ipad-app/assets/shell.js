@@ -83,7 +83,8 @@ for (const name of ['SpeechRecognition', 'webkitSpeechRecognition']) {
     parent.__health = JSON.stringify({
       version: document.getElementById('ver')?.textContent, minutes: Math.round(performance.now() / 6e4),
       graphics: read('onGPU') ? 'WebGPU' : 'WebGL', lost: localStorage.getItem('orbit-gfxlost'),
-      fps: Math.round(frames / seconds), longestGapMs: Math.round(longest), quality: read('quality'),
+      fps: Math.round(frames / seconds), longestGapMs: Math.round(longest), quality: read('quality'), detail: read('gl.getPixelRatio()'),
+      scene: read('mode + ", " + g.towers.length + " towers, " + g.foes.length + " foes, " + (g.turned?.length || 0) + " turned, " + (g.sent?.length || 0) + " sent, wave " + g.wave'),
       videoDecoder: 'VideoDecoder' in window, faceRetries: read('Decoded.retries'), faceProblem: read('Decoded.why'), clipTrouble: read('CrewCall.trouble'), sound: sound(), speech: 'webkitSpeechRecognition' in window, said,
     });
     frames = longest = 0;
