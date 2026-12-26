@@ -26,6 +26,9 @@ first = game / "sim.js"      # the first game script: the store build has no voi
 mute = "window.SpeechRecognition = window.webkitSpeechRecognition = undefined;\n"
 if not first.read_text().startswith(mute):
     first.write_text(mute + first.read_text())
+sounds = game / "soundlist.js"      # the "Sounds" button is for trying the game out; emptied, not deleted, because the app holds its own copy of index.html, which loads this file
+if sounds.exists():
+    sounds.write_text("// Left out of the store version.\n")
 style = game / "style.css"
 hide = "\n#ver{display:none}\n"
 if hide not in style.read_text():
