@@ -34,10 +34,10 @@ function burst(o, n, v, col, life, size, dx = 0, dy = 0, dz = 0) {   // an uneve
 const field = new T.Group(); scene.add(field);
 const rockGeo = [1, 2, 3].map(bigRock), rockMesh = rockGeo.map(q => inst(q, 24, stone)), belt = new T.Group(); scene.add(belt);
 { // a thin drifting belt of small rocks around the battle, and far larger ones in the distance
-  const N = lite ? 220 : 420, geo = bake([rock(1, 77, undefined, undefined, undefined, lite ? 2 : 5)]), a = new T.InstancedMesh(geo, stone, N); let s = 5; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  const N = lite ? 220 : 420, geo = bake([rock(1, 77, undefined, undefined, undefined, lite ? 2 : tablet ? 3 : 5)]), a = new T.InstancedMesh(geo, stone, N); let s = 5; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
   for (let i = 0; i < N; i++) { const far = i > N * .714, w = rnd() * TAU, r = far ? 34 + rnd() * 50 : 10.5 + rnd() * 8, k = far ? .15 + rnd() ** 4 * 1.5 : .02 + rnd() ** 5 * .16; dummy.position.set(Math.cos(w) * r, (rnd() + rnd() - 1) * (far ? 9 : 1.6), Math.sin(w) * r); dummy.rotation.set(rnd() * 9, rnd() * 9, 0); dummy.scale.set(k, k * (.6 + rnd() * .4), k * (.7 + rnd() * .5)); dummy.updateMatrix(); a.setMatrixAt(i, dummy.matrix); }
   a.frustumCulled = false; belt.add(a);
-  const c = new T.InstancedMesh(bake(iceRock(1, 41, 9, lite ? 2 : 13)), frost, lite ? 40 : 70); for (let i = 0; i < c.count; i++) { const w = rnd() * TAU, r = 10.5 + rnd() * 9, k = .03 + rnd() ** 4 * .16; dummy.position.set(Math.cos(w) * r, (rnd() + rnd() - 1) * 1.8, Math.sin(w) * r); dummy.rotation.set(rnd() * 9, rnd() * 9, 0); dummy.scale.setScalar(k); dummy.updateMatrix(); c.setMatrixAt(i, dummy.matrix); } c.frustumCulled = false; belt.add(c);
+  const c = new T.InstancedMesh(bake(iceRock(1, 41, 9, lite ? 2 : 5)), frost, lite ? 40 : 70); for (let i = 0; i < c.count; i++) { const w = rnd() * TAU, r = 10.5 + rnd() * 9, k = .03 + rnd() ** 4 * .16; dummy.position.set(Math.cos(w) * r, (rnd() + rnd() - 1) * 1.8, Math.sin(w) * r); dummy.rotation.set(rnd() * 9, rnd() * 9, 0); dummy.scale.setScalar(k); dummy.updateMatrix(); c.setMatrixAt(i, dummy.matrix); } c.frustumCulled = false; belt.add(c);
 }
 const lineMat = shader('line', { transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { time: { value: 0 }, col: { value: new T.Color() }, len: { value: 1 }, spot: { value: new T.Vector4() }, pw: { value: 1 } },
   vertexShader: 'varying vec2 vUv; varying vec3 w; void main(){vUv=uv;w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
@@ -444,7 +444,7 @@ function draw(dt) { if (thrift) { sun.shadow.autoUpdate = false; if (odd++ % 2 =
 }
 
 // ---------- Loose debris: every piece feels the pull of the planets and the big asteroids, falls, slingshots, collides and burns up ----------
-const LOOSE = lite ? 90 : 180, loose = [], redBolt = hdr('#ff3a20', 6), debris = inst(bake([rock(1, 57, undefined, undefined, undefined, lite ? 2 : 5)]), LOOSE, stone); if (lite) debris.castShadow = false; debris.setColorAt(0, tint);
+const LOOSE = lite ? 90 : 180, loose = [], redBolt = hdr('#ff3a20', 6), debris = inst(bake([rock(1, 57, undefined, undefined, undefined, lite ? 2 : tablet ? 3 : 5)]), LOOSE, stone); if (lite) debris.castShadow = false; debris.setColorAt(0, tint);
 const chunkSize = () => .022 + R() ** 3.4 * .15, hits = { planet: 0, rock: 0, pair: 0 };
 function launchRock(o = {}, first) {     // two thirds circle a planet in one broad disk, the rest fall in from far away, some of them against the traffic
   const B = g.bodies, falls = R() < .34, b = !falls && B.length > 1 && R() < .14 ? B[1] : B[0], m = mass(MAPS[g.m], b), a = R() * TAU, c = Math.cos(a), s = Math.sin(a);
@@ -781,7 +781,7 @@ function tick(dt) {
   drift(dt);
   bits = bits.filter(b => b.t > 0);
 }
-const tablet = !lite && matchMedia('(pointer: coarse)').matches; let thrift = lite;      // thrift: shadows for every second picture
+let thrift = lite;      // thrift: shadows for every second picture
 let slow = 0, seen = 0, drawn = 0, late = 0;                   // drops resolution, then shadow detail, then the film look, on slow devices
 function frame(n) {
   const dt = Math.min(.1, (n - last) / 1000); last = n; tick(dt); clipTick(dt); mixTick(dt); if (!filmOn) { labels(); draw(dt); } if (++drawn === 120) window.gfxOK = true; requestAnimationFrame(frame);
