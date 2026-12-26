@@ -32,7 +32,7 @@ PY
 done
 # Files that are newer than the game's last release. Delete the folder when a release has them.
 if [ -f ahead/version ]; then
-  for file in ahead/*.*; do cp "$file" assets/game/; done
+  for file in ahead/*.*; do [ -f "$file" ] && cp "$file" assets/game/ || true; done
   version=$(cat ahead/version)
   sed "s/\(id=\"ver\">\)[^<]*/\1$version/" "$from/index.html" > assets/game/index.html
 fi
