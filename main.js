@@ -76,7 +76,7 @@ let path = null, shades = new T.Group(); scene.add(shades);
 const decks = inst(bake(DECK), PAD.most);
 function setRocks() {                    // the asteroids and platforms that are there now
   const n = [0, 0, 0], drop = [], m = MAPS[g.m]; let c = 0;
-  g.rt.rocks.forEach(r => { if (r.gone) return; dummy.position.set(r.x, r.y, r.z); dummy.rotation.set(0, r.turn, 0); dummy.scale.setScalar(r.r); dummy.updateMatrix(); r.made ? decks.setMatrixAt(c++, dummy.matrix) : rockMesh[r.look].setMatrixAt(n[r.look]++, dummy.matrix); if (!m.bodies.some(b => Math.hypot(b.x - r.x, b.z - r.z) < b.r)) drop.push(r.x, r.y, r.z, r.x, 0, r.z); });
+  g.rt.rocks.forEach(r => { if (r.gone || r.off) return; dummy.position.set(r.x, r.y, r.z); dummy.rotation.set(0, r.turn, 0); dummy.scale.setScalar(r.r); dummy.updateMatrix(); r.made ? decks.setMatrixAt(c++, dummy.matrix) : rockMesh[r.look].setMatrixAt(n[r.look]++, dummy.matrix); if (!m.bodies.some(b => Math.hypot(b.x - r.x, b.z - r.z) < b.r)) drop.push(r.x, r.y, r.z, r.x, 0, r.z); });
   rockMesh.forEach((q, i) => { q.count = n[i]; q.instanceMatrix.needsUpdate = true; });
   stems.geometry.dispose(); stems.geometry = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(drop, 3));
   decks.count = c; decks.instanceMatrix.needsUpdate = true;
@@ -122,7 +122,7 @@ function resize() {
 }
 const moved = () => view.az || view.tilt || view.zoom !== 1 || following;
 // ---------- Action camera: finds the biggest fight, glides there, and slows time for the big kills ----------
-const film3 = { on: false, k: 0, acts: [], who: null, x: 0, y: 0, z: 0, held: 0, az: .5, d: 6, pace: 1, slow: 0, deep: 0, rest: 0, back: 0, sway: 0 };
+const film3 = { on: false, k: 0, acts: [], who: null, x: 0, y: 0, z: 0, held: 0, az: .5, d: 6, pace: 1, slow: 0, deep: 0, rest: 0, back: 0, sway: 0, p: .32, az0: 0, went: 0 };
 function note(e, w) { film3.acts.push({ x: e.x, y: e.y, z: e.z, w }); if (film3.acts.length > 90) film3.acts.shift(); }
 function slowdown(e, len, pace) {        // time slows and the camera commits to this one explosion
   if (!film3.on || calm || film3.rest > 0) return; film3.slow = len; film3.deep = pace; film3.rest = len + 5; film3.who = null; film3.x = e.x; film3.y = e.y; film3.z = e.z; film3.d = pace < .25 ? 6 : 4.6; film3.held = -len; frameUp();
@@ -132,8 +132,27 @@ function frameUp() {                     // picks a side where no rock or planet
   const b = g.bodies[0], out = Math.atan2(film3.x - b.x, film3.z - b.z), d = film3.d, free3 = az => { const c = { x: film3.x + Math.sin(az) * .94 * d, y: film3.y + .34 * d, z: film3.z + Math.cos(az) * .94 * d }; let m = clear(g, c, film3) ? 9 : 0; for (const r of [...g.rt.rocks.filter(r => !r.gone), station.position]) { const dx = film3.x - c.x, dy = film3.y - c.y, dz = film3.z - c.z, k = Math.max(0, Math.min(.86, ((r.x - c.x) * dx + (r.y + .3 - c.y) * dy + (r.z - c.z) * dz) / (d * d))), q = Math.hypot(c.x + dx * k - r.x, c.y + dy * k - r.y - .3, c.z + dz * k - r.z); m = Math.min(m, q - .85); } return m; };
   let best2 = -99; for (const o of [.55, -.55, 1, -1, .15, 1.5, -1.5, 2.1, -2.1, 3]) { const s = Math.min(.5, free3(out + o)) - Math.abs(o) * .05; if (s > best2) { best2 = s; film3.az = out + o; } } film3.sway = R() < .5 ? -1 : 1;
 }
+// A story scene: tries many sides and heights, and takes the one where no rock stands before the subject or close to the lens, also not after the glide. R is the subject's radius.
+const GLIDE = .3;
+function frameScene(R) {
+  const f = film3, d = f.d * (tall ? 1.35 : 1), rocks3 = [...g.rt.rocks.filter(r => !r.gone).map(r => [r.x, r.y + .1, r.z, r.r * 1.15 + .15]), ...(Math.hypot(f.x - station.position.x, f.z - station.position.z) > .2 ? [[station.position.x, station.position.y, station.position.z, 1.4]] : [])], sunA = Math.atan2(starlight.x, starlight.z);
+  const free4 = (az, p) => {
+    const c = { x: f.x + Math.sin(az) * Math.cos(p) * d, y: f.y + Math.sin(p) * d, z: f.z + Math.cos(az) * Math.cos(p) * d }; let m = 9; for (const b of g.bodies) if (Math.hypot(b.x - f.x, b.y - f.y, b.z - f.z) > .1) m = Math.min(m, Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z) - b.r - .6); if (m > 0 && R < 1.6 && !clear(g, c, f)) m = -1;
+    for (const [x, y, z, r] of rocks3) { const l = Math.hypot(x - c.x, y - c.y, z - c.z); if (l < r + .3) return -9; if (l > d + R) continue; const a = Math.acos(Math.max(-1, Math.min(1, ((x - c.x) * (f.x - c.x) + (y - c.y) * (f.y - c.y) + (z - c.z) * (f.z - c.z)) / l / d))) - Math.asin(Math.min(1, r / l)); if (Math.hypot(x - f.x, y - f.y, z - f.z) > .1) m = Math.min(m, a - Math.asin(Math.min(1, R / d)) * .9, l < d * .5 ? a - .3 : 9); } return m;
+  };
+  let top3 = -99; for (let i = 0; i < 48; i++) for (const p of [.32, .12, .55, -.15, .85, -.45, 1.1]) for (const s of [1, -1]) { const az = i / 48 * TAU, q = Math.min(.06, free4(az, p), free4(az + s * GLIDE / 2, p), free4(az + s * GLIDE, p)) * 25 - Math.abs(p - .32) * .3 + Math.cos(az + s * GLIDE / 2 - sunA - s * .8) * .3; if (q > top3) { top3 = q; f.az = f.az0 = az; f.p = p; f.sway = s; } } f.went = 0; openView(R, d);
+}
+// Whatever still stands in the way is left out of this shot: asteroids with their towers, and small rocks of the belt. closeView brings them back.
+const beltWas = belt.children.map(q => q.instanceMatrix.array.slice());
+function openView(R, d) {
+  const f = film3, eyes = [0, .5, 1].map(k => { const a = f.az0 + f.sway * GLIDE * k; return [f.x + Math.sin(a) * Math.cos(f.p) * d, f.y + Math.sin(f.p) * d, f.z + Math.cos(a) * Math.cos(f.p) * d]; });
+  const blocks = (x, y, z, r) => Math.hypot(x - f.x, y - f.y, z - f.z) > .1 && eyes.some(c => { const X = x - c[0], Y = y - c[1], Z = z - c[2], l = Math.hypot(X, Y, Z); if (l < r + .5) return true; if (l > d + R) return false; const a = Math.acos(Math.max(-1, Math.min(1, (X * (f.x - c[0]) + Y * (f.y - c[1]) + Z * (f.z - c[2])) / l / d))) - Math.asin(Math.min(1, r / l)); return a < Math.asin(Math.min(1, R / d)) || (l < d * .55 && a < .45); });
+  for (const r of g.rt.rocks) r.off = blocks(r.x, r.y, r.z, r.r * 1.25); setRocks(); const c = Math.cos(belt.rotation.y), s = Math.sin(belt.rotation.y);
+  belt.children.forEach((q, n) => { const m = q.instanceMatrix.array; m.set(beltWas[n]); for (let i = 0; i < q.count; i++) { const o = i * 16, x = m[o + 12], z = m[o + 14]; if (blocks(x * c + z * s, m[o + 13], z * c - x * s, Math.hypot(m[o], m[o + 1], m[o + 2]) * 1.3)) m.fill(0, o, o + 12); } q.instanceMatrix.needsUpdate = true; });
+}
+function closeView() { for (const r of g.rt.rocks) r.off = false; setRocks(); belt.children.forEach((q, n) => { q.instanceMatrix.array.set(beltWas[n]); q.instanceMatrix.needsUpdate = true; }); }
 function direct(dt) {
-  if (tale.on) { film3.az += dt * .05 * film3.sway; film3.pace = 1; film3.k += (1 - film3.k) * (1 - Math.exp(-dt * 6)); return; }
+  if (tale.on) { film3.went += dt; film3.az = film3.az0 + film3.sway * GLIDE * (1 - Math.exp(-film3.went * .09)); film3.pace = 1; film3.k += (1 - film3.k) * (1 - Math.exp(-dt * 6)); return; }
   const f = film3; f.rest -= dt; f.slow = Math.max(0, f.slow - dt); f.pace += ((f.slow > 0 ? f.deep : 1) - f.pace) * (1 - Math.exp(-dt * (f.slow > 0 ? 14 : 3))); if (!f.slow && f.pace > .97) f.pace = 1;
   for (const a of f.acts) a.w *= Math.exp(-dt * f.pace / 1.6); f.acts = f.acts.filter(a => a.w > .04); f.k += ((f.on ? 1 : 0) - f.k) * (1 - Math.exp(-dt * 3)); f.back = Math.max(0, f.back - dt); if (!f.on) return;
   f.held += dt; f.az += dt * .07 * f.sway * f.pace; if (f.who?.hp > 0) { f.x = f.who.x; f.y = f.who.y; f.z = f.who.z; } else if (f.who) { f.who = null; }
@@ -151,8 +170,9 @@ function shoot(dt) {                     // moves the camera smoothly to where i
   direct(dt);
   const q = calm ? 1 : 1 - Math.exp(-dt * 5), who = following && sel, d = (who ? 7 : fit.d) * view.zoom;
   if (film3.on) {
-    const f = film3, s = calm ? 1 : 1 - Math.exp(-dt * (f.slow ? 3.2 : 1.9)); eye.d += (f.d * (f.slow ? .82 : 1) * (tall ? 1.35 : 1) - eye.d) * s; eye.look.lerp(probe.set(f.x, f.y, f.z), Math.min(1, s * 1.5)); eye.az += Math.atan2(Math.sin(f.az - eye.az), Math.cos(f.az - eye.az)) * s; eye.p += (.32 - eye.p) * s;
-    const j = calm ? 0 : shake * .05 + .004; aim(eye.d, dir.copy(eye.look).add(probe.set(Math.sin(clock * 27) * j, Math.cos(clock * 23) * j, Math.sin(clock * 19) * j)), eye.az, eye.p); return;
+    const f = film3, s = calm ? 1 : 1 - Math.exp(-dt * (f.slow ? 3.2 : 1.9)); eye.d += (f.d * (f.slow ? .82 : 1) * (tall ? 1.35 : 1) - eye.d) * s; eye.look.lerp(probe.set(f.x, f.y, f.z), Math.min(1, s * 1.5)); eye.az += Math.atan2(Math.sin(f.az - eye.az), Math.cos(f.az - eye.az)) * s; eye.p += ((tale.on ? f.p : .32) - eye.p) * s;
+    const j = calm || tale.on ? 0 : shake * .05;      // no movement by hand: Arsen wants a steady picture, and in a scene nothing at all may shake it
+    aim(eye.d, dir.copy(eye.look).add(probe.set(Math.sin(clock * 27) * j, Math.cos(clock * 23) * j, Math.sin(clock * 19) * j)), eye.az, eye.p); return;
   }
   const home3 = calm ? 1 : film3.back > 0 ? 1 - Math.exp(-dt * 4) : 1; eye.az += Math.atan2(Math.sin(baseAz() + view.az - eye.az), Math.cos(baseAz() + view.az - eye.az)) * home3; eye.p += (pitch() - eye.p) * home3;
   eye.d += (d - eye.d) * q; eye.look.lerp(who ? probe.set(who.x, who.y, who.z) : fit.look, q);
@@ -283,7 +303,7 @@ function draw(dt) { if (lite) { sun.shadow.autoUpdate = false; if (odd++ % 2 ===
     const r = g.rt.rocks[t.rock]; let o = props.get(t);
     if (!o) { o = makeTower(t.k, t.l); o.position.set(r.x, perch(r), r.z); o.face = Math.atan2(-t.az, t.ax); o.lift = 0; o.top.rotation.order = 'YZX'; props.set(t, o); scene.add(o); }
     const grow = calm ? 1 : Math.min(1, (clock - o.born) * 4), s = (.95 + Math.min(t.l, 4) * .06 + Math.max(0, t.l - 4) * .02) * (grow < 1 ? .4 + .6 * grow + Math.sin(grow * Math.PI) * .25 : 1), pit = Math.asin(Math.max(-1, Math.min(1, t.ay)));
-    o.scale.setScalar(s); o.face = turn(o.face, Math.atan2(-t.az, t.ax), .22); o.lift += ((!TOWERS[t.k].dmg || t.k === 'bay' || t.k === 'ram' || t.k === 'pulse' || t.k === 'forge' ? 0 : t.k === 'missile' ? Math.max(0, Math.min(.5, pit)) : Math.max(-.6, Math.min(.9, pit))) - o.lift) * .22;
+    o.visible = !r.off; o.scale.setScalar(s); o.face = turn(o.face, Math.atan2(-t.az, t.ax), .22); o.lift += ((!TOWERS[t.k].dmg || t.k === 'bay' || t.k === 'ram' || t.k === 'pulse' || t.k === 'forge' ? 0 : t.k === 'missile' ? Math.max(0, Math.min(.5, pit)) : Math.max(-.6, Math.min(.9, pit))) - o.lift) * .22;
     o.top.rotation.set(0, o.face, o.lift); o.top.position.set(0, PIV, 0).sub(dir.set(0, PIV, 0).applyEuler(o.top.rotation)); if (t.kick) o.top.position.addScaledVector(dir.set(1, 0, 0).applyEuler(o.top.rotation), -t.kick * .08);
     if (t.k === 'mine') {                // the ore basket turns and the drill throws sparks while it digs
       o.spun = (o.spun || 0) + (t.busy && !(t.frozen > 0) ? run * 3 : 0); o.top.position.set(0, 0, 0); o.top.rotation.set(0, o.spun, 0);
@@ -471,9 +491,10 @@ function drawDebris() {
     if (near > 0) { dummy.quaternion.copy(Q3.setFromUnitVectors(X3, dir.set(o.vx, o.vy, o.vz).normalize())); dummy.scale.set(k * (1 + near * 5), k * (1 - near * .6), k * (1 - near * .6)); }      // tides stretch what comes too close to the black hole
     else { dummy.rotation.set(clock * .7 + o.w, o.w * 2 + clock * .5, 0); dummy.scale.set(k, k * .75, k * .9); }
     dummy.updateMatrix(); debris.setMatrixAt(i, dummy.matrix); debris.setColorAt(i, tint.setRGB(1 + o.hot * 2.4, 1 + o.hot * .7, 1 + o.hot * .1));
-    if (!calm && !paused && (o.hot > .25 ? R() < .5 : R() < .012)) emit(o.x, o.y, o.z, o.vx * .15, o.vy * .15, o.vz * .15, ...(o.hot > .25 ? rgb.ember.map(v => v * .6 * (.4 + o.hot)) : [.16, .15, .14]), o.hot > .25 ? .9 : 1.2, .05 + o.s * .5);
+    if (!calm && !paused && !tale.on && (o.hot > .25 ? R() < .5 : R() < .012)) emit(o.x, o.y, o.z, o.vx * .15, o.vy * .15, o.vz * .15, ...(o.hot > .25 ? rgb.ember.map(v => v * .6 * (.4 + o.hot)) : [.16, .15, .14]), o.hot > .25 ? .9 : 1.2, .05 + o.s * .5);
   });
-  dummy.rotation.set(0, 0, 0); debris.count = loose.length; debris.instanceMatrix.needsUpdate = debris.instanceColor.needsUpdate = true;
+  dummy.rotation.set(0, 0, 0); debris.count = tale.on ? 0 : loose.length;      // in a scene nothing floats through the picture
+  debris.instanceMatrix.needsUpdate = debris.instanceColor.needsUpdate = true;
 }
 
 // ---------- Sound ----------

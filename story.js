@@ -33,8 +33,8 @@ function cut() {                         // one line: who speaks, what they say,
   const key = at3 + (show3 || ''); if (key === tale.was) return; tale.was = key;
   g.foes = []; if (show3) for (let i = 0; i < show3[1]; i++) { const f = spawn(g, show3[0], 1, 2.6 - i * (FOES[show3[0]].r * 2 + .35)); f.hp = f.max = 1; g.foes.push(f); }
   const b = g.bodies[0], gate = at(g, 2.2), p = at3 === 'guest' && g.guest ? guest.at() : at3 === 'world' ? b : at3 === 'gate' ? g.foes[0] || gate : at3 === 'tower' && g.towers.length ? g.towers[0] : at3 === 'tower' ? g.rt.rocks[4] : station.position;
-  Object.assign(film3, { x: p.x, y: p.y, z: p.z, d: at3 === 'world' ? b.r * 3.4 + 1.6 : at3 === 'gate' ? (show3?.[0] === 'boss' ? 5.2 : 4) : 4.4, held: 0 }); frameUp();
-  film3.y -= film3.d * (tall ? .2 : .1); eye.az = film3.az; eye.p = .32; eye.d = film3.d * (tall ? 1.35 : 1) * 1.12; eye.look.set(film3.x, film3.y, film3.z);
+  Object.assign(film3, { x: p.x, y: p.y, z: p.z, d: at3 === 'world' ? b.r * 3.4 + 1.6 : at3 === 'gate' ? (show3?.[0] === 'boss' ? 5.2 : 4) : 4.4, held: 0 }); frameScene(at3 === 'world' ? b.r : at3 === 'gate' ? .6 : at3 === 'tower' ? .8 : 1.05);
+  film3.y -= film3.d * (tall ? .2 : .1); eye.az = film3.az; eye.p = film3.p; eye.d = film3.d * (tall ? 1.35 : 1) * 1.12; eye.look.set(film3.x, film3.y, film3.z);
 }
 function forward() {                     // first press finishes the sentence, the next one moves on
   if (!tale.on) return; const [, text, , , ask] = tale.lines[tale.i];
@@ -44,11 +44,11 @@ function forward() {                     // first press finishes the sentence, t
 function skip() { const i = tale.lines.findIndex((l, n) => n >= tale.i && l[4]); if (i > tale.i) { tale.i = i; cut(); } else if (i < 0) leave(); }
 function choose2(n) { const ask = tale.lines[tale.i][4]; if (!ask?.[n]) return; tale.pick?.(n); if (g.won && g.q === STORY.length - 1) store.set(mine('fate'), Math.min(n, 1));      // only the choice that closes a story is its ending
   const rest = tale.lines.slice(tale.i + 1); tale.lines = [...ask[n][1], ...rest]; tale.i = 0; if (!tale.lines.length) return leave(); tale.was = ''; cut(); $('snext').focus({ preventScroll: true }); }
-function leave() { if (!tale.on) return; tale.on = false; hushVoice(); g.foes = []; document.body.classList.remove('scene'); $('scene').hidden = true; film3.on = true; action(false); const f = tale.done; tale.done = null; f?.(); }
+function leave() { if (!tale.on) return; tale.on = false; closeView(); hushVoice(); g.foes = []; document.body.classList.remove('scene'); $('scene').hidden = true; film3.on = true; action(false); const f = tale.done; tale.done = null; f?.(); }
 function sceneTick(dt) {
   tale.t += dt; const text = tale.lines[tale.i][1], rate = secs() ? Math.max(12, text.length / (secs() * .94)) : 46, n = tale.n = calm ? text.length : Math.min(text.length, Math.floor(tale.t * rate)); if ($('stext').textContent.length !== n) $('stext').textContent = text.slice(0, n);
   if (tale.gap > 0 && n === text.length && !tale.lines[tale.i][4] && (tale.gap -= dt) <= 0) { forward(); if (!tale.on) return; }   // with voices on, a scene plays by itself
-  for (const f of g.foes) { f.d += FOES[f.k].speed * .16 * dt; put3(g, f); } const a = g.foes[0]; if (a) { film3.x = a.x; film3.y = a.y - film3.d * (tall ? .2 : .1); film3.z = a.z; }
+  for (const f of g.foes) { f.d += FOES[f.k].speed * .16 * dt; put3(g, f); } const a = g.foes[0]; if (a) { const k = 1 - Math.exp(-dt * 2.5); film3.x += (a.x - film3.x) * k; film3.y += (a.y - film3.d * (tall ? .2 : .1) - film3.y) * k; film3.z += (a.z - film3.z) * k; }      // follows softly, so a bend in the flight path is no jerk
 }
 // ---------- Radio: short lines during a battle, which never stop the game ----------
 function radio(line, card) { if (line && fitsCall(line[0], line[1])) { line = [line[0], line[1]]; line.wave = g.wave; line.card = card; tale.radio.push(line); } }      // someone who was dropped from the call stays silent
