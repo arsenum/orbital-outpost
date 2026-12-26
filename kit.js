@@ -15,31 +15,38 @@ const skinMap = (name, file = `skin-${name}.jpg`) => {
 for (const k in SKIN) SKIN[k].maps = ['a', 'b'].map(q => skinMap(`${k}-${q}`));
 const BLASTS = skinMap('blasts', 'blasts.jpg');   // filmed explosions, a sheet of frames made by tools/blasts.py
 window.stageReady = Promise.all([BLASTS.ready, ...Object.values(SKIN).flatMap(s => s.maps.map(t => t.ready))]);   // the loader waits for this
-const lit = (m, kind) => { m.skin = kind; if (onGPU) return GPU.lit(m, kind, SKIN[kind]); const S = SKIN[kind], f = n => n.toFixed(3); m.onBeforeCompile = q => {   // lamp-coloured parts give off light and stay clean
-  q.uniforms.skinA = { value: S.maps[0] }; q.uniforms.skinB = { value: S.maps[1] };
+// Frost that grows over a frozen tower's own surface: first on what faces up, then everywhere, with some dark hull left in the gaps. ice runs from 0 to 1.
+const RIME = `vec3 iq = vObj * 1.9 + .13, ia = iceAt(iceA, iq, sw), ib = iceAt(iceB, iq, sw), ic = iceAt(iceB, vObj * .8 + .4, sw); float upward = normalize(vFace).y * .5 + .5, rime = smoothstep(0., .5, ice * 1.02 - 1. + clamp(ic.r * .75 + upward * .3 + ib.b * .2, 0., 1.)) * smoothstep(0., .15, ice);
+diffuseColor.rgb = mix(diffuseColor.rgb * mix(vec3(1.), vec3(.5, .72, .95), ice), mix(vec3(.2, .46, .66) * pow(ib.r * 2., 1.3), vec3(.86, .94, 1.), clamp(ib.b * .8 + upward * .35, 0., 1.)), rime * .92);
+slope = mix(slope, vec4((ia.xyz * 2. - 1.) * 1.3, slope.w), rime * .8); worn *= 1. - rime; window *= 1. - ice; paint = mix(paint, 1., rime); lamp *= 1. - ice * .85;`;
+const lit = (m, kind, cold) => { m.skin = kind; if (onGPU) { if (cold) m.customProgramCacheKey = () => 'rime'; return GPU.lit(m, kind, SKIN[kind], cold && SKIN.ice.maps); } const S = SKIN[kind], f = n => n.toFixed(3); m.onBeforeCompile = q => {   // lamp-coloured parts give off light and stay clean
+  q.uniforms.skinA = { value: S.maps[0] }; q.uniforms.skinB = { value: S.maps[1] }; if (cold) { q.uniforms.iceA = { value: SKIN.ice.maps[0] }; q.uniforms.iceB = { value: SKIN.ice.maps[1] }; q.uniforms.ice = m.ice = { value: 1 }; }
   q.vertexShader = 'attribute float glow; varying float vGlow; varying vec3 vObj, vFace;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow; vObj = position; vFace = normal;');
   q.fragmentShader = `varying float vGlow; varying vec3 vObj, vFace; uniform sampler2D skinA, skinB;
 vec4 skinSlope(vec3 p, vec3 w) { vec3 x = texture2D(skinA, p.zy).rgb, y = texture2D(skinA, p.xz).rgb, z = texture2D(skinA, p.xy).rgb; vec2 a = x.xy * 2. - 1., b = y.xy * 2. - 1., c = z.xy * 2. - 1.; return vec4(b.x * w.y + c.x * w.z, a.y * w.x + c.y * w.z, a.x * w.x + b.y * w.y, x.z * w.x + y.z * w.y + z.z * w.z); }
 vec3 skinTone(vec3 p, vec3 w) { return texture2D(skinB, p.zy).rgb * w.x + texture2D(skinB, p.xz).rgb * w.y + texture2D(skinB, p.xy).rgb * w.z; }
-` + q.fragmentShader
+${cold ? `uniform sampler2D iceA, iceB; uniform float ice;
+vec3 iceAt(sampler2D s, vec3 p, vec3 w) { return texture2D(s, p.zy).rgb * w.x + texture2D(s, p.xz).rgb * w.y + texture2D(s, p.xy).rgb * w.z; }
+` : ''}` + q.fragmentShader
     .replace('#include <color_fragment>', `#include <color_fragment>
 vec3 sw = pow(abs(normalize(vFace)) + .001, vec3(${kind === 'hull' ? '10.' : '4.'})); sw /= sw.x + sw.y + sw.z; vec3 sp = vObj * ${f(S.size)}; float lamp = max(vGlow, 0.), solar = max(-vGlow, 0.), paint = 1. - abs(vGlow);
 vec4 slope = skinSlope(sp, sw); vec3 tone = skinTone(sp, sw); ${S.fine ? `vec4 slope2 = skinSlope(sp.yzx * ${f(S.fine)} + .37, sw.yzx); slope.xyz += slope2.zxy * .55; slope.w *= mix(1., slope2.w, .6); tone.r *= mix(1., skinTone(sp * .23 + .61, sw).r * 2., .8);` : ''}
-${{ hull: `float worn = smoothstep(.1, .75, tone.b) * paint, window = smoothstep(.88, .97, tone.b) * paint; worn *= 1. - window; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), .26 * paint); diffuseColor.rgb = mix(diffuseColor.rgb * mix(1., tone.r * 2., paint), vec3(.42, .41, .4), worn * .85) * (1. - window * .9); vec2 cq = vObj.zy * vec2(14., 11.), ce = abs(fract(cq) - .5), cf = fwidth(cq); float wire = max(smoothstep(.47 - cf.x, .47 + cf.x, ce.x), smoothstep(.46 - cf.y, .46 + cf.y, ce.y)), cell = fract(sin(dot(floor(cq), vec2(12.99, 78.23))) * 43758.5); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.012, .022, .06) * (.7 + cell * .7), vec3(.3, .32, .36), wire * .7), solar);`,
+${{ hull: `float worn = smoothstep(.1, .75, tone.b) * paint, window = smoothstep(.88, .97, tone.b) * paint; worn *= 1. - window; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), .26 * paint); diffuseColor.rgb = mix(diffuseColor.rgb * mix(1., tone.r * 2., paint), vec3(.42, .41, .4), worn * .85) * (1. - window * .9); vec2 cq = vObj.zy * vec2(14., 11.), ce = abs(fract(cq) - .5), cf = fwidth(cq); float wire = max(smoothstep(.47 - cf.x, .47 + cf.x, ce.x), smoothstep(.46 - cf.y, .46 + cf.y, ce.y)), cell = fract(sin(dot(floor(cq), vec2(12.99, 78.23))) * 43758.5); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.012, .022, .06) * (.7 + cell * .7), vec3(.3, .32, .36), wire * .7), solar);${cold ? RIME : ''}`,
         rock: 'diffuseColor.rgb *= pow(tone.r * 2., 1.35); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.12, .97, .84), tone.b);',
         ice: 'float snow = tone.b; diffuseColor.rgb = mix(diffuseColor.rgb * pow(tone.r * 2., 1.5) * .8, vec3(.8, .9, .97), snow * .75);' }[kind]}
 diffuseColor.rgb *= mix(1., slope.w, .55 * paint);`)
-    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + { hull: 'roughnessFactor = mix(roughnessFactor, clamp(tone.g * 1.02 - worn * .16, .16, 1.), paint); roughnessFactor = mix(roughnessFactor, .2, solar);', rock: 'roughnessFactor = clamp(tone.g * 1.02, .4, 1.);', ice: 'roughnessFactor = clamp(tone.g, .06, 1.);' }[kind])
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + { hull: 'roughnessFactor = mix(roughnessFactor, clamp(tone.g * 1.02 - worn * .16, .16, 1.), paint); roughnessFactor = mix(roughnessFactor, .2, solar);' + (cold ? ' roughnessFactor = mix(roughnessFactor, clamp(ib.g * .8, .12, .6), rime);' : ''), rock: 'roughnessFactor = clamp(tone.g * 1.02, .4, 1.);', ice: 'roughnessFactor = clamp(tone.g, .06, 1.);' }[kind])
     .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (kind === 'hull' ? 'metalnessFactor = mix(metalnessFactor, .95, worn);' : ''))
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), ox = dFdx(vObj), oy = dFdy(vObj); float grow = sqrt(dot(px, px) + dot(py, py)) / max(sqrt(dot(ox, ox) + dot(oy, oy)), 1e-7);   // tilts the normal by the slope of the map
 vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1) * faceDirection; normal = normalize(abs(det) * normal - sign(det) * (dot(slope.xyz, ox) * r1 + dot(slope.xyz, oy) * r2) * grow * ${f(S.bump)} * paint); }`)
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat facing = saturate(dot(normal, normalize(vViewPosition))); totalEmissiveRadiance += mix(vColor.rgb, vec3(1.), pow(facing, 5.) * .5) * lamp * (.5 + 3.2 * facing * facing);' + (kind === 'hull' ? ' totalEmissiveRadiance += vec3(1., .72, .36) * window * 2.2;' : kind === 'ice' ? ' totalEmissiveRadiance *= mix(tone.r * 2.2, .35, snow);' : ''))
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat facing = saturate(dot(normal, normalize(vViewPosition))); totalEmissiveRadiance += mix(vColor.rgb, vec3(1.), pow(facing, 5.) * .5) * lamp * (.5 + 3.2 * facing * facing);' + (kind === 'hull' ? ' totalEmissiveRadiance += vec3(1., .72, .36) * window * 2.2;' + (cold ? ' totalEmissiveRadiance += vec3(.1, .34, .62) * ice * (.12 + .75 * pow(1. - facing, 2.5));' : '') : kind === 'ice' ? ' totalEmissiveRadiance *= mix(tone.r * 2.2, .35, snow);' : ''))
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= mix(1., slope.w, paint); reflectedLight.indirectSpecular *= mix(1., slope.w, paint);');
-}; m.customProgramCacheKey = () => 'skin-' + kind; return m; };
+}; m.customProgramCacheKey = () => 'skin-' + kind + (cold ? '-cold' : ''); return m; };
 const SOLAR = '#1d3a6b';   // solar cells
 const LAMPS = new Set(['#ffb04a', '#ff8a3c', '#ffe08a', '#7fe0c8', '#9fe0ff', '#4aa3e0', '#ffd089', '#fff0c8', '#ff5a3c', '#d8f4ff', '#7dff9a', '#c58bff']);
 const solid = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .25 }), 'hull');
+const rimed = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .25 }), 'hull', true);      // a frozen tower wears this until it thaws
 const stone = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: .96, metalness: 0 }), 'rock');
 const ghostMat = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .25, transparent: true, opacity: .65 }), 'hull');
 // Averages the normals of faces that meet at a corner, except across edges sharper than the limit (a cosine).
@@ -83,11 +90,13 @@ const glassMat = new T.MeshStandardMaterial({ color: '#a5e4ff', transparent: tru
 function makeTower(k, l, ghost) {
   const n = Math.min(l, 2), crown = l < 3 ? [] : pylons(Math.min(l, 7));   // from level 4 on there are armoured pylons and a thin ring of light
   const b = baked[k + l] ||= (m => ({ base: bake([...m.base, ...crown]), top: bake(m.top), glass: m.glass }))(MODEL[k](n)), o = new T.Group(), mat = ghost ? ghostMat : solid;
-  const base = mesh(b.base, mat), top = mesh(b.top, k === 'forge' && !ghost ? stone : mat); o.add(base, top); o.top = top; o.k = k; o.l = l; o.born = clock;
+  const base = mesh(b.base, mat), top = mesh(b.top, k === 'forge' && !ghost ? stone : mat); if (!ghost) for (const m of [base, top]) { m.ice = 0; if (!onGPU) m.onBeforeRender = (a, b, c, d, mat) => { if (mat === rimed && mat.ice) { mat.ice.value = m.ice; mat.uniformsNeedUpdate = true; } }; } o.add(base, top); o.top = top; o.k = k; o.l = l; o.born = clock;
   if (b.glass) { const q = new T.Mesh(unit, glassMat); q.scale.set(.045, .27, .27); q.position.y = .68; top.add(q); }
   if (ghost) base.castShadow = top.castShadow = false;
   return o;
 }
+
+function freeze(o, k) { for (const m of o.children) if (m.ice !== undefined && m.material !== stone) { m.ice = k; m.material = k > 0 ? rimed : solid; } }      // k is how far the frost has grown
 
 // Enemies: one instanced mesh per kind.
 const lattice = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
