@@ -1,6 +1,7 @@
 // The crew video call: one tile per character, an idle loop while they listen, and one speaker at a time.
 //   const call = CrewCall(element, { base: 'crew/', cast: { marsh: { name, hue, poster } }, live: ['marsh', 'tam', 'pip'] });
 //   call.say(who, clipId, { urgent, weight, words, ttl, still }) -> promise: 'played', 'cut', 'late', 'dropped' or 'failed'
+//   with `then: [{ who, id, words }]` the others answer: the clips follow each other, unless something more urgent waits or `going()` says no
 //   call.idle(who)    bring someone onto the call          call.leave(who)   and take them off
 //   call.focus(who)  solo only: show this person listening, for a line that has no video yet
 //   call.note(name, text)   a line that has no video: written under the tiles. call.note() clears it.  call.cut()  stop the current clip
@@ -100,6 +101,10 @@ const CrewCall = (() => {
       } catch (e) { how = 'failed'; report(`${line.id} did not play (${e.name} ${e.message})`); }
       words.textContent = ''; if (t.noIdle) t.f.classList.add('wait'); else { rest(t, 0); const a = v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE * 1.4, fill: 'forwards' }); await Promise.race([a.finished.catch(() => {}), wait(FADE * 2)]); }
       v.pause(); v.remove(); v.removeAttribute('src'); v.load(); if (!solo) t.f.classList.remove('on'); if (!t.stay && !solo) { t.f.classList.add('off'); t.rest.pause(); }
+      if (how === 'played' && line.then.length) {          // an exchange: the next one answers after a short breath, and the call counts as busy until the last has spoken
+        await wait(90); while (paused && !stopped) await wait(100); const [p, ...then] = line.then;
+        if (!stopped && !held && !queue.some(l => l.weight > line.weight) && (!line.going || line.going())) { line.done(how); return turn({ ...line, who: p.who, id: p.id, words: p.words || '', v: p.v, then, done() {}, begun: false, gone: false, cut: null }); }
+      }
       now = null; quietAt = performance.now() + (how === 'cut' ? 60 : GAP); line.done(how);
       if (!queue.length) api.onturn?.(null, null); next();
     }
@@ -110,12 +115,12 @@ const CrewCall = (() => {
       queue.sort((a, b) => b.weight - a.weight || a.n - b.n); turn(queue.shift());
     }
 
-    api.say = (who, id, { urgent = false, weight = urgent ? cutIn : 1, words = '', ttl = urgent ? 9 : 4, still = null } = {}) => new Promise(done => {
+    api.say = (who, id, { urgent = false, weight = urgent ? cutIn : 1, words = '', ttl = urgent ? 9 : 4, still = null, then = [], going = null } = {}) => new Promise(done => {
       if (stopped || now?.id === id || queue.some(l => l.id === id)) return done('dropped');
-      const line = { who, id, weight, words, still, done, n: order++, until: performance.now() + ttl * 1000, v: video(at(id)) };
+      const line = { who, id, weight, words, still, done, going, scene: then.length > 0, then: then.map(p => ({ ...p, v: video(at(p.id)) })), n: order++, until: performance.now() + ttl * 1000, v: video(at(id)) };
       queue.push(line); if (queue.length > 3) { const w = queue.reduce((a, b) => b.weight < a.weight || (b.weight === a.weight && b.n > a.n) ? b : a); queue = queue.filter(l => l !== w); w.done('dropped'); }
       const left = now?.v.duration - now?.v.currentTime;
-      if (now?.begun && queue.includes(line) && weight >= cutIn && now.weight < weight && !(left < 1)) now.cut();          // urgent news interrupts, unless the speaker is on the last word
+      if (now?.begun && !now.scene && queue.includes(line) && weight >= cutIn && now.weight < weight && !(left < 1)) now.cut();          // urgent news interrupts, unless the speaker is on the last word
       next();
     });
     function spot(t) { for (const o of tiles.values()) if (o !== t) { o.f.classList.remove('on'); o.rest.pause(); } t.f.classList.remove('off'); t.f.classList.add('on'); }

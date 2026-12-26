@@ -22,7 +22,7 @@ Always: `"format": 1`, `"id"` (the folder's name: a-z, 0-9 and -), `"title"`, `"
 | `films` | `{"<name>": {"slot", "title", "captions": [[second, who, words]], "record", "from"}}`. Slots: `before-N`, `after-N`, `ending-0`, `ending-1`, and `tale` for a short film that can play before any mission once `from` missions are finished |
 | `cast` | New characters: `{"<key>": {"name", "role", "hue", "idles": ["idle-<key>"]}}` |
 | `clips` | The clips in this folder, without `clip-` and `.mp4`: `line-<lineId>` for a story line, `line-<lineId>-2` for another version, and any idle loops and comments. A line without a clip is shown as text |
-| `comments` | More versions of the crew's comments: `{"chat": [{"clip", "who", "words"}]}`. They play in every story, so they should give nothing away |
+| `comments` | More versions of the crew's comments: `{"chat": [{"clip", "who", "words"}]}`. They play in every story, so they should give nothing away. A version may have `with` (who must be on the call), `after` (clips that were heard before) and `then` (`[{"clip", "who", "words"}]`: the others answer, one after another) |
 | `names` | A person the crew can call by name: `{"codes": ["<name code>"], "lines": {"wave": [{"clip": "wave-for-<code>", "who": "marsh", "words": "Here they come, {name}."}, ...]}}`. The game puts the name in the place of `{name}`. Use one pack for each person and never write the real name in it. The code comes from `nameKey` in players.js |
 
 - A scene line is `[who, words, camera, [enemy, how many], choice]`. Camera: `station`, `world`, `gate` or `tower`. Only the first two are always needed. A choice is `[[button, [lines]], [button, [lines]]]` and can stand once, in the last mission's `outro`.

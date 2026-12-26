@@ -11,10 +11,10 @@ const nameDue = () => (sinceName[nameCode(players.now)] ?? EVERY) >= EVERY - 1;
 function countClip(clip) { if (!namedSet()) return; const k = nameCode(players.now); sinceName[k] = clip.includes('-for-') ? 0 : (sinceName[k] ?? EVERY) + 1; store.set('since', sinceName); }
 function named(cue) {                                    // the versions of a comment that say this player's name
   const set = namedSet(); if (!set || !nameDue()) return [];
-  const fresh = ([id, all]) => all.filter(v => !heard[id]?.includes(v.clip)), rest = Object.entries(set.lines).filter(([id]) => id !== 'hello').some(l => fresh(l).length);
-  const all = set.lines[cue] || [], pick = cue === 'hello' || !rest ? all : fresh([cue, all]);      // no named clip comes back before the others were heard
+  const pick = (set.lines[cue] || []).filter(unheard);
   return pick.map(v => ({ ...v, words: v.words.replaceAll('{name}', players.now) }));
 }
+{ const old = store.get('heard', null); if (old) { told[toldBy()] = [...new Set([...(told[toldBy()] || []), ...Object.values(old).flat()])]; store.set('told', told); store.set('heard', null); } }      // earlier versions kept a list for each comment
 function greet() { if (players.met !== players.now && !g.foes.length && !tale.radio.length && named('hello').length) cue('hello'); }   // at most once a visit for each player, in a quiet moment and when a name is due; markHeard() notes that it played
 function playAs(n) { players.now = n; store.set('player', n); store.set('players', players.list); players.adding = false; roll(); }
 function roll(note = '') {                               // the "Who's playing?" part of the menu: one line, which opens to choose, add or remove a name

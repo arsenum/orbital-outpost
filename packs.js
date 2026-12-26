@@ -39,7 +39,7 @@ function checkPack(p, id) {                              // what is wrong with a
   (p.records || []).forEach(r => { if (!list(r) || !(r[0] >= 0) || !cast[r[1]] || !text(r[2]) || !text(r[3]) || !(r[4] ? list(r[4]) : p.epilogues?.length === 2)) no(`record "${r?.[2]}" needs [missions finished, who, title, kind, [paragraphs]], or two epilogues instead of the paragraphs`); });
   for (const [k, f] of Object.entries(p.films || {})) if (!name(k) || !text(f.title) || !list(f.captions) || !/^(before-\d+|after-\d+|ending-[01]|tale)$/.test(f.slot)) no(`film ${k}: needs a slot, a title and captions`);
   for (const c of p.clips || []) if (!name(c)) no(`clip ${c}: only a-z, 0-9 and -`);
-  const versions = (o, at) => { for (const [k, a] of Object.entries(o || {})) if (!name(k) || !list(a) || !a.every(v => name(v.clip) && cast[v.who] && text(v.words))) no(`${at} ${k}: each version needs clip, who and words`); };
+  const versions = (o, at) => { for (const [k, a] of Object.entries(o || {})) if (!name(k) || !list(a) || !a.flatMap(v => [v, ...(v?.then || [])]).every(v => name(v.clip) && cast[v.who] && text(v.words))) no(`${at} ${k}: each version needs clip, who and words`); };
   versions(p.comments, 'comment'); if (p.names) { versions(p.names.lines, 'name line'); if (!list(p.names.codes) || !p.names.codes.every(name)) no('names: codes is missing'); }
   return bad;
 }
@@ -52,7 +52,7 @@ const clipUrl = id => CLIP_AT[id] || `clip-${id}.mp4`;
 
 function addPack(p) {
   const at = `packs/${p.id}/`; PACKS.push(p); for (const [k, c] of Object.entries(p.cast || {})) CAST[k] ||= { role: '', pitch: 300, ...c };
-  for (const c of [...(p.clips || []), ...Object.values(p.cast || {}).flatMap(c => c.idles || []), ...Object.values({ ...p.comments, ...p.names?.lines }).flat().map(v => v.clip)]) { const r = p.reels?.[c]; CLIP_AT[c] = r ? `${at}reel-${r[0]}.mp4#${r[1]}-${r[2]}` : `${at}clip-${c}.mp4`; }      // released packs hold many clips in one file
+  for (const c of [...(p.clips || []), ...Object.values(p.cast || {}).flatMap(c => c.idles || []), ...Object.values({ ...p.comments, ...p.names?.lines }).flat().flatMap(v => [v, ...(v.then || [])]).map(v => v.clip)]) { const r = p.reels?.[c]; CLIP_AT[c] = r ? `${at}reel-${r[0]}.mp4#${r[1]}-${r[2]}` : `${at}clip-${c}.mp4`; }      // released packs hold many clips in one file
   for (const [k, f] of Object.entries(p.films || {})) FILMS[keyOf(p.id, k)] = { from: 0, ...f, pack: p.id, url: `${at}film-${k}.mp4` };
   if (p.missions) STORIES.push({ id: p.id, title: p.title, about: p.about || '', tools: p.tools || [], records: p.records || [], epilogues: p.epilogues || [], missions: p.missions.map(m => ({ hp: 1, fresh: [], intro: [], radio: {}, outro: [], ...m, m: mapOf(m.map) })) });
 }

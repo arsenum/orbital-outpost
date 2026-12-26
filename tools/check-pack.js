@@ -5,7 +5,7 @@ let failed = false;
 for (const dir of process.argv.slice(2)) {
   const id = path.basename(path.resolve(dir)); let p, bad, notes = []; try { p = JSON.parse(fs.readFileSync(path.join(dir, 'pack.json'), 'utf8')); bad = c.checkPack(p, id); } catch (e) { bad = [e.message]; }
   if (!bad.length) {
-    const has = f => fs.existsSync(path.join(dir, f)), clips = new Set([...(p.clips || []), ...Object.values(p.cast || {}).flatMap(x => x.idles || []), ...Object.values({ ...p.comments, ...p.names?.lines }).flat().map(v => v.clip)]);
+    const has = f => fs.existsSync(path.join(dir, f)), clips = new Set([...(p.clips || []), ...Object.values(p.cast || {}).flatMap(x => x.idles || []), ...Object.values({ ...p.comments, ...p.names?.lines }).flat().flatMap(v => [v, ...(v.then || [])]).map(v => v.clip)]);
     for (const k of clips) if (!has(`clip-${k}.mp4`)) bad.push(`clip-${k}.mp4 is missing`); for (const k in p.films || {}) if (!has(`film-${k}.mp4`)) bad.push(`film-${k}.mp4 is missing`);
     const used = new Set([...clips].map(k => `clip-${k}.mp4`).concat(Object.keys(p.films || {}).map(k => `film-${k}.mp4`))); for (const f of fs.readdirSync(dir)) if (f.endsWith('.mp4') && !used.has(f)) notes.push(`${f} is not used by pack.json`);
     const said = []; const walk = l => { said.push(l); for (const [, then] of l[4] || []) then.forEach(walk); }; for (const m of p.missions || []) { [...(m.intro || []), ...(m.outro || []), ...Object.values(m.radio || {})].forEach(walk); for (const o of m.orders || []) said.push([o[1], o[3]]); }

@@ -34,6 +34,18 @@ if loops:
         if f.endswith('.mp4') and f not in clips: os.remove(f'{pack}/{f}')
     if was and (changed or json.loads(was) != data): data['version'] += 1
     open(path, 'w').write(json.dumps(data, ensure_ascii=False, indent=1) + '\n')
+# Exchanges, where the crew answer each other (scenes.json), are a pack too: a version of a comment whose `then` holds the answers.
+TALKS = 'crew-talk'; path = f'{src}/scenes.json'; scenes = [s for s in json.load(open(path)) if s.get('ready')] if os.path.exists(path) else []
+if scenes:
+    pack = f'{game}/packs/{TALKS}'; os.makedirs(pack, exist_ok=True); path = f'{pack}/pack.json'; was = open(path).read() if os.path.exists(path) else ''; comments = {}; new = False
+    for s in scenes:
+        first, *rest = [{k: c[k] for k in ('clip', 'who', 'words')} for c in s['clips']]; comments.setdefault(s['cue'], []).append({**first, 'with': s['crew'], **({'after': s['after']} if 'after' in s else {}), 'then': rest})
+        for c in s['clips']:
+            a, b = f"{src}/clips/{c['clip']}.mp4", f"{pack}/clip-{c['clip']}.mp4"
+            if not os.path.exists(b) or not filecmp.cmp(a, b, shallow=False): shutil.copyfile(a, b); changed.append(b[len(game) + 1:]); new = True
+    data = dict(format=1, id=TALKS, version=json.loads(was)['version'] if was else 1, title='Crew talk', about='The crew answer each other.', comments=comments)
+    if was and (new or json.loads(was) != data): data['version'] += 1
+    open(path, 'w').write(json.dumps(data, ensure_ascii=False, indent=1) + '\n')
 for versions in table.values():
     for v in versions: bring(v['clip'])
 for loops in idle.values():
