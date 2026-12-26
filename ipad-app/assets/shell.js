@@ -76,7 +76,7 @@ for (const name of ['SpeechRecognition', 'webkitSpeechRecognition']) {
   requestAnimationFrame(count);
   document.addEventListener('visibilitychange', () => { last = 0; });
   setInterval(() => {
-    if (document.hidden) { frames = longest = 0; return; }
+    if (document.hidden) { frames = longest = 0; clock = null; parent.__health ||= JSON.stringify({ version: document.getElementById('ver')?.textContent, background: true }); return; }
     parent.__health = JSON.stringify({
       version: document.getElementById('ver')?.textContent, minutes: Math.round(performance.now() / 6e4),
       graphics: read('onGPU') ? 'WebGPU' : 'WebGL', lost: localStorage.getItem('orbit-gfxlost'),
