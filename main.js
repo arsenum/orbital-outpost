@@ -261,7 +261,6 @@ const dome = new T.Mesh(new T.SphereGeometry(1, 48, 32), domeMat()); dome.render
 const waves3 = pool(() => { const m = new T.Mesh(dome.geometry, domeMat()); m.renderOrder = 4; return m; }), hoops = pool(() => new T.Mesh(new T.RingGeometry(.86, 1, 72).rotateX(-Math.PI / 2), hdr('#b070ff', 1, { side: T.DoubleSide })));      // shock waves: a thin bubble and a ring on the plane of the tower
 const LINKS = 64, halo2 = new T.Mesh(new T.RingGeometry(.5, .56, 48).rotateX(-Math.PI / 2), hdr('#5ab4ff', 2.5, { side: T.DoubleSide })); scene.add(halo2);
 const orbMat = [hdr('#4aa8ff', 5), hdr('#ffb040', 5)], orbs = pool(() => new T.Mesh(new T.SphereGeometry(.045, 12, 8), orbMat[0]));   // circles a tower that has a special power
-const shells = pool(() => { const m = new T.Mesh(bake(iceRock(.52, 219, 16)), new T.MeshStandardMaterial({ color: '#bfe8ff', transparent: true, opacity: .62, roughness: .08, metalness: .1, flatShading: true, emissive: '#2a8fd8', emissiveIntensity: .45, depthWrite: false })); return m; });   // ice around a frozen tower
 const links = new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(LINKS * 6), 3)), new T.LineBasicMaterial({ color: '#ffb84a', transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending })); links.frustumCulled = false; scene.add(links);
 function drawLinks(run) {                // a glowing line and running sparks from each booster to the towers it helps
   const p = links.geometry.attributes.position; let n = 0; const y = .25;
@@ -270,7 +269,7 @@ function drawLinks(run) {                // a glowing line and running sparks fr
   if (holding === 'boost' && free(g, cur)) { const q = seat(g.rt.rocks[cur]); for (const t of g.towers) if (helps(q, t, t.k)) add(q, t); }
   links.geometry.setDrawRange(0, n * 2); p.needsUpdate = true; links.visible = n > 0 && film3.k < .5;
 }
-const DRONE = [[-.155, 0, .055, .026], [-.155, 0, -.055, .026]], RAMJETS = [[-.28, 0, .25, .045], [-.28, 0, -.25, .045]];
+const DRONE = [[-.155, 0, .055, .026], [-.155, 0, -.055, .026]], RAMJETS = [[-.34, 0, 0, .055]];
 const ghosts = {}, squad = inst(bake(UNIT), CAP), menders = inst(bake(MENDER), 40), MINES = 800, NEARBY = lite || tablet ? 24 : 60, field3 = inst(bake(JETMINE), NEARBY), field4 = inst(bake(FARMINE), MINES, solid, !(lite || tablet)), jets = inst(new T.ConeGeometry(.034, .26, lite || tablet ? 5 : 8).rotateX(Math.PI).translate(0, -.13, 0), MINES * 2, hdr('#58b4ff', 5), false), rammers = inst(bake(RAMSHIP), 80), PIV = .5, sizeOf = { ice: .88, chunk: .85, comet: 1, scout: 1, fighter: 1.1, tank: .8, rock: .88, shard: .85, carrier: 1.05, mini: 1.1, boss: 1.15 };
 const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const perch = r => r.y + r.r * .79;
@@ -328,7 +327,7 @@ function draw(dt) { if (thrift) { sun.shadow.autoUpdate = false; if (odd++ % 2 =
         for (let i = 0; i < 5; i++) { const q = (clock * 1.7 + i / 5) % 1; lum.spot('gate', { x: nose.x + x * q, y: nose.y + y3 * q, z: nose.z + z * q }, .2 + q * .34, c, i + t.rock, .3, .5); } const w = FOES[f.k].r; for (let i = 0; i < 2; i++) lum.spot('gate', f, w * (4.5 - 2.4 * k) * (1 + i * .35), c, i * 3, .32 + .1 * i, .35 + k * .35); }
     }
     if (t.sp) { const m = orbs.next(), a = clock * 1.8 + t.rock; m.position.set(t.x + Math.cos(a) * .52, o.position.y + .55 + Math.sin(a * 2) * .08, t.z + Math.sin(a) * .52); m.material = orbMat[t.sp & 1 ? 0 : 1]; if (t.sp === 3) { const m2 = orbs.next(); m2.position.set(2 * t.x - m.position.x, m.position.y, 2 * t.z - m.position.z); m2.material = orbMat[1]; } if (run && !calm && R() < .6) emit(m.position.x, m.position.y, m.position.z, 0, 0, 0, ...(t.sp === 1 ? rgb.blue : rgb.gold).map(v => v * .5), .5, .07); }
-    if (t.frozen > 0) { const m = shells.next(), k = Math.min(1, (2 - t.frozen) * 8, t.frozen * 6); m.position.set(t.x, o.position.y + .42, t.z); m.rotation.y = r.turn; m.scale.setScalar(.35 + .65 * k); if (run && R() < .4) emit(t.x + R() - .5, o.position.y + R(), t.z + R() - .5, 0, .15, 0, .4, 1.1, 1.8, .8, .07); }
+    freeze(o, t.frozen > 0 ? Math.max(.01, Math.min(1, (2 - t.frozen) * 4, t.frozen * 2.5)) : 0); if (t.frozen > 0) { if (run && R() < .4) emit(t.x + R() - .5, o.position.y + R(), t.z + R() - .5, 0, .15, 0, .4, 1.1, 1.8, .8, .07); }
   }
   for (const w of g.pulses) {
     const k = 1 - w.r / w.s.range, m = waves3.next(), h = hoops.next(); m.position.set(w.x, w.y, w.z); m.scale.setScalar(w.r); m.material.uniforms.col.value.set('#a45cff').multiplyScalar(.6 + 2.4 * k); h.position.set(w.x, w.y - .3, w.z); h.scale.setScalar(w.r); h.material.color.set('#b070ff').multiplyScalar(.25 + 1.5 * k);
@@ -339,7 +338,7 @@ function draw(dt) { if (thrift) { sun.shadow.autoUpdate = false; if (odd++ % 2 =
     if (run && !calm) { emit(b.x, b.y, b.z, 0, 0, 0, ...(b.s.slow ? rgb.ice.map(v => v * .35) : [.5, .36, .24]), .55, .13); if (R() < .6) emit(b.x + (R() - .5) * .2, b.y + (R() - .5) * .2, b.z + (R() - .5) * .2, b.vx * .2, b.vy * .2, b.vz * .2, ...rgb.ember.map(v => v * .7), .4, .05); }
   } slung.count = rocks3; slung.instanceMatrix.needsUpdate = true; slung.instanceColor.needsUpdate = true;
   waves3.done(); hoops.done(); if (tale.on) g.sent.length = 0; worlds.draw(run); drawLinks(run); guest.draw(run);
-  shells.done(); orbs.done();
+  orbs.done();
 
   const n = {}; for (const k in FOES) n[k] = 0;
   const mine3 = tale.on ? [] : g.turned.concat(g.sent.filter(u => FOES[u.k] && u.k !== 'ice')), coming = tale.on ? [] : g.queue.map(q => q.f).concat(g.fleet ? g.fleet.list.map(q => q.f) : []), here = g.foes.length + mine3.length; let nth = 0;
@@ -388,8 +387,12 @@ function draw(dt) { if (thrift) { sun.shadow.autoUpdate = false; if (odd++ % 2 =
   rammers.count = Math.min(80, g.rams.length);
   for (let i = 0; i < rammers.count; i++) {
     const u = g.rams[i], l = Math.hypot(u.dx, u.dz) || 1; pose(base, u, -u.dx, -u.dy, -u.dz, run, Math.sin(clock * 1.6 + u.w) * .06).scale(probe.setScalar(1.15)).setPosition(u.x, u.y, u.z); rammers.setMatrixAt(i, base); burn(base, RAMJETS, FLAME.ours, 10, u.w);
-    if (run && !calm) for (const j of [-.3, .3]) emit(u.x + u.dx * .3 - u.dz / l * j, u.y + u.dy * .3, u.z + u.dz * .3 + u.dx / l * j, u.dx * 1.6, u.dy * 1.6, u.dz * 1.6, ...rgb.blue, .4, .1);
+    if (run && !calm) emit(u.x + u.dx * .4, u.y + u.dy * .4, u.z + u.dz * .4, u.dx * 1.6, u.dy * 1.6, u.dz * 1.6, ...rgb.blue, .45, .1);
     if (u.hp < u.max) { const [a, c, ok] = tag(u.x, u.y + .3, u.z); if (ok) { tx.fillStyle = 'rgba(4,8,14,.75)'; tx.fillRect(a - 12, c - 5, 24, 5); tx.fillStyle = '#6fb8ff'; tx.fillRect(a - 11, c - 4, 22 * u.hp / u.max, 3); } }
+  }
+  for (const u of g.rockets) {           // the heavy rocket from the station is the same rocket, more than twice as big
+    if (rammers.count >= 80) break; pose(base, u, u.ax, u.ay, u.az, run, clock * .5 + u.w).scale(probe.setScalar(2.5)).setPosition(u.x, u.y, u.z); rammers.setMatrixAt(rammers.count++, base); burn(base, RAMJETS, FLAME.ours, 12, u.w, 1.3);
+    if (run && !calm) for (let i = 0; i < 3; i++) { const k = R() * .3; emit(u.x - u.ax * (.85 + k) + (R() - .5) * .08, u.y - u.ay * (.85 + k) + (R() - .5) * .08, u.z - u.az * (.85 + k) + (R() - .5) * .08, -u.ax * 1.2, -u.ay * 1.2, -u.az * 1.2, ...(i ? rgb.ember : rgb.blue), .7, .14); }
   }
   rammers.instanceMatrix.needsUpdate = true;
   field3.instanceMatrix.needsUpdate = true; if (field3.instanceColor) field3.instanceColor.needsUpdate = true;
@@ -428,7 +431,7 @@ function draw(dt) { if (thrift) { sun.shadow.autoUpdate = false; if (odd++ % 2 =
   if (r && mode === 'play' && (holding || keyCursor)) {
     if (holding) {
       const o = ghosts[holding] ||= (q => (scene.add(q), q))(makeTower(holding, 0, true)), ok = free(g, cur); o.visible = ok; o.position.set(r.x, perch(r), r.z); if (TOWERS[holding].range || holding === 'boost') range3(seat(r), TOWERS[holding].range || TOWERS.boost.aura, ok);
-      if (ok) { const [x, y] = tag(r.x, perch(r) + 1.25, r.z), s = holding === 'boost' ? (n => n ? `Boosts ${n} tower${n > 1 ? 's' : ''}` : 'No tower near enough yet')(g.towers.filter(t => helps(seat(r), t, t.k)).length) : holding === 'forge' ? `Its rocks cover ${Math.round(gateOf(g, seat(r)) * 100 / g.len)}% of the path` : holding === 'ram' ? 'Ships launch from the station' : holding === 'repair' ? 'Reaches every tower' : holding === 'mine' ? `Up to ${TOWERS.mine.pay[0] * TOWERS.mine.loads} credits a wave` : `Covers ${Math.round(reach(g, holding, cur) * 25 / g.len)}% of the path`; tx.font = '600 14px "Barlow Semi Condensed",sans-serif'; tx.textAlign = 'center'; const w = tx.measureText(s).width + 16; tx.fillStyle = 'rgba(12,16,22,.85)'; tx.fillRect(x - w / 2, y - 16, w, 22); tx.fillStyle = '#dcebff'; tx.fillText(s, x, y); }
+      if (ok) { const [x, y] = tag(r.x, perch(r) + 1.25, r.z), s = holding === 'boost' ? (n => n ? `Boosts ${n} tower${n > 1 ? 's' : ''}` : 'No tower near enough yet')(g.towers.filter(t => helps(seat(r), t, t.k)).length) : holding === 'forge' ? `Its rocks cover ${Math.round(gateOf(g, seat(r)) * 100 / g.len)}% of the path` : holding === 'ram' ? 'Rockets launch from the station' : holding === 'repair' ? 'Reaches every tower' : holding === 'mine' ? `Up to ${TOWERS.mine.pay[0] * TOWERS.mine.loads} credits a wave` : `Covers ${Math.round(reach(g, holding, cur) * 25 / g.len)}% of the path`; tx.font = '600 14px "Barlow Semi Condensed",sans-serif'; tx.textAlign = 'center'; const w = tx.measureText(s).width + 16; tx.fillStyle = 'rgba(12,16,22,.85)'; tx.fillRect(x - w / 2, y - 16, w, 22); tx.fillStyle = '#dcebff'; tx.fillText(s, x, y); }
     }
     halo2.visible = true; halo2.position.set(r.x, perch(r) + .05, r.z);
   }
@@ -440,7 +443,8 @@ function draw(dt) { if (thrift) { sun.shadow.autoUpdate = false; if (odd++ % 2 =
     else { let a = Math.atan2(y - H * .45, x - W / 2); if (!ok) a += Math.PI; const s = Math.min((W / 2 - 24) / Math.max(.001, Math.abs(Math.cos(a))), H * .15 / Math.max(.001, Math.abs(Math.sin(a)))), ex = W / 2 + Math.cos(a) * s, ey = H * .45 + Math.sin(a) * s, left = ex < W / 2;
       tx.save(); tx.translate(ex, ey); tx.rotate(a); tx.fillStyle = '#ff9a4a'; tx.beginPath(); tx.moveTo(9, 0); tx.lineTo(-5, -7); tx.lineTo(-2, 0); tx.lineTo(-5, 7); tx.fill(); tx.restore(); tx.font = '600 14px "Barlow Semi Condensed",sans-serif'; tx.textAlign = left ? 'left' : 'right'; tx.shadowColor = '#000'; tx.shadowBlur = 5; tx.fillStyle = '#ffd9b8'; tx.fillText(text, ex + (left ? 16 : -16), ey + 5); tx.shadowBlur = 0; }
   }
-  if (mode === 'play' && !holding) { for (const b of m0.bodies) label(b.x, b.y, b.z, b.name, b.r * .75 * near(b)); label(station.position.x, station.position.y, station.position.z, 'Station', .9 * near(station.position)); }
+  if (mode === 'play' && !holding) { for (const b of m0.bodies) label(b.x, b.y, b.z, b.name, b.r * .75 * near(b)); label(station.position.x, station.position.y, station.position.z, !rocketKnown && !g.guest && busy(g) ? 'Station: tap for a rocket' : 'Station', .9 * near(station.position)); }
+  if (mode === 'play' && isBase(sel)) { const f = rocketTarget(g); if (f) aimMark(f); } for (const u of mode === 'play' ? g.rockets : []) if (u.f) aimMark(u.f);
   onGPU ? GPU.run(run, clock, dotMat.uniforms.px.value) : sendDots(); present();
 }
 
@@ -526,6 +530,8 @@ function events() {
     if (e.e === 'scramble') { lum.add('gate', e, .8, .4, [.6, 1.5, 4], .8); ring3(e, .9, .45, '#58b4ff'); burst(e, 20, 2, rgb.blue, .5, .1); flash(e, .9, .15); fx('launch', e, 1, 1, 'scramble'); }
     if (e.e === 'grip') fx('zap', e, 1.4, .45, 'grip');
     if (e.e === 'sway') { lum.add('gate', e, 1.7, .6, [3, .7, 2.4], .8); lum.add('streak', e, 2.2, .35, [2.6, .7, 2.2], .6, .3); burst(e, 34, 2.2, [2.4, .5, 1.9], .7, .1); ring3(e, 1.1, .5, '#ff8ae6'); if (e.pay) bits.push({ k: 'text', x: e.x, y: e.y + .2, z: e.z, s: '+' + e.pay, life: 1, t: 1 }); fx('mend', e, 1.1, .62, 'sway'); if (e.k === 'boss') { if (mode === 'play') say('The mothership is yours now, for good.'); } else if (mode === 'play' && !swayTold) { swayTold = true; say(`That ${FOES[e.k].name[0]} is yours for good now. It hunts the others until its hull gives out.`); } if (sel && sel.ours) unpick(); }
+    if (e.e === 'heavy') { lum.add('gate', e, 1.5, .7, [3.4, 1.7, .6], .8); ring3(e, 1.4, .6, '#ffb060'); burst(e, 60, 2.4, rgb.fire, .8, .13); burst(e, 30, 1.2, rgb.ember, 1.1, .2); flash(e, 1.5, .25); bits.push({ k: 'text', x: e.x, y: e.y + .5, z: e.z, s: '−1 core', life: 1.2, t: 1.2 }); fx('launch', e, 1.6, .7, 'heavy'); }
+    if (e.e === 'heavyhit') { boom(e, 2, 1.7); burst(e, 80, 4, rgb.fire, .9, .13); burst(e, 30, 1.6, rgb.ember, 1.2, .26); ring3(e, e.r * 1.3, .6); flash(e, 2.6, .35); shove(e, 2.2, 1.2); lum.add('impact', e, 3, .6, [3, 1.3, .4], .6); lum.add('streak', e, 4, .5, [3, 1.6, .8], .6, .25); warp(e, 2.6, .5, .013); fx('boomS', e, 1.5, .75, 'heavy-hit'); }
     if (e.e === 'ram') { lum.add('impact', e, .9, .35, [2, 2, 3.4], 1.2); burst(e, 14, 3, rgb.gold, .4, .08); flash(e, .8, .1); fx('boomS', e, .8, 1.2, 'ram'); }
     if (e.e === 'lay') { fx('lay', e.t); flash(e.t, .4, .08); }
     if (e.e === 'splat' && e.cold) { burst(e, 34, 2.2, rgb.ice, .9, .11); ring3(e, e.r * 1.3, .55, '#7fd4ff'); }
@@ -565,11 +571,15 @@ function load(s) {
 // ---------- Screens ----------
 let hintT = 0;
 const say = s => { $('hint').textContent = s; hintT = 5; }, HINT = 'Pick a tower, then an asteroid to build it on. Tap the orange arrow above a tower to upgrade it.';
-const isTower = o => o && o.rock !== undefined;
+const isTower = o => o && o.rock !== undefined, isBase = o => !!o && o.base === true;
+let rocketKnown = store.get('rocket', false);
+{ const warm = mesh(bake([part(new T.BoxGeometry(.002, .002, .002), '#fff')]), rimed); warm.frustumCulled = false; scene.add(warm); setTimeout(() => scene.remove(warm), 8000); }      // builds the frost shader early, so the first frozen tower doesn't stall the picture
+function aimMark(f) { const [x, y, ok] = tag(f.x, f.y, f.z); if (!ok) return; const q = 13 + FOES[f.k].r * 14; tx.strokeStyle = '#ff8436'; tx.lineWidth = 2; tx.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { tx.moveTo(x + a * q, y + b * (q - 7)); tx.lineTo(x + a * q, y + b * q); tx.lineTo(x + a * (q - 7), y + b * q); } tx.stroke(); }      // brackets around the enemy a rocket will hit
+function fire() { const no = rocketStop(g); if (no) return say(no + '.'); launchRocket(g); if (!rocketKnown) store.set('rocket', rocketKnown = true); say(`Rocket launched for one core cell. ${g.lives} left.`); keep(); }
 function show() {
   const play = mode === 'play', phone = onPhone(); $('menu').hidden = play; $('bar').hidden = !play; $('props').hidden = !play || !sel; $('dock').hidden = !play || (phone && !!sel); $('hint').hidden = !play || (phone && !!sel);
   if (sel) $('props').classList.toggle('left', !phone && tag(sel.x, sel.y, sel.z)[0] > innerWidth - 330);
-  $('up').hidden = $('sell').hidden = !isTower(sel) && !isPad(sel); $('follow').hidden = isPad(sel); $('specials').hidden = !isTower(sel) || !specialCost(sel); $('aim').hidden = !isTower(sel) || !TOWERS[sel.k].dmg || sel.k === 'layer' || sel.k === 'ram' || sel.k === 'pulse' || sel.k === 'forge'; $('follow').setAttribute('aria-pressed', following); rowsWas = '';
+  $('up').hidden = $('sell').hidden = !isTower(sel) && !isPad(sel); if (isBase(sel)) $('up').hidden = false; $('follow').hidden = isPad(sel) || isBase(sel); $('specials').hidden = !isTower(sel) || !specialCost(sel); $('aim').hidden = isBase(sel) ? false : !isTower(sel) || !TOWERS[sel.k].dmg || sel.k === 'layer' || sel.k === 'ram' || sel.k === 'pulse' || sel.k === 'forge'; $('follow').setAttribute('aria-pressed', following); rowsWas = '';
 }
 function unpick() { sel = null; site = -1; following = false; show(); }
 function begin(m, q) {
@@ -685,6 +695,10 @@ function act(i, x, y, again, touch) {
   if (pick && near2(stars3, pick) < near2(badges, badgeAt(x, y))) { sel = pick; return show(); }
   const quick = !holding && x !== undefined && badgeAt(x, y); if (quick) { if (levelUp(quick)) say(`${TOWERS[quick.k].name} is now level ${quick.l + 1}.`); return show(); }
   const t = towerOn(g, i); if (holding && i >= 0 && !t) return build(i, again);
+  if (!holding && x !== undefined) {     // the station, unless a tower, a rock or a ship is closer to the finger
+    const s = station.position, off = o => { const [a, b, ok] = tag(o.x, o.y, o.z); return ok ? Math.hypot(a - x, b - y) : 1e9; }, far = off(s), rock3 = g.rt.rocks[i], foe3 = foeAt(x, y);
+    if (far < Math.max(28, 900 / cam.position.distanceTo(s)) && !(rock3 && off(rock3) < far) && (far < 18 || !foe3 || far < off(foe3))) { sel = { base: true, x: s.x, y: s.y, z: s.z }; following = false; site = -1; return show(); }
+  }
   const f = !holding && x !== undefined && foeAt(x, y); if (f || t) { sel = f || t; holding = null; following = following && !!sel; return show(); }
   if (!holding && free(g, i) && !(isPad(sel) && sel.pad === i)) { sel = padOf(i); following = false; site = -1; return show(); }
   if (holding) drop(); unpick();
@@ -702,10 +716,10 @@ function autoUpgrade(dt) {
 }
 $('autoup').onclick = () => { autoUp = !autoUp; upRest = .8; store.set('autoup', autoUp); say(autoUp ? 'Auto upgrade is on. Spare credits go into your towers. You still choose the special powers.' : 'Auto upgrade is off.'); };
 function levelUp(t, self) { const was = makes(t.l); if (upgrade(g, t)) { if (t.k === 'forge' && makes(t.l) !== was) say(`The forge makes ${SENDS[makes(t.l)].name[1]} now.`); fx('upgrade', t, self ? .5 : 1); burst(t, 40, 2, rgb.gold, .7, .08); keep(); return true; } if (upCost(t)) say(`This upgrade needs ${upCost(t) - g.coins} more credits.`); return false; }
-$('up').onclick = () => { if (isPad(sel)) { const i = sel.pad; unpick(); site = i; say('Pick the tower to build here.'); } else if (isTower(sel)) levelUp(sel); };
+$('up').onclick = () => { if (isBase(sel)) fire(); else if (isPad(sel)) { const i = sel.pad; unpick(); site = i; say('Pick the tower to build here.'); } else if (isTower(sel)) levelUp(sel); };
 for (const n of [1, 2]) $('sp' + n).onclick = () => { if (!isTower(sel) || !special(g, sel, n)) return; const q = SPECIALS[sel.k][n - 1]; say(`${TOWERS[sel.k].name}: ${q.name}. ${q.tip}.`); fx('upgrade', sel, 1.2, .8, 'special'); burst(sel, 60, 2.4, rgb.blue, .8, .09); keep(); show(); };
 $('sell').onclick = () => { if (isPad(sel)) return padSell(sel.pad); if (!isTower(sel)) return; sell(g, sel); unpick(); keep(); };
-$('aim').onclick = () => { if (isTower(sel)) { sel.aim = (sel.aim + 1) % 4; sel.tgt = null; keep(); } };
+$('aim').onclick = () => { if (isBase(sel)) { g.hunt = g.hunt === 'nearest' ? 'strongest' : 'nearest'; } else if (isTower(sel)) { sel.aim = (sel.aim + 1) % 4; sel.tgt = null; keep(); } };
 $('follow').onclick = () => { if (!sel) return; following = !following; view.zoom = 1; show(); };
 $('next').onclick = ev => { if (mode !== 'play' || !$('end').hidden || learn.hold(ev) || guest.hold(ev)) return; const e = earlyBonus(g); keep(true); if (callWave(g)) { paused = false; fx('braam', null, g.wave % 5 ? .5 : 1, g.wave % 5 ? 1.12 : .9, 'horn'); cue(g.wave === g.total ? 'lastwave' : 'wave'); say(e ? `Early call. ${e} bonus credits.` : `Wave ${g.wave} is coming.`); } };
 $('pause').onclick = () => { if (mode === 'play') paused = !paused; };
@@ -743,7 +757,10 @@ function labels() {
   $('c-pad').classList.toggle('on', !!laying); $('c-pad').classList.toggle('poor', g.coins < PAD.cost);
   if (!sel) return; const r = Math.round; let rows;
   if (isPad(sel)) { if (!free(g, sel.pad)) return unpick(); put('pname', g.rt.rocks[sel.pad].made ? 'Artificial platform' : 'Empty asteroid'); if (padShown !== sel) { padShown = sel; padInfo = padRows(sel.pad); } rows = padInfo; put('up', 'Build a tower here'); $('up').disabled = false; put('sell', `Sell for ${padSale(g, sel.pad)}`); }
-  else if (isTower(sel)) {
+  else if (isBase(sel)) {
+    const no = rocketStop(g), f = rocketTarget(g), n = f && HEAVY.dmg * tough(f); put('pname', 'Station'); rows = [['Core cells', `${g.lives} of 20`], ['Rocket aims at', f ? FOES[f.k].name[0] : 'nobody yet']]; if (f) rows.push(['Hull', `${r(f.hp)}`], ['Rocket takes', n >= f.hp ? 'all of it' : `${r(n)}`]); if (g.rockets.length) rows.push(['On the way', g.rockets.length]);
+    put('up', no || 'Launch a rocket for 1 cell'); $('up').disabled = !!no; put('aim', `Aim: ${g.hunt}`);
+  } else if (isTower(sel)) {
     const s = live(g, sel), u = upCost(sel), v = u && live(g, sel, sel.l + 1), by = helper(g, sel), pc = n => r(n * 100) + '%', to = (a, b) => u && a !== b ? `${a} → ${b}` : a;
     put('pname', TOWERS[sel.k].name); if (sel.k === 'boost') { const q = n => `+${pc(n)}`; rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Damage', to(q(s.boost), v && q(v.boost))], ['Cooldown', to('−' + pc(s.boost), v && '−' + pc(v.boost))], ['Range', to(q(s.boost), v && q(v.boost))], ['Reaches', to(s.aura.toFixed(1), v && v.aura.toFixed(1))], ['Towers helped', g.towers.filter(t => helps(sel, t, t.k)).length]]; } else if (sel.k === 'repair') rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Repair drones', to(s.squad, v && v.squad)], ['Core cell every', to(r(TOWERS.repair.mend / s.squad / (s.weld || 1)) + ' s', v && r(TOWERS.repair.mend / v.squad / (v.weld || 1)) + ' s')], ['Reach', 'whole map']]; else if (sel.k === 'mine') { const b = TOWERS.mine; rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Credits a load', to(loadPay(sel), u && loadPay(sel, sel.l + 1))], ['Most a wave', to(loadPay(sel) * b.loads, u && loadPay(sel, sel.l + 1) * b.loads)], ['Loads left', (busy(g) && sel.loads) || 0], ['Earned so far', sel.earned || 0]]; } else if (sel.k === 'ram') rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Ship hull', to(r(s.dmg), r(v.dmg))], ['Ship every', to((1 / s.rate).toFixed(1) + ' s', v && (1 / v.rate).toFixed(1) + ' s')], ['Ships flying', g.rams.length], ['Reach', 'whole path']]; else if (sel.k === 'forge') { const n = l => { const q = SENDS[makes(l)].name[0]; return q[0].toUpperCase() + q.slice(1); }; rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Makes', to(n(sel.l), u && n(sel.l + 1))], ['Hull', to(r(s.dmg), v && r(v.dmg))], ['One every', to((1 / s.rate).toFixed(1) + ' s', v && (1 / v.rate).toFixed(1) + ' s')], ['On the path', g.sent.filter(o => o.s && o.k !== 'shard').length], ['Covers', pc(gateOf(g, sel) / g.len) + ' of the path']]; } else if (sel.k === 'mind') rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Turns hulls up to', to(r(s.dmg), v && r(v.dmg))], ['Motherships up to', to(r(s.dmg * BOSS_HULL), v && r(v.dmg * BOSS_HULL))], ['One every', to((1 / s.rate + HOLD).toFixed(1) + ' s', v && (1 / v.rate + HOLD).toFixed(1) + ' s')], ['On your side now', g.turned.length], ['Turned so far', sel.won || 0], ['Range', to(s.range.toFixed(1), v && v.range.toFixed(1))]]; else if (sel.k === 'layer') rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Damage', to(r(s.dmg), r(v.dmg))], ['Mines out', `${g.mines.filter(m => m.home === sel).length} of ${MOST_MINES}`], ['New mine every', to((1 / s.rate).toFixed(1) + ' s', v && (1 / v.rate).toFixed(1) + ' s')], ['Range', to(s.range.toFixed(1), v && v.range.toFixed(1))]]; else rows = [['Level', to(sel.l + 1, sel.l + 2)], sel.k === 'laser' ? ['Burn a second', to(r(s.dmg), r(v.dmg))] : ['Damage', to(r(s.dmg), r(v.dmg))], sel.k === 'laser' ? ['Heat', r(sel.heat * 100) + '%'] : sel.k === 'sling' || sel.k === 'pulse' ? ['Cooldown', to((1 / s.rate).toFixed(2) + ' s', v && (1 / v.rate).toFixed(2) + ' s')] : ['Shots a second', to(s.rate.toFixed(1), v && v.rate.toFixed(1))], ['Range', to(s.range.toFixed(1), v && v.range.toFixed(1))]];
     if (sel.frozen > 0) rows.splice(1, 0, ['Frozen for', sel.frozen.toFixed(1) + ' s']); if (s.squad && sel.k !== 'repair') rows.push(['Units', to(s.squad, v && v.squad)]); if (s.push) rows.push(['Hits', 'all in range']); if (s.thru) rows.push(['Goes through', `${s.thru} enemies`]); if (s.slow) rows.push(['Slows by', to(r(s.slow * 100) + '%', r(v.slow * 100) + '%')]); if (TOWERS[sel.k].splash) rows.push(['Blast size', to(s.splash.toFixed(1), v && v.splash.toFixed(1))]);

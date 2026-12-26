@@ -137,7 +137,7 @@ fn gas(a:f32,r:f32,t:f32)->f32{let s=a-t*2.6/pow(r,1.5);return fbm(vec3f(cos(s)*
     shader: (name, p) => build(name, CODE[name], p, [NOISE, RAYLIB]),
     cook: (body, i) => build('cook' + i, `let vUv=suv;let d=dirOf(vUv);var c=vec3f(0.);${G(body)} return vec4f(c,1.);`, { depthTest: false, depthWrite: false }, [NOISE], { suv: 1 }),
     blit(mat, target) { quad.material = mat; gl.setRenderTarget(target); quad.render(gl); gl.setRenderTarget(null); },
-    lit(m, kind, S) {                    // the same surfaces as SKIN in kit.js; lamp-coloured parts give off light and stay clean
+    lit(m, kind, S, cold) {                    // the same surfaces as SKIN in kit.js; lamp-coloured parts give off light and stay clean
       const { vec2, texture, mix, smoothstep, dot, cross, dFdx, dFdy, positionView: at, faceDirection } = L, mark = L.attribute('glow', 'float'), lamp = mark.max(0), solar = mark.negate().max(0), paint = mark.abs().oneMinus(), own = L.attribute('color', 'vec3'), obj = L.varying(L.positionGeometry), [A, B] = S.maps;
       const w0 = L.varying(L.normalGeometry).normalize().abs().add(.001).pow(vec3(kind === 'hull' ? 10 : 4)), w = w0.div(w0.x.add(w0.y).add(w0.z)).toVar(), p = obj.mul(S.size);
       const slopeAt = (p, w) => { const x = texture(A, p.zy).rgb.toVar(), y = texture(A, p.xz).rgb.toVar(), z = texture(A, p.xy).rgb.toVar(), a = x.xy.mul(2).sub(1), b = y.xy.mul(2).sub(1), c = z.xy.mul(2).sub(1); return vec4(b.x.mul(w.y).add(c.x.mul(w.z)), a.y.mul(w.x).add(c.y.mul(w.z)), a.x.mul(w.x).add(b.y.mul(w.y)), x.z.mul(w.x).add(y.z.mul(w.y)).add(z.z.mul(w.z))); };
@@ -151,6 +151,12 @@ fn gas(a:f32,r:f32,t:f32)->f32{let s=a-t*2.6/pow(r,1.5);return fbm(vec3f(cos(s)*
         const cq = obj.zy.mul(vec2(14, 11)), ce = cq.fract().sub(.5).abs(), cf = L.fwidth(cq), wire = smoothstep(cf.x.oneMinus().sub(.53), cf.x.add(.47), ce.x).max(smoothstep(cf.y.oneMinus().sub(.54), cf.y.add(.46), ce.y)), cell = dot(cq.floor(), vec2(12.99, 78.23)).sin().mul(43758.5).fract();
         col = mix(col, mix(vec3(.012, .022, .06).mul(cell.mul(.7).add(.7)), vec3(.3, .32, .36), wire.mul(.7)), solar);
         m.roughnessNode = mix(rough, tone.g.mul(1.02).sub(worn.mul(.16)).clamp(.16, 1), paint).mul(solar.oneMinus()).add(solar.mul(.2)); m.metalnessNode = mix(float(m.metalness), .95, worn); glowing = glowing.add(vec3(1, .72, .36).mul(win).mul(2.2));
+        if (cold) {                      // the same frost as RIME in kit.js
+          const ice = uniform(1).onObjectUpdate(f => f.object?.ice ?? 1), iceAt = (t, p) => texture(t, p.zy).rgb.mul(w.x).add(texture(t, p.xz).rgb.mul(w.y)).add(texture(t, p.xy).rgb.mul(w.z)), iq = obj.mul(1.9).add(.13), ia = iceAt(cold[0], iq).toVar(), ib = iceAt(cold[1], iq).toVar(), ic = iceAt(cold[1], obj.mul(.8).add(.4)), upward = L.varying(L.normalGeometry).normalize().y.mul(.5).add(.5).toVar();
+          const rime = smoothstep(0, .5, ice.mul(1.02).sub(1).add(ic.r.mul(.75).add(upward.mul(.3)).add(ib.b.mul(.2)).clamp(0, 1))).mul(smoothstep(0, .15, ice)).toVar();
+          col = mix(col.mul(mix(vec3(1), vec3(.5, .72, .95), ice)), mix(vec3(.2, .46, .66).mul(ib.r.mul(2).pow(1.3)), vec3(.86, .94, 1), ib.b.mul(.8).add(upward.mul(.35)).clamp(0, 1)), rime.mul(.92)); slope = mix(slope, vec4(ia.mul(2).sub(1).mul(1.3), slope.w), rime.mul(.8)).toVar();
+          m.roughnessNode = mix(m.roughnessNode, ib.g.mul(.8).clamp(.12, .6), rime); m.metalnessNode = m.metalnessNode.mul(rime.oneMinus()); glowing = glowing.mul(ice.mul(.85).oneMinus()).add(vec3(.1, .34, .62).mul(ice).mul(facing.oneMinus().pow(2.5).mul(.75).add(.12)));
+        }
       } else if (kind === 'rock') { col = own.mul(tone.r.mul(2).pow(1.35)); col = mix(col, col.mul(vec3(1.12, .97, .84)), tone.b); m.roughnessNode = tone.g.mul(1.02).clamp(.4, 1); }
       else { col = mix(own.mul(tone.r.mul(2).pow(1.5)).mul(.8), vec3(.8, .9, .97), tone.b.mul(.75)); m.roughnessNode = tone.g.clamp(.06, 1); base = base.mul(mix(tone.r.mul(2.2), .35, tone.b)); }
       m.vertexColors = false; m.colorNode = col.mul(mix(1, slope.w, paint.mul(.55))); m.emissiveNode = glowing.add(base); m.aoNode = open;

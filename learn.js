@@ -53,7 +53,7 @@ body.learning #cast{display:none}#lends{display:flex;justify-content:space-betwe
     if (s.stage === 'place') { say(`Build your ${TOWERS[l.plans[s.plan].tower].name.toLowerCase()} first.`); return true; }
     if (s.stage === 'guess') { guess(l); return true; }
     if (s.stage === 'change' && shape() === s.was && !e?.isTrusted) { say('Change one thing first, then start the wave.'); return true; }
-    saves.wave = copy(pack()); s.stage = 'run'; s.lives = g.lives; s.track = Object.fromEntries(l.guess.of.map(k => [k, { far: 0, through: 0, at: [] }])); return false;
+    saves.wave = copy(pack()); s.stage = 'run'; s.lives = g.lives + g.spent; s.track = Object.fromEntries(l.guess.of.map(k => [k, { far: 0, through: 0, at: [] }])); return false;
   };
   api.see = e => {                         // every event of the battle passes here
     if (mode !== 'play') return; const l = flying();
@@ -113,7 +113,7 @@ body.learning #cast{display:none}#lends{display:flex;justify-content:space-betwe
   }
   const cells = n => n === 1 ? '1 core cell lost' : `${n || 'no'} core cells lost`;
   async function look(l, fell) {           // what happened, next to what was guessed
-    const s = g.L, mine = open(), real = outcome(l, s), lost = s.lives - g.lives, far = Math.max(...l.guess.of.map(k => s.track[k].far)), old = s.tries.at(-1), first = !s.tries.length, simple = level() === 'explorer';
+    const s = g.L, mine = open(), real = outcome(l, s), lost = s.lives - g.lives - g.spent, far = Math.max(...l.guess.of.map(k => s.track[k].far)), old = s.tries.at(-1), first = !s.tries.length, simple = level() === 'explorer';
     s.stage = 'over'; s.tries.push({ plan: s.plan, change: s.change || '', lost, far }); const other = 1 - s.plan, untried = !s.tries.some(t => t.plan === other) && !!saves.ask;
     const won = many(l.guess.of[Math.max(0, real)]), total = l.guess.of.map(k => `${cap(many(k))}: ${s.track[k].at.length - s.track[k].through} of ${s.track[k].at.length} stopped.`).join(' ');
     sky.append(strip(l, s), el('div', { id: 'lends' }, el('span', { textContent: 'They start here' }), el('span', { textContent: 'Our station' })), el('p', { textContent: `You guessed the ${many(l.guess.of[s.guess])}. ${real < 0 ? 'Both came just as close' : `The ${won} came closest`}. ${cap(cells(lost))}.` }), ...(simple ? [] : [el('p', { textContent: `Each dot is where one was stopped, and a red cross is one that got through. ${total}` })]));
