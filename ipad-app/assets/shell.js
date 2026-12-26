@@ -112,14 +112,15 @@ for (const name of ['SpeechRecognition', 'webkitSpeechRecognition']) {
   const note = () => {
     const now = performance.now(), seconds = (now - since) / 1e3; since = now;
     if (document.hidden) { frames = longest = busy = 0; waits = []; clock = null; return; }
-    const fps = Math.round(frames / seconds), longestGapMs = Math.round(longest), workMs = +(busy / Math.max(1, frames)).toFixed(1), quality = read('quality'), scene = window.sceneNote, gpuMs = waits.length ? +waits.sort((a, b) => a - b)[waits.length >> 1].toFixed(1) : null; waits = [];
-    table.push([Math.round(now / 6e4), fps, longestGapMs, workMs, gpuMs, quality, scene]); if (table.length > 90) table.shift();
+    const fps = Math.round(frames / seconds), longestGapMs = Math.round(longest), workMs = +(busy / Math.max(1, frames)).toFixed(1), quality = read('quality'), scene = window.sceneNote, share = k => waits.length ? +waits[Math.floor((waits.length - 1) * k)].toFixed(1) : null;
+    waits.sort((a, b) => a - b); const gpuMs = share(.5), gpuSlowMs = share(.95); waits = [];      // the middle one, and what one picture in twenty exceeds
+    table.push([Math.round(now / 6e4), fps, longestGapMs, workMs, gpuMs, gpuSlowMs, quality, scene]); if (table.length > 90) table.shift();
     parent.__health = JSON.stringify({
       version: document.getElementById('ver')?.textContent, minutes: Math.round(performance.now() / 6e4),
       graphics: read('onGPU') ? 'WebGPU' : 'WebGL', lost: localStorage.getItem('orbit-gfxlost'), chosen: localStorage.getItem('orbit-gfx'), notStarted: localStorage.getItem('orbit-gfxwhy'),
-      fps, longestGapMs, workMs, gpuMs, quality, detail: read('gl.getPixelRatio()'), scene,
+      fps, longestGapMs, workMs, gpuMs, gpuSlowMs, quality, detail: read('gl.getPixelRatio()'), scene,
       videoDecoder: 'VideoDecoder' in window, faceRetries: read('Decoded.retries'), faceProblem: read('Decoded.why'), clipTrouble: read('CrewCall.trouble'), sound: sound(), speech: 'webkitSpeechRecognition' in window, said,
-      table: { columns: 'minute, fps, longestGapMs, workMs, gpuMs, quality, scene', rows: table },
+      table: { columns: 'minute, fps, longestGapMs, workMs, gpuMs, gpuSlowMs, quality, scene', rows: table },
     });
     frames = longest = busy = 0;
   };
