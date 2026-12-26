@@ -32,6 +32,9 @@ Always: `"format": 1`, `"id"` (the folder's name: a-z, 0-9 and -), `"title"`, `"
 - Maps: Ringed giant, Lava world, Black hole, Earth orbit (the exact names are in `MAPS` in sim.js). Towers: blaster, cryo, missile, pulse, sling, boost, laser, bay, layer, ram, repair, mine. Enemies: scout, fighter, tank, carrier, boss, rock, chunk, shard, ice, comet.
 - Progress, stars, the saved battle, the choice at the end and read records are kept for each story.
 
+- A mission may carry `guest`: someone near the station who does not like noise. `{name, limit, need, scared, close, away}`. `limit` is the noise it can bear at one time, `need` the quiet seconds of battle until it is all the way there. Each kind of tower has a noise from 0 to 3 while it fires (`NOISE` in sim.js), and the build cards show it. Too much sends the guest back, and quiet brings it closer again. It is never hurt, and stars do not depend on it. `scared` is a line for the first loud moment. `close` or `away` (lists of lines) comes in front of the outro, depending on where the guest is at the end. Scene lines may use the camera `guest`. The only look so far is a little whale.
+- A mission may carry `asks`: questions between waves, never after the last. `[{after, set, before, line, options: [{label, value, then, radio}]}]`. `after` is the wave, `line` the question as `[who, words]`, `then` the lines that follow an answer, and `radio` lines for later waves of this battle, as in a mission. The answer is kept for the story under the name in `set`, and `guest.memory()` gives all of them.
+
 ## Going live
 
 `node tools/release.js . <empty folder>` makes the folder that goes live. It joins the clips of each pack into a few files (`reel-1.mp4`, with the places in the live pack.json under `reels`), because the live page may hold only 512 files. Always edit the separate clips here, never the reels.

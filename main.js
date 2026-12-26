@@ -287,7 +287,7 @@ function draw(dt) {
     dummy.position.set(b.x, b.y, b.z); dummy.rotation.set(b.t * 5 + b.w, b.w * 2 + b.t * 3, 0); dummy.scale.set(.19, .16, .18); dummy.updateMatrix(); slung.setMatrixAt(rocks3, dummy.matrix); slung.setColorAt(rocks3++, b.s.slow ? tint.setRGB(.7, 1.5, 2.4) : tint.setRGB(1.25, 1.1, 1));
     if (run && !calm) { emit(b.x, b.y, b.z, 0, 0, 0, ...(b.s.slow ? rgb.ice.map(v => v * .35) : [.5, .36, .24]), .55, .13); if (R() < .6) emit(b.x + (R() - .5) * .2, b.y + (R() - .5) * .2, b.z + (R() - .5) * .2, b.vx * .2, b.vy * .2, b.vz * .2, ...rgb.ember.map(v => v * .7), .4, .05); }
   } slung.count = rocks3; slung.instanceMatrix.needsUpdate = true; slung.instanceColor.needsUpdate = true;
-  waves3.done(); hoops.done(); drawLinks(run);
+  waves3.done(); hoops.done(); drawLinks(run); guest.draw(run);
   beams.done(); shells.done(); orbs.done();
 
   const n = {}; for (const k in FOES) n[k] = 0;
@@ -448,7 +448,7 @@ const flash = (o, r, life) => { if (!calm) bits.push({ k: 'flash', x: o.x, y: o.
 function shatter(e, n, v, size, c) { if (calm) return; for (let i = 0; i < n; i++) { const u = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - u * u), s = v * (.3 + R()), life = .9 + R() * 1.2; bits.push({ k: 'chip', x: e.x, y: e.y, z: e.z, vx: q * Math.cos(a) * s + (e.dx || 0), vy: u * s + (e.dy || 0), vz: q * Math.sin(a) * s + (e.dz || 0), r: size * (.3 + R() * R()), c, life, t: life }); } }
 function events() {
   for (const e of g.ev) {
-    learn.see(e); choices.see(e);
+    learn.see(e); choices.see(e); guest.see(e);
     if (e.e === 'fire') { if (e.t && e.k !== 'bay') { const t = e.t, o = { x: t.x + t.ax * .45, y: t.y + t.ay * .45, z: t.z + t.az * .45 }; flash(o, e.k === 'missile' ? .9 : .55, .09); burst(o, 3, 1.5, e.k === 'cryo' ? rgb.ice : rgb.fire, .2, .07, t.ax * 2, t.ay * 2, t.az * 2); } fx({ blaster: 'blaster', missile: 'missile', bay: 'zap', cryo: 'cryo', sling: 'lay' }[e.k] || 'zap', e.t || e, e.k === 'sling' ? 2 : 1, e.k === 'sling' ? .7 : 1); }
     if (e.e === 'strafe') { const l = dist(e.t, e), o = { x: e.t.x + (R() - .5) * .5, y: e.t.y + .2 + R() * .4, z: e.t.z + (R() - .5) * .5 }; bits.push({ k: 'bolt', x: e.x, y: e.y, z: e.z, vx: (o.x - e.x) / l * 15, vy: (o.y - e.y) / l * 15, vz: (o.z - e.z) / l * 15, life: l / 15, t: l / 15, free: true, end: o }); fx('zap', e, .8, .75); continue; }
     if (e.e === 'pulse') { flash(e, 1.3, .16); burst(e, 26, 3.4, [2.1, 1.1, 3.4], .4, .09); warp(e, e.r * 1.5, .5, .02); shove(e, e.r, 1); fx('pulse', e); }
@@ -485,11 +485,11 @@ function events() {
 }
 
 // ---------- Saving: the state between waves ----------
-const pack = () => ({ q: g.q, oi: g.oi || 0, m: g.m, coins: g.coins, lives: g.lives, wave: g.wave, won: g.won, l: g.L, sold: g.sold || 0, gone: g.rt.rocks.flatMap((r, i) => r.gone ? [i] : []), made: g.rt.rocks.flatMap((r, i) => r.made ? [[i, r.x, r.y, r.z]] : []), towers: g.towers.map(t => [t.k, t.rock, t.l, t.aim, t.spent, t.earned || 0, t.sp || 0]) });
+const pack = () => ({ q: g.q, oi: g.oi || 0, m: g.m, coins: g.coins, lives: g.lives, wave: g.wave, won: g.won, l: g.L, near: g.guest?.near, asked: g.asked, sold: g.sold || 0, gone: g.rt.rocks.flatMap((r, i) => r.gone ? [i] : []), made: g.rt.rocks.flatMap((r, i) => r.made ? [[i, r.x, r.y, r.z]] : []), towers: g.towers.map(t => [t.k, t.rock, t.l, t.aim, t.spent, t.earned || 0, t.sp || 0]) });
 function keep(now) { if (mode === 'play' && (now || !busy(g)) && !g.over) store3(pack()); }
 function store3(s) { if (g.q === undefined) store.set('save', saved = s); else store.set(mine('tsave'), savedTale = s); }   // story and free play each keep their own save
 function load(s) {
-  begin(s.m, s.q); Object.assign(g, { oi: s.oi || 0, coins: s.coins, lives: s.lives, wave: s.wave, won: s.won, L: s.l, sold: s.sold || 0 });
+  begin(s.m, s.q); Object.assign(g, { oi: s.oi || 0, coins: s.coins, lives: s.lives, wave: s.wave, won: s.won, L: s.l, asked: s.asked || {}, sold: s.sold || 0 }); if (g.guest && s.near >= 0) g.guest.near = s.near;
   for (const [i, x, y, z] of s.made || []) g.rt.rocks[i] = { x, y, z, r: PAD.r, turn: 0, look: 0, made: true }; for (const i of s.gone || []) if (g.rt.rocks[i]) g.rt.rocks[i].gone = true; setRocks();
   g.towers = s.towers.filter(t => g.rt.rocks[t[1]]).map(([k, i, l, aim, spent, earned, sp]) => makeSeat(g, k, i, { l, aim, spent, earned, sp })); stockMines(g); store3(s); say(`Welcome back. Wave ${s.wave + 1} is next.`);
 }
@@ -509,8 +509,8 @@ function begin(m, q) {
   if (q === undefined) store.set('map', m); deal(); show(); setField(); hintT = 0; $('hint').textContent = HINT;
 }
 const allowed = k => g.q === undefined || STORY_TOOLS[g.q].includes(k);
-function deal() { const n = KINDS.filter(k => { const ok = allowed(k); $('c-' + k).hidden = !ok; $('c-' + k).classList.toggle('fresh', g.q !== undefined && g.q > 0 && STORY[g.q].fresh.includes(k)); return ok; }).length; $('cards').style.setProperty('--n', n + 1); $('cards').style.setProperty('--h', n > 7 ? Math.ceil((n + 1) / 2) : n + 1); $('cards').style.setProperty('--p', n > 10 ? 7 : n > 8 ? 6 : Math.min(5, n + 2)); }   // the story hands out towers mission by mission
-function mission(q) { quest = q; store.set(mine('tsave'), savedTale = null); begin(STORY[q].m, q); eye.d = fit.d; fetchLines(STORY[q].intro).then(() => fetchLines(ORDERS[q].map(n => [n[1], n[3]]), Object.values(STORY[q].radio), STORY[q].outro)); fetchFilm(`after-${q + 1}`); playOpener(`before-${q + 1}`, () => playScene(STORY[q].intro, () => { const s = STORY[q].fresh.map(k => TOWERS[k].name); say(q ? `Mission ${q + 1}: ${STORY[q].name}.${s.length ? ` New: ${s.join(' and ')}.` : ''}` : HINT); hintT = 9; })); }
+function deal() { const n = KINDS.filter(k => { const ok = allowed(k); $('c-' + k).hidden = !ok; $('c-' + k).classList.toggle('fresh', g.q !== undefined && g.q > 0 && STORY[g.q].fresh.includes(k)); return ok; }).length; $('cards').style.setProperty('--n', n + 1); $('cards').style.setProperty('--h', n > 7 ? Math.ceil((n + 1) / 2) : n + 1); $('cards').style.setProperty('--p', n > 10 ? 7 : n > 8 ? 6 : Math.min(5, n + 2)); guest.cards(); }   // the story hands out towers mission by mission
+function mission(q) { quest = q; store.set(mine('tsave'), savedTale = null); begin(STORY[q].m, q); eye.d = fit.d; fetchLines(STORY[q].intro).then(() => fetchLines(ORDERS[q].map(n => [n[1], n[3]]), Object.values(STORY[q].radio), guest.outro(STORY[q].outro), ...guest.lines(q))); fetchFilm(`after-${q + 1}`); playOpener(`before-${q + 1}`, () => playScene(STORY[q].intro, () => { const s = STORY[q].fresh.map(k => TOWERS[k].name); say(q ? `Mission ${q + 1}: ${STORY[q].name}.${s.length ? ` New: ${s.join(' and ')}.` : ''}` : HINT); hintT = 9; })); }
 function menu() {
   const story_ = tab === 'story', lore = tab === 'lore'; if (story_) mapId = STORY[quest].m; else mapId = store.get('map', 0); if (!MAPS[mapId]) mapId = 0; hush();
   action(false);   mode = 'menu'; sel = holding = null; layStop(); site = -1; following = false; paused = false; speed = 1; bits = []; $('end').hidden = true; Object.assign(view, { az: 0, tilt: 0, zoom: 1 });
@@ -530,13 +530,13 @@ function finish(win) {
   action(false); hush(); const q = g.q, tale3 = STORY[q];
   if (tale3 && win && !tale.done && !g.told) {            // the closing scene plays first, then the score
     g.told = true; progress.done = Math.max(progress.done, q + 1); progress.stars[q] = Math.max(progress.stars[q] || 0, starsFor(g.lives)); store.set(mine('tale'), progress); store.set(mine('tsave'), savedTale = null);
-    return playScene(tale3.outro, () => playFilm(q === STORY.length - 1 ? `ending-${store.get(mine('fate'), 0)}` : `after-${q + 1}`, () => finish(true)));
+    return playScene(guest.outro(tale3.outro), () => playFilm(q === STORY.length - 1 ? `ending-${store.get(mine('fate'), 0)}` : `after-${q + 1}`, () => finish(true)));
   }
   if (tale3) {
     const fresh3 = win && LORE.some((l, i) => l[0] === q + 1 && !loreRead().includes(i)) ? loreFrom(q + 1) : '';
     if (!win) store.set(mine('tsave'), savedTale = null); holding = null; unpick(); const n = starsFor(g.lives), last = q === STORY.length - 1;
     put('endt', win ? (last ? 'The end' : 'Mission complete') : 'Station lost'); put('ends', win ? '★'.repeat(n) + '☆'.repeat(3 - n) : ''); $('ends').hidden = !win; $('ends').setAttribute('aria-label', `${n} of 3 stars`);
-    put('endp', win ? `${tale3.name} finished with ${g.lives} of 20 cells left.${n < 3 ? ' Keep 18 cells for three stars.' : ''}${last ? ' Thank you for playing.' : ''}${fresh3 ? ` New in the archive: ${fresh3}.` : ''}` : `You reached wave ${g.wave} of ${g.total} in ${tale3.name}. Try another mix of towers.`);
+    put('endp', win ? `${tale3.name} finished with ${g.lives} of 20 cells left.${n < 3 ? ' Keep 18 cells for three stars.' : ''}${last ? ' Thank you for playing.' : ''}${guest.result()}${fresh3 ? ` New in the archive: ${fresh3}.` : ''}` : `You reached wave ${g.wave} of ${g.total} in ${tale3.name}. Try another mix of towers.`);
     put('again', win ? 'Replay' : 'Try again'); $('again').classList.toggle('go', !win || last); put('more', 'Next mission'); $('more').classList.add('go'); $('more').hidden = !win || last; put('tomenu', 'Missions'); $('end').hidden = false; (win && !last ? $('more') : $('again')).focus(); return;
   }
   $('ends').hidden = true; put('again', 'Play again'); $('again').classList.add('go'); put('more', 'Keep going'); $('more').classList.remove('go'); put('tomenu', 'Change system');
@@ -631,7 +631,7 @@ for (const n of [1, 2]) $('sp' + n).onclick = () => { if (!isTower(sel) || !spec
 $('sell').onclick = () => { if (isPad(sel)) return padSell(sel.pad); if (!isTower(sel)) return; sell(g, sel); unpick(); keep(); };
 $('aim').onclick = () => { if (isTower(sel)) { sel.aim = (sel.aim + 1) % 4; sel.tgt = null; keep(); } };
 $('follow').onclick = () => { if (!sel) return; following = !following; view.zoom = 1; show(); };
-$('next').onclick = ev => { if (mode !== 'play' || !$('end').hidden || learn.hold(ev)) return; const e = earlyBonus(g); keep(true); if (callWave(g)) { paused = false; fx('braam', null, g.wave % 5 ? .5 : 1, g.wave % 5 ? 1.12 : .9); cue(g.wave === g.total ? 'lastwave' : 'wave'); say(e ? `Early call. ${e} bonus credits.` : `Wave ${g.wave} is coming.`); } };
+$('next').onclick = ev => { if (mode !== 'play' || !$('end').hidden || learn.hold(ev) || guest.hold(ev)) return; const e = earlyBonus(g); keep(true); if (callWave(g)) { paused = false; fx('braam', null, g.wave % 5 ? .5 : 1, g.wave % 5 ? 1.12 : .9); cue(g.wave === g.total ? 'lastwave' : 'wave'); say(e ? `Early call. ${e} bonus credits.` : `Wave ${g.wave} is coming.`); } };
 $('pause').onclick = () => { if (mode === 'play') paused = !paused; };
 const speeds = [...document.querySelectorAll('[data-s]')]; for (const b of speeds) b.onclick = () => { speed = +b.dataset.s; paused = false; };
 $('auto').onclick = () => { auto = !auto; rest = 0; store.set('auto', auto); say(auto ? (g.wave ? 'Auto skip is on. The next wave starts as soon as this one has launched.' : 'Auto skip is on. Start wave 1 when you are ready.') : 'Auto skip is off.'); };
@@ -656,7 +656,7 @@ const put = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent
 let rowsWas = '';
 let padShown = null, padInfo = [];
 function labels() {
-  $('home').hidden = mode !== 'play' || film3.on || !moved() || (onPhone() && !!sel); orderCard(); if (mode !== 'play') return;
+  $('home').hidden = mode !== 'play' || film3.on || !moved() || (onPhone() && !!sel); orderCard(); guest.hud(); if (mode !== 'play') return;
   put('place', g.q !== undefined ? `${g.q + 1}. ${STORY[g.q].name}` : MAPS[g.m].name); put('lives', g.lives + ''); put('coins', g.coins + ''); put('wave', g.wave + (g.won ? '' : ' / ' + g.total));
   put('pause', paused ? 'Play' : 'Pause'); for (const b of speeds) b.setAttribute('aria-pressed', +b.dataset.s === speed); $('auto').setAttribute('aria-pressed', auto); put('line', lineOn ? 'Path on' : 'Path off'); put('sound', mute ? 'Sound off' : 'Sound on');
   for (const k of KINDS) { const b = $('c-' + k); b.classList.toggle('on', holding === k); b.classList.toggle('poor', g.coins < costOf(g, k)); }
@@ -672,6 +672,7 @@ function labels() {
     put('pname', TOWERS[sel.k].name); if (sel.k === 'boost') { const q = n => `+${pc(n)}`; rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Damage', to(q(s.boost), v && q(v.boost))], ['Cooldown', to('−' + pc(s.boost), v && '−' + pc(v.boost))], ['Range', to(q(s.boost), v && q(v.boost))], ['Towers helped', g.towers.filter(t => helps(sel, t, t.k)).length]]; } else if (sel.k === 'repair') rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Repair drones', to(s.squad, v && v.squad)], ['Core cell every', to(r(TOWERS.repair.mend / s.squad / (s.weld || 1)) + ' s', v && r(TOWERS.repair.mend / v.squad / (v.weld || 1)) + ' s')], ['Reach', 'whole map']]; else if (sel.k === 'mine') { const b = TOWERS.mine; rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Credits a load', to(loadPay(sel), u && loadPay(sel, sel.l + 1))], ['Most a wave', to(loadPay(sel) * b.loads, u && loadPay(sel, sel.l + 1) * b.loads)], ['Loads left', (busy(g) && sel.loads) || 0], ['Earned so far', sel.earned || 0]]; } else if (sel.k === 'ram') rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Ship hull', to(r(s.dmg), r(v.dmg))], ['Ship every', to((1 / s.rate).toFixed(1) + ' s', v && (1 / v.rate).toFixed(1) + ' s')], ['Ships flying', g.rams.length], ['Reach', 'whole path']]; else if (sel.k === 'layer') rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Damage', to(r(s.dmg), r(v.dmg))], ['Mines out', `${g.mines.filter(m => m.home === sel).length} of ${s.mines}`], ['New mine every', to((1 / s.rate).toFixed(1) + ' s', v && (1 / v.rate).toFixed(1) + ' s')], ['Range', to(s.range.toFixed(1), v && v.range.toFixed(1))]]; else rows = [['Level', to(sel.l + 1, sel.l + 2)], sel.k === 'laser' ? ['Burn a second', to(r(s.dmg), r(v.dmg))] : ['Damage', to(r(s.dmg), r(v.dmg))], sel.k === 'laser' ? ['Heat', r(sel.heat * 100) + '%'] : sel.k === 'sling' || sel.k === 'pulse' ? ['Cooldown', to((1 / s.rate).toFixed(2) + ' s', v && (1 / v.rate).toFixed(2) + ' s')] : ['Shots a second', to(s.rate.toFixed(1), v && v.rate.toFixed(1))], ['Range', to(s.range.toFixed(1), v && v.range.toFixed(1))]];
     if (sel.frozen > 0) rows.splice(1, 0, ['Frozen for', sel.frozen.toFixed(1) + ' s']); if (s.squad && sel.k !== 'repair') rows.push(['Units', to(s.squad, v && v.squad)]); if (s.push) rows.push(['Hits', 'all in range']); if (s.thru) rows.push(['Goes through', `${s.thru} enemies`]); if (s.slow) rows.push(['Slows by', to(r(s.slow * 100) + '%', r(v.slow * 100) + '%')]); if (TOWERS[sel.k].splash) rows.push(['Blast size', to(s.splash.toFixed(1), v && v.splash.toFixed(1))]);
     if (by) rows.push(['Boosted by', pc(stats('boost', by.l, by.sp).boost)]);
+    if (g.guest) rows.push(['Noise', NOISE[sel.k] ? `${NOISE[sel.k]} while it fires` : 'silent']);
     rows.push(['Special', sel.sp ? SPECIALS[sel.k][sel.sp - 1].name : sel.l < 2 ? 'at level 3' : 'choose one']);
     const sc = specialCost(sel); $('specials').hidden = !sc; if (sc) SPECIALS[sel.k].forEach((q, i) => { const b = $('sp' + (i + 1)); b.disabled = g.coins < sc; put('sn' + (i + 1), `${q.name}, ${sc}`); put('st' + (i + 1), q.tip); });
     put('up', u ? `Upgrade for ${u}` : 'Fully upgraded'); $('up').disabled = !u || g.coins < u; put('aim', `Aim: ${AIMS[sel.aim]}`); put('sell', `Sell for ${sellFor(sel)}`);
@@ -686,7 +687,7 @@ function tick(dt) {
   if (filmOn) return;
   if (tale.on) { sceneTick(dt); clock += dt; for (const b of bits) b.t -= dt; bits = bits.filter(b => b.t > 0); return; }
   if (paused) return;
-  if (mode === 'play') { if (!radioWaits()) radioTick(dt); orders(); if (g.q !== undefined && g.wave !== g.heard) { if (g.heard !== undefined || g.wave) radio(STORY[g.q].radio[g.wave]); g.heard = g.wave; } }
+  if (mode === 'play') { if (!radioWaits()) radioTick(dt); orders(); if (g.q !== undefined && g.wave !== g.heard) { if (g.heard !== undefined || g.wave) { radio(STORY[g.q].radio[g.wave]); guest.radio(g.wave); } g.heard = g.wave; } }
   shake = Math.max(0, shake - dt * 2.5); const quick = mode === 'play' ? speed : 1; acc += dt * film3.pace * (film3.pace < 1 ? Math.min(quick, 1 + film3.pace * (quick - 1)) : quick); dt *= film3.pace; clock += dt;
   while (acc >= 1 / 60) { step(g, 1 / 60); acc -= 1 / 60; }
   events(); for (let i = later.length; i--;) if ((later[i][0] -= dt) <= 0) later.splice(i, 1)[0][1]();

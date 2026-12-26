@@ -272,6 +272,16 @@
      ]
     ],
     [
+     "claudia",
+     "It can bear a little noise, but not much. Frost and repairs are silent. Missiles are not.",
+     "guest"
+    ],
+    [
+     "tam",
+     "Being gentle does not mean being unprepared. Build something, please.",
+     "station"
+    ],
+    [
      "marsh",
      "Nobody frightens a guest of mine, Captain.",
      "station"
@@ -342,6 +352,85 @@
      "blaster",
      "Ten scouts, right behind those gunships. Another blaster, I think. What do you think?"
     ]
+   ],
+   "guest": {
+    "name": "The little whale",
+    "limit": 2,
+    "need": 160,
+    "scared": [
+     "claudia",
+     "That was loud. It backed away. Give it some quiet, and it will come again."
+    ],
+    "close": [
+     [
+      "pip",
+      "It is right here! Its nose is almost touching the station. Pip is holding very still.",
+      "guest"
+     ]
+    ],
+    "away": [
+     [
+      "tam",
+      "It is still a way off. But it did not leave, and nobody made it stay.",
+      "guest"
+     ]
+    ]
+   },
+   "asks": [
+    {
+     "after": 3,
+     "set": "mother",
+     "line": [
+      "marsh",
+      "I want to call its mother. Claudia says we should wait, and let the little one choose. What do you think, Captain?"
+     ],
+     "options": [
+      {
+       "label": "Call the mother",
+       "value": "called",
+       "then": [
+        [
+         "pip",
+         "Pip turned the big dish around. Pip is calling very, very softly.",
+         "station"
+        ],
+        [
+         "claudia",
+         "I would have waited. But you asked gently, and that was the part I was worried about.",
+         "guest"
+        ]
+       ],
+       "radio": {
+        "5": [
+         "marsh",
+         "Listen. The mother is answering. She is a long way off, but she heard us."
+        ]
+       }
+      },
+      {
+       "label": "Let the little one choose",
+       "value": "waited",
+       "then": [
+        [
+         "marsh",
+         "Then we wait. That is harder than it looks, Captain.",
+         "station"
+        ],
+        [
+         "claudia",
+         "Thank you. I have never seen anybody feel safe because they were hurried.",
+         "guest"
+        ]
+       ],
+       "radio": {
+        "5": [
+         "pip",
+         "It is still here, Captain. Nobody is holding it. It just stays."
+        ]
+       }
+      }
+     ]
+    }
    ]
   },
   {
@@ -351,7 +440,9 @@
    "hp": 1.9,
    "fresh": [
     "laser",
-    "bay", "pulse"],
+    "bay",
+    "pulse"
+   ],
    "waves": [
     [
      [
@@ -750,7 +841,9 @@
    "coins": 760,
    "hp": 2.2,
    "fresh": [
-    "ram", "sling"],
+    "ram",
+    "sling"
+   ],
    "waves": [
     [
      [
@@ -1029,6 +1122,56 @@
    [
     "DEAR HELPERS. The tanks are full. They have been full for some time. Well done, everybody.",
     "From now on we are listening on Mondays, Tuesdays, Wednesdays, Thursdays, Fridays and at weekends. Kind regards, Dora."
+   ]
+  ],
+  [
+   1,
+   "pip",
+   "Two ears",
+   "The grey book, copied out by Pip",
+   [
+    "\"The reason why we have two ears and only one mouth is that we may listen the more and talk the less.\" A teacher named Zeno said that to somebody who was talking nonsense. That was in Athens, which is a real place.",
+    "Pip has four microphones and one speaker. So Pip should listen four times as much. Pip tried it for a whole morning. Pip heard the kettle, two arguments, Tam humming, and one whale who was not there."
+   ]
+  ],
+  [
+   2,
+   "claudia",
+   "Invincible",
+   "The grey book, page about guests",
+   [
+    "\"A good disposition is invincible if it be genuine.\" Invincible is a large word. I tested it.",
+    "I told the whale seven true facts about whales. It moved away. Pip sat down next to it and said nothing for one hour. It moved closer. So the word I had overlooked is 'genuine'. I had wanted to impress it. Pip only wanted it to be all right."
+   ]
+  ],
+  [
+   3,
+   "tam",
+   "Before you are cross with somebody",
+   "The grey book, page with a coffee ring",
+   [
+    "Marcus Aurelius told himself every morning that he would meet difficult people that day. Then he wrote why: \"All these things happen to them by reason of their ignorance of what is good and evil.\" And then he reminded himself that they were his relatives. He meant everybody.",
+    "I was ready to be furious with whoever built that fan. Then I read the work plan. Nobody ever told her the tanks were full. So who should I be furious with? I looked for a while. In the end I just fixed the fan."
+   ]
+  ],
+  [
+   4,
+   "claudia",
+   "I will gladly change",
+   "The grey book, page with a paper clip",
+   [
+    "\"If any man is able to convince me and show me that I do not think or act right, I will gladly change.\" The important word is 'gladly'. Anybody can change their mind crossly.",
+    "I had a plan with charts. It was a good plan, and yours was better. For two seconds I was not glad at all. Two seconds is a long time for me. Then I put the charts away and felt oddly light. I recommend it."
+   ]
+  ],
+  [
+   5,
+   "dora",
+   "A quiet place",
+   "The grey book, read aloud by Dora, softly",
+   [
+    "\"Nowhere either with more quiet or more freedom from trouble does a man retire than into his own soul.\" Well! And there I was, looking for it in the big storm.",
+    "It took me a while, my loves. I sat down and it was very loud in my head. TANKS! HOSES! Then it was a bit less loud. Then there was a whale. The Captain says you can go to the quiet place any time you like, even with the fans running. I have been twice today."
    ]
   ]
  ],
