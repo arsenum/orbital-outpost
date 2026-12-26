@@ -80,10 +80,10 @@ const NEEDS = {
   'goodmine-5': () => g.total - g.wave > 4, 'chat-8': () => { for (let n = g.wave + 1; n <= Math.min(g.total, g.wave + 6); n++) if (waveList(n, g.q).some(w => w[0] === 'comet')) return true; return false; },
   'chat-7': () => g.towers.length > 3, 'chat-9': () => g.lives > 11, 'chat-20': () => ['chat-11', 'chat-19'].every(knows),
 };
-const fits = v => parts(v).every(p => fitsCall(p.who, p.words || '')) && (!v.then || speed < 3) && (v.with || []).every(onCall) && (v.after || []).every(knows) && (!NEEDS[v.clip] || NEEDS[v.clip]()) && (!/towers are/i.test(v.words) || g.towers.length > 0) && (!parts(v).some(p => /mothership/i.test(p.words)) || g.q === undefined || story.id === HOME);
+const fits = v => parts(v).every(p => onCall(p.who) && fitsCall(p.who, p.words || '')) && (!v.then || speed < 3) && (v.with || []).every(onCall) && (v.after || []).every(knows) && (!NEEDS[v.clip] || NEEDS[v.clip]()) && (!/towers are/i.test(v.words) || g.towers.length > 0) && (!parts(v).some(p => /mothership/i.test(p.words)) || g.q === undefined || story.id === HOME);
 const ready = v => unheard(v) && fits(v), holds = id => !HOLDS[id] || HOLDS[id]();
 const hasNew = (id, who = CLIPS[id]?.[0], words = CLIPS[id]?.[1]) => named(id).some(ready) || (MORE[id] || (words ? [{ clip: id, who, words }] : [])).some(ready);
-const thank = (who, i) => { const said = THANKS[who][i], id = 'line-' + lineId(who, said); if (onCall(who) && (!MORE[id] || hasNew(id))) radio([who, said]); };      // a thank-you; Claudia stays quiet when the player knows all of hers
+const thank = (who, i) => { const said = THANKS[who][i], id = 'line-' + lineId(who, said); if (!absent(who) && (!MORE[id] || hasNew(id))) radio([who, said]); };      // a thank-you; Claudia stays quiet when the player knows all of hers
 function version(id, who, words) {                       // one that this player has not heard yet, or nothing
   const list = MORE[id] || (words ? [{ clip: id, who, words }] : []), own = named(id).filter(ready); let left = own.length ? own : list.filter(ready); if (!left.length) return null;
   const talks = left.filter(v => v.then); if (talks.length && Math.random() < .5) left = talks;      // there are fewer exchanges than single lines, so they get a better chance
@@ -92,6 +92,7 @@ function version(id, who, words) {                       // one that this player
 const SCENES = {};                                       // the clips of all exchanges: { clip: [cue, version] }
 const cueOf = clip => SCENES[clip]?.[0] || clip.replace(/-for-[0-9a-z]+(-\d+)?$|-\d+$/, '');      // the comment a clip belongs to: wave-2 and wave-for-<name code> are both wave
 const markHeard = clip => { countClip(clip); if (cueOf(clip) === 'hello') players.met = players.now; if (knows(clip)) return; (told[toldBy()] ||= []).push(clip); store.set('told', told); };
+for (const [k, c] of Object.entries(CAST)) if (c.thanks) THANKS[k] ||= c.thanks;
 for (const p of PACKS) {                  // what the packs bring: story lines, listening loops and more versions of the comments
   for (const c of p.clips || []) if (/^line-[0-9a-z]+$/.test(c)) LINES.add(c.slice(5));
   for (const [who, c] of Object.entries(p.cast || {})) if (c.idles?.length) IDLES[who] ||= c.idles;
@@ -100,9 +101,11 @@ for (const p of PACKS) {                  // what the packs bring: story lines, 
 for (const [cue, all] of Object.entries(MORE)) for (const v of all) if (v.then) for (const p of parts(v)) SCENES[p.clip] = [cue, v];
 for (const cue in MORE) if (cue.startsWith('line-')) LINES.add(cue.slice(5));      // thank-you lines
 // Who is on the call: the player adds and drops crew members, see crewList(). Guests of a story (Dora, Otto, the Keeper) call in by themselves.
-const TEAM = ['marsh', 'tam', 'pip', 'claudia'].filter(w => IDLES[w]), away = new Set(store.get('away', []).filter(w => TEAM.includes(w))), onCall = who => !away.has(who);
-const NAMES = { marsh: /\b(Marsh|Commander)\b/, tam: /\bTam\b/, pip: /\bPip\b/, claudia: /\bClaudia\b/ };
-const fitsCall = (who, words) => onCall(who) && ![...away].some(w => NAMES[w].test(words));      // nobody talks to or about someone who was dropped
+// A pack can bring more of them: a character with `"crew": true` stands in the list in every story, and waits there until the player adds them.
+const BASE = ['marsh', 'tam', 'pip', 'claudia'], TEAM = [...BASE, ...Object.keys(CAST).filter(k => CAST[k].crew && !BASE.includes(k))].filter(w => IDLES[w]);
+const joined = new Set(store.get('joined', [])), away = new Set(TEAM.filter(w => BASE.includes(w) ? store.get('away', []).includes(w) : !joined.has(w))), onCall = who => !away.has(who), absent = who => away.has(who) && CAST[who].home !== story?.id;
+const NAMES = Object.fromEntries(TEAM.map(w => [w, new RegExp(`\\b(${(w === 'marsh' ? ['Marsh', 'Commander'] : CAST[w].called || [CAST[w].name.split(' ')[0]]).map(n => n.replace(/[^\p{L}\d -]/gu, '.')).join('|')})\\b`)]));      // how the others call them
+const fitsCall = (who, words) => !absent(who) && !TEAM.some(w => absent(w) && NAMES[w].test(words));      // nobody talks to or about someone who was dropped
 const dial = (id, more) => CrewCall(document.getElementById(id), { url: clipUrl, cast: callCast, idles: IDLES, ...more });
 const talkers = { battle: dial('ccall', { live: TEAM.filter(onCall), lively: true }), scene: dial('sface', { solo: true }) };   // the crew on a call: everyone listens and moves, one speaks at a time
 talkers.battle.stop();
@@ -147,8 +150,9 @@ function crewList(open = !$('crewp').hidden) {
   const at = document.activeElement?.dataset?.who; box.replaceChildren(...TEAM.map(w => { const e = document.createElement('button'), n = document.createElement('b'), s = document.createElement('small'); e.dataset.who = w; e.style.setProperty('--hue', CAST[w].hue); n.textContent = CAST[w].name; s.textContent = onCall(w) ? 'Drop' : 'Add'; e.classList.toggle('in', onCall(w)); e.setAttribute('aria-label', `${onCall(w) ? 'Drop' : 'Add'} ${CAST[w].name}`); e.append(n, s); e.onclick = () => setCall(w, !onCall(w)); return e; }));
   if (at) box.querySelector(`[data-who=${at}]`)?.focus({ preventScroll: true });
 }
+const crowd = () => $('cast').classList.toggle('crowd', TEAM.filter(onCall).length > 4); crowd();      // more than four faces are drawn smaller
 function setCall(who, on) {
-  if (on) away.delete(who); else away.add(who); store.set('away', [...away]); const { battle } = talkers;
+  if (on) away.delete(who); else away.add(who); if (!BASE.includes(who)) { if (on) joined.add(who); else joined.delete(who); store.set('joined', [...joined]); } store.set('away', [...away].filter(w => BASE.includes(w))); crowd(); const { battle } = talkers;
   if (on) battle.idle(who); else { const mid = battle.speaker === who; battle.leave(who); if (mid) battle.cut(); tale.radio = tale.radio.filter(l => fitsCall(...l)); }
   crewList();
 }

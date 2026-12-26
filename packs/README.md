@@ -11,7 +11,7 @@ A pack is data only, never code. A pack with a mistake in it is left out, and th
 
 ## pack.json
 
-Always: `"format": 1`, `"id"` (the folder's name: a-z, 0-9 and -), `"title"`, `"about"` (one sentence). Every other part is optional, so a pack can hold a whole story, only films, only comments or only names.
+Always: `"format": 1`, `"id"` (the folder's name: a-z, 0-9 and -), `"title"`, `"about"` (one sentence). Every other part is optional, so a pack can hold a whole story, a new crew member, only films, only comments or only names.
 
 | Part | What it adds |
 | --- | --- |
@@ -20,7 +20,7 @@ Always: `"format": 1`, `"id"` (the folder's name: a-z, 0-9 and -), `"title"`, `"
 | `epilogues` | Two texts (lists of paragraphs) for a record that has no text of its own: the first or second choice at the end |
 | `records` | The archive of that story: `[missions finished first, who, title, kind, [paragraphs]]`. New ones go at the end, because the read ones are remembered by position |
 | `films` | `{"<name>": {"slot", "title", "captions": [[second, who, words]], "record", "from"}}`. Slots: `before-N`, `after-N`, `ending-0`, `ending-1`, and `tale` for a short film that can play before any mission once `from` missions are finished |
-| `cast` | New characters: `{"<key>": {"name", "role", "hue", "idles": ["idle-<key>"]}}` |
+| `cast` | New characters: `{"<key>": {"name", "role", "hue", "idles": ["idle-<key>"], "crew", "called", "thanks"}}`. The last three are optional, see "A new crew member" |
 | `clips` | The clips in this folder, without `clip-` and `.mp4`: `line-<lineId>` for a story line, `line-<lineId>-2` for another version, and any idle loops and comments. A line without a clip is shown as text |
 | `comments` | More versions of the crew's comments: `{"chat": [{"clip", "who", "words"}]}`. They play in every story, so they should give nothing away. A version may have `with` (who must be on the call), `after` (clips that were heard before) and `then` (`[{"clip", "who", "words"}]`: the others answer, one after another) |
 | `names` | A person the crew can call by name: `{"codes": ["<name code>"], "lines": {"wave": [{"clip": "wave-for-<code>", "who": "marsh", "words": "Here they come, {name}."}, ...]}}`. The game puts the name in the place of `{name}`. Use one pack for each person and never write the real name in it. The code comes from `nameKey` in players.js |
@@ -37,9 +37,33 @@ Always: `"format": 1`, `"id"` (the folder's name: a-z, 0-9 and -), `"title"`, `"
 `node tools/release.js . <empty folder>` makes the folder that goes live. It joins the clips of each pack into a few files (`reel-1.mp4`, with the places in the live pack.json under `reels`), because the live page may hold only 512 files. Always edit the separate clips here, never the reels.
 - A mission may carry `lessons`: a decision in front of a wave, never the first or the last one. Two of the crew argue for different towers, the player picks and places one for free, guesses which of two enemies will come closest, and looks back afterward. Each lesson: `wave`, `replaces` (the orders for those waves are left out), `plans` (two of `{who, tower, why, say, picked}`), `ask`, `hint`, `guess` (`{of: [enemy, enemy], ask, right, wrong, tie}`), `safe`, `hurt`, `better`, `same`, `both`, and optionally `challenge` (`{doubts: [line, line], reasons: [[text, text], [text, text]], swap, held}`): after the pick someone, usually Claudia, doubts that plan, and the player gives one of two reasons or changes plans. `swap` is said after a change, `held` when the kept plan lost nothing. A doubt must be true, and both reasons must be good ones. Everything spoken is `[who, words]`, with a clip `line-<lineId>`. Both plans must be able to win, and nobody ever says "wrong".
 
+## A new crew member
+
+A character can join the call in every story, from a pack without missions:
+
+```json
+{ "format": 1, "id": "crew-otto", "title": "Otto joins the crew", "about": "The mail robot comments on your battles.",
+  "cast": { "otto": { "name": "Otto", "role": "Mail carrier", "hue": "#e0533d", "idles": ["idle-otto"], "crew": true, "called": ["Otto"],
+    "thanks": ["Delivered to the right address.", "A different address. Also fine.", "A bigger parcel!"] } },
+  "comments": { "wave": [{ "clip": "otto-wave-1", "who": "otto", "words": "Many visitors. None of them has a stamp." }] } }
+```
+
+- `"crew": true` puts them in the Crew list, off the call. The player adds and drops them like everybody else, and the game remembers it.
+- `called` lists the names others use for them (otherwise the first word of `name`). A clip that names someone who is off the call does not play.
+- `thanks` holds three lines (built on the marked spot, built elsewhere, upgraded). With it they can ask for towers in a story's `orders`. Each line's clip is `line-<lineId>`.
+- `comments` uses the cues in clips.js: wave, lastwave, clear, praise, firstbuild, corehit, corelow, leak, comet, ice, rocks, carrier, frozen, boss, bossdown, escape, needtowers, needupgrade, needmissile, needcryo, needlaser, needmine, needlayer, chat, win, lose. The game checks that a cue is true when the clip starts. Keep the words within that.
+- They can answer others and be answered in exchanges (`then`), with everybody who speaks listed in `with`.
+- A listening loop is needed, with closed lips. All clips of one character begin and end on the same picture as the loop.
+- If a story introduces them, that story's pack has them in its own `cast` too. There they call in by themselves, whether they are on the call or not.
+- About 30 comments, spread over many cues, make a good start, because no clip plays twice for a player. That is about 3 MB on the live page.
+
+## No repeats
+
+The game never plays a battle clip twice for the same player. It remembers them on the device, also between visits. When nothing new fits, nobody speaks, and the most important moments are written as text. Radio lines of a story are spoken once and written the next time. The scenes before and after a mission play again when the mission is played again.
+
 ## Claudia's comments
 
-What Claudia says in battle is a pack of its own, `packs/claudia`. `tools/versions.py` makes it from `variants.json`. The game never plays one of these clips twice for the same player. It remembers them per player on the device, and she stays quiet when nothing new fits. Her lines in a mission's story play again when the mission is played again.
+What Claudia says in battle is a pack of its own, `packs/claudia`. `tools/versions.py` makes it from `variants.json`.
 
 ## Praise for good choices
 

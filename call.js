@@ -13,7 +13,7 @@
 const CrewCall = (() => {
   const CSS = `
     :host{display:block}
-    #row{display:flex;gap:6px;align-items:flex-start}
+    #row{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start}
     figure{position:relative;margin:0;flex:none;width:var(--small,72px);aspect-ratio:1;border-radius:6px;overflow:hidden;background:#0a0d12 center/cover;outline:1px solid color-mix(in srgb,var(--hue) 45%,transparent);transition:width .28s cubic-bezier(.2,.8,.2,1),opacity .28s,filter .28s;filter:brightness(.72)}
     figure.on{width:var(--big,168px);outline:2px solid var(--hue);filter:none}
     figure.wait{display:none}

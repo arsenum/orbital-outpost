@@ -10,7 +10,7 @@ const PACK_FORMAT = 1, HOME = 'far-line';                // the newest format th
 const mapOf = m => MAPS.findIndex(x => x.name === m), lineId = (who, text) => { let h = 5381; for (const c of who + text) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); };   // names the video of a line
 
 function checkPack(p, id) {                              // what is wrong with a pack, in words; an empty list means it can be used
-  const bad = [], no = s => bad.push(s), text = s => typeof s === 'string' && s.length > 0, name = s => /^[a-z0-9-]+$/.test(s), list = a => Array.isArray(a), cast = { ...CAST, ...p?.cast };
+  const bad = [], no = s => bad.push(s), text = s => typeof s === 'string' && s.length > 0, name = s => /^[a-z0-9-]+$/.test(s), list = a => Array.isArray(a), cast = { ...CAST, ...p?.cast }, thanks = k => THANKS[k] || cast[k]?.thanks;
   if (!p || typeof p !== 'object') return ['pack.json is not an object'];
   if (!(p.format >= 1)) no('format is missing'); else if (p.format > PACK_FORMAT) return [`it needs a newer game (format ${p.format})`];
   if (!name(p.id) || (id && p.id !== id)) no(`id "${p.id}" is not the name of its folder`); if (!text(p.title)) no('title is missing');
@@ -26,11 +26,11 @@ function checkPack(p, id) {                              // what is wrong with a
     if (!list(m.waves) || !m.waves.length || !m.waves.every(w => list(w) && w.length && w.every(([k, n, s]) => FOES[k] && n > 0 && s > 0))) no(`${at}: a wave needs [enemy, how many, seconds] with known enemies`);
     for (const k of m.fresh || []) if (!TOWERS[k]) no(`${at}: unknown tower ${k}`);
     (m.intro || []).forEach(l => line(l, `${at} intro`)); (m.outro || []).forEach(l => line(l, `${at} outro`)); Object.values(m.radio || {}).forEach(l => line(l, `${at} radio`));
-    (m.orders || []).forEach(o => { if (!(o[0] > 0) || !cast[o[1]] || !TOWERS[o[2]] || !text(o[3])) no(`${at}: an order needs [wave, who, tower, words]`); else if (!THANKS[o[1]]) no(`${at}: ${o[1]} cannot ask for a tower, because only ${Object.keys(THANKS).join(', ')} say thank you`); });
+    (m.orders || []).forEach(o => { if (!(o[0] > 0) || !cast[o[1]] || !TOWERS[o[2]] || !text(o[3])) no(`${at}: an order needs [wave, who, tower, words]`); else if (!thanks(o[1])) no(`${at}: ${o[1]} cannot ask for a tower without `+'`thanks`'+` in cast (three lines: built on the marked spot, built elsewhere, upgraded)`); });
   });
   (p.missions || []).forEach((m, i) => (m.lessons || []).forEach(l => {   // a decision in front of a wave, see learn.js
     const at = `mission ${i + 1} lesson before wave ${l.wave}`; if (!(l.wave > 1) || l.wave >= m.waves.length) no(`${at}: it cannot stand before the first or the last wave`);
-    if (!list(l.plans) || l.plans.length !== 2 || !l.plans.every(q => cast[q.who] && THANKS[q.who] && TOWERS[q.tower] && text(q.why))) no(`${at}: needs two plans with who, tower and why`); else l.plans.forEach(q => { line(q.say, at); line(q.picked, at); });
+    if (!list(l.plans) || l.plans.length !== 2 || !l.plans.every(q => cast[q.who] && thanks(q.who) && TOWERS[q.tower] && text(q.why))) no(`${at}: needs two plans with who, tower and why`); else l.plans.forEach(q => { line(q.say, at); line(q.picked, at); });
     if (l.guess?.of?.length !== 2 || !l.guess.of.every(k => m.waves[l.wave - 1]?.some(w => w[0] === k))) no(`${at}: guess.of needs two enemies from that wave`); else ['ask', 'right', 'wrong', 'tie'].forEach(k => line(l.guess[k], at));
     ['ask', 'hint', 'safe', 'hurt', 'better', 'same', 'both'].forEach(k => line(l[k], at));
     const c = l.challenge; if (c) { if (c.doubts?.length !== 2 || c.reasons?.length !== 2 || !c.reasons.every(r => r?.length === 2 && r.every(text))) no(`${at}: a challenge needs two doubts and two reasons for each plan`); else [...c.doubts, c.swap, c.held].forEach(q => line(q, at)); }
@@ -51,7 +51,7 @@ const keyOf = (id, k) => id === HOME ? k : `${id}:${k}`, mine = k => keyOf(story
 const clipUrl = id => CLIP_AT[id] || `clip-${id}.mp4`;
 
 function addPack(p) {
-  const at = `packs/${p.id}/`; PACKS.push(p); for (const [k, c] of Object.entries(p.cast || {})) CAST[k] ||= { role: '', pitch: 300, ...c };
+  const at = `packs/${p.id}/`; PACKS.push(p); for (const [k, c] of Object.entries(p.cast || {})) { CAST[k] = { role: '', pitch: 300, ...c, ...CAST[k] }; if (p.missions) CAST[k].home ||= p.id; }      // `home`: the story this character belongs to, where they call in by themselves
   for (const c of [...(p.clips || []), ...Object.values(p.cast || {}).flatMap(c => c.idles || []), ...Object.values({ ...p.comments, ...p.names?.lines }).flat().flatMap(v => [v, ...(v.then || [])]).map(v => v.clip)]) { const r = p.reels?.[c]; CLIP_AT[c] = r ? `${at}reel-${r[0]}.mp4#${r[1]}-${r[2]}` : `${at}clip-${c}.mp4`; }      // released packs hold many clips in one file
   for (const [k, f] of Object.entries(p.films || {})) FILMS[keyOf(p.id, k)] = { from: 0, ...f, pack: p.id, url: `${at}film-${k}.mp4` };
   if (p.missions) STORIES.push({ id: p.id, title: p.title, about: p.about || '', tools: p.tools || [], records: p.records || [], epilogues: p.epilogues || [], missions: p.missions.map(m => ({ hp: 1, fresh: [], intro: [], radio: {}, outro: [], ...m, m: mapOf(m.map) })) });
