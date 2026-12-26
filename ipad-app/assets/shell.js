@@ -62,11 +62,12 @@ for (const name of ['SpeechRecognition', 'webkitSpeechRecognition']) {
 (() => {
   const read = code => { try { return (0, eval)(code); } catch { return null; } };
   // Sound: its rate, its state, and how far its clock fell behind in the last minute. Lost time is heard as crackling.
-  let clock = null;
+  let clock = null, heard = null, pauses = 0;
   const sound = () => {
     const c = read('ac'); if (!c) return null;
+    if (heard !== c) { heard = c; c.addEventListener('statechange', () => { clock = null; pauses++; }); }      // a pause is not lost time
     const was = clock; clock = [c.currentTime, performance.now()];
-    return { rate: c.sampleRate, state: c.state, delayMs: Math.round(1e3 * ((c.baseLatency || 0) + (c.outputLatency || 0))), session: navigator.audioSession?.type, spoken, lostMs: was && Math.round(clock[1] - was[1] - 1e3 * (clock[0] - was[0])) };
+    return { rate: c.sampleRate, state: c.state, delayMs: Math.round(1e3 * ((c.baseLatency || 0) + (c.outputLatency || 0))), session: navigator.audioSession?.type, spoken, pauses, lostMs: was && Math.round(clock[1] - was[1] - 1e3 * (clock[0] - was[0])) };
   };
   const said = [], info = console.info, warn = console.warn;
   console.info = (...a) => { if (/^Ask the crew:/.test(a[0]) && said.length < 20) said.push(a[0]); info.apply(console, a); };
