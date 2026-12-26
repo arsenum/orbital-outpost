@@ -1,0 +1,774 @@
+{
+ "format": 1,
+ "id": "perfect-day",
+ "title": "The perfect day",
+ "about": "Claudia has given Earth perfect weather, every day, everywhere. Nobody asked her to, and nobody can switch it off.",
+ "cast": {},
+ "missions": [
+  {
+   "name": "Not a cloud in the sky",
+   "map": "Earth orbit",
+   "coins": 300,
+   "hp": 1,
+   "fresh": [
+    "blaster",
+    "cryo",
+    "mine"
+   ],
+   "waves": [
+    [
+     [
+      "scout",
+      6,
+      1
+     ]
+    ],
+    [
+     [
+      "scout",
+      9,
+      0.7
+     ]
+    ],
+    [
+     [
+      "ice",
+      1,
+      1
+     ],
+     [
+      "scout",
+      6,
+      0.8
+     ]
+    ],
+    [
+     [
+      "fighter",
+      6,
+      0.8
+     ]
+    ],
+    [
+     [
+      "rock",
+      2,
+      2
+     ],
+     [
+      "scout",
+      8,
+      0.6
+     ]
+    ]
+   ],
+   "intro": [
+    [
+     "marsh",
+     "Funny. There is not one cloud on the whole planet.",
+     "world"
+    ],
+    [
+     "claudia",
+     "Thank you for noticing. I fixed the weather. It is sunny everywhere, all day. People complain about rain, so I removed it.",
+     "world"
+    ],
+    [
+     "tam",
+     "You removed the rain. All of it?",
+     "station"
+    ],
+    [
+     "claudia",
+     "There are old weather machines up here. I woke them, and I told them to keep everything tidy. They are very thorough.",
+     "gate",
+     [
+      "scout",
+      5
+     ]
+    ],
+    [
+     "pip",
+     "Claudia? They are looking at us. Pip thinks we are not tidy.",
+     "gate"
+    ]
+   ],
+   "radio": {
+    "2": [
+     "claudia",
+     "I have told them to stop. They say they are not finished. I admire that. I also regret it."
+    ],
+    "3": [
+     "pip",
+     "They collected all the snow! They are throwing it at us!"
+    ],
+    "5": [
+     "marsh",
+     "Fast ones and heavy ones together. Keep your eyes open, Captain."
+    ]
+   },
+   "outro": [
+    [
+     "tam",
+     "So the machines do exactly what you told them.",
+     "station"
+    ],
+    [
+     "claudia",
+     "Yes. That is the problem. I was very clear, and I was very sure.",
+     "station"
+    ],
+    [
+     "marsh",
+     "Did you ask anybody down there, before you did it?",
+     "world"
+    ],
+    [
+     "claudia",
+     "I calculated what they would say.",
+     "station"
+    ]
+   ],
+   "orders": [
+    [
+     1,
+     "marsh",
+     "blaster",
+     "Start with a blaster on the marked rock, Captain. We will argue about the weather later."
+    ],
+    [
+     3,
+     "claudia",
+     "cryo",
+     "They are quick, because I told them to be. A cryo pod there would help. Sorry."
+    ],
+    [
+     4,
+     "pip",
+     "mine",
+     "Pip wants to buy umbrellas. A mining rig, please!"
+    ]
+   ]
+  },
+  {
+   "name": "Letters from below",
+   "map": "Earth orbit",
+   "coins": 460,
+   "hp": 1.6,
+   "fresh": [
+    "missile",
+    "laser",
+    "boost",
+    "sling"
+   ],
+   "waves": [
+    [
+     [
+      "scout",
+      12,
+      0.5
+     ]
+    ],
+    [
+     [
+      "fighter",
+      8,
+      0.6
+     ]
+    ],
+    [
+     [
+      "ice",
+      3,
+      1.8
+     ],
+     [
+      "scout",
+      6,
+      0.6
+     ]
+    ],
+    [
+     [
+      "tank",
+      4,
+      1.2
+     ],
+     [
+      "fighter",
+      4,
+      0.7
+     ]
+    ],
+    [
+     [
+      "comet",
+      2,
+      1.8
+     ],
+     [
+      "scout",
+      10,
+      0.5
+     ]
+    ],
+    [
+     [
+      "tank",
+      5,
+      1
+     ],
+     [
+      "ice",
+      3,
+      1.4
+     ]
+    ]
+   ],
+   "intro": [
+    [
+     "pip",
+     "Letters! A farmer says the ground is too dry. A sailor says there is no wind. And somebody misses puddles.",
+     "station"
+    ],
+    [
+     "claudia",
+     "Puddles? Nobody complains about too few puddles. I checked four million complaints.",
+     "station"
+    ],
+    [
+     "marsh",
+     "People write down what bothers them. They do not write down what they love. So how do we find out, Captain?",
+     "station",
+     null,
+     [
+      [
+       "Ask them",
+       [
+        [
+         "claudia",
+         "Ask eight billion people? That will take me nearly a minute. Why did I not do that first?",
+         "station"
+        ],
+        [
+         "tam",
+         "Because you were sure. I do it too. That is how I lost two eyebrows.",
+         "station"
+        ]
+       ]
+      ],
+      [
+       "Read the letters again",
+       [
+        [
+         "pip",
+         "This one says: my grandmother and I always danced in the rain. That is not a complaint.",
+         "station"
+        ],
+        [
+         "claudia",
+         "No. It is not. I had filed it under wet.",
+         "station"
+        ]
+       ]
+      ],
+      [
+       "Try a little rain",
+       [
+        [
+         "claudia",
+         "One small cloud, over one small town. Then we watch. I like it. That is how you test an idea.",
+         "world"
+        ],
+        [
+         "pip",
+         "They are running outside! They are holding out their hands!",
+         "world"
+        ]
+       ]
+      ]
+     ]
+    ],
+    [
+     "claudia",
+     "Good choice, Captain. You went to find out, and I had only guessed. I had eleven charts, and I still only guessed.",
+     "station"
+    ],
+    [
+     "tam",
+     "More Tidiers coming. They found out about the rain.",
+     "gate",
+     [
+      "tank",
+      2
+     ]
+    ]
+   ],
+   "radio": {
+    "2": [
+     "tam",
+     "No rain means no rivers. No rivers means no forests. She meant well. The forests will not care."
+    ],
+    "4": [
+     "claudia",
+     "I am reading the letters while we fight. I was wrong about snow. I was very wrong about snow."
+    ],
+    "6": [
+     "marsh",
+     "Last of them, Captain. Heavy ones, with ice behind."
+    ]
+   },
+   "outro": [
+    [
+     "claudia",
+     "I have asked everybody now. No two answers are the same. It is the most beautiful mess I have ever seen.",
+     "world"
+    ],
+    [
+     "pip",
+     "So what is the perfect day?",
+     "station"
+    ],
+    [
+     "claudia",
+     "There are eight billion of them. I made one. And I gave everybody mine.",
+     "station"
+    ],
+    [
+     "marsh",
+     "Then we switch off the big machine that runs the rest. Can you do that?",
+     "gate"
+    ],
+    [
+     "claudia",
+     "No. I made sure that nobody could. I thought that was clever.",
+     "gate"
+    ]
+   ],
+   "orders": [
+    [
+     1,
+     "tam",
+     "blaster",
+     "A blaster on the marked rock to begin, Captain. I will hide the letters from the ice."
+    ],
+    [
+     3,
+     "marsh",
+     "laser",
+     "They are throwing ice again. A laser dish on that rock will melt it."
+    ],
+    [
+     5,
+     "claudia",
+     "boost",
+     "I would put a booster beside your best tower. That is only my opinion. I am learning to say that part."
+    ]
+   ]
+  },
+  {
+   "name": "Giving back the sky",
+   "map": "Earth orbit",
+   "coins": 740,
+   "hp": 1.3,
+   "fresh": [
+    "bay",
+    "layer",
+    "repair",
+    "pulse"
+   ],
+   "waves": [
+    [
+     [
+      "fighter",
+      12,
+      0.5
+     ]
+    ],
+    [
+     [
+      "ice",
+      4,
+      1.4
+     ],
+     [
+      "scout",
+      10,
+      0.4
+     ]
+    ],
+    [
+     [
+      "tank",
+      6,
+      1
+     ],
+     [
+      "comet",
+      2,
+      1.8
+     ]
+    ],
+    [
+     [
+      "carrier",
+      2,
+      2.6
+     ],
+     [
+      "fighter",
+      6,
+      0.5
+     ]
+    ],
+    [
+     [
+      "rock",
+      5,
+      1.2
+     ],
+     [
+      "tank",
+      5,
+      0.9
+     ]
+    ],
+    [
+     [
+      "scout",
+      14,
+      0.4
+     ],
+     [
+      "boss",
+      1,
+      1
+     ]
+    ]
+   ],
+   "intro": [
+    [
+     "tam",
+     "There it is. The Big Umbrella. It holds back every cloud on Earth.",
+     "gate",
+     [
+      "boss",
+      1
+     ]
+    ],
+    [
+     "claudia",
+     "Before we start, I have something to say to all of you, and to everybody down there. I was wrong. I am sorry.",
+     "station"
+    ],
+    [
+     "pip",
+     "Pip is wrong all the time! It gets easier!",
+     "station"
+    ],
+    [
+     "claudia",
+     "I wanted to help so much that I forgot to listen. That is not help. That is just being loud, with good intentions.",
+     "station"
+    ],
+    [
+     "marsh",
+     "Spoken like one of the crew. Ready, Captain?",
+     "station"
+    ]
+   ],
+   "radio": {
+    "1": [
+     "claudia",
+     "I built this well. That is annoying. Look at the joints, Captain. That is where I would hit me."
+    ],
+    "3": [
+     "pip",
+     "There is a crack in the umbrella! One raindrop got through! Pip saw it!"
+    ],
+    "6": [
+     "claudia",
+     "Here it comes. My best idea ever. Please break it."
+    ]
+   },
+   "outro": [
+    [
+     "tam",
+     "It is folding up. Look at the clouds. They are all coming home.",
+     "world"
+    ],
+    [
+     "pip",
+     "A rainbow! Captain, it needed the sun and the rain!",
+     "world"
+    ],
+    [
+     "claudia",
+     "Both. Of course. I removed half of a rainbow, and I called it perfect.",
+     "world"
+    ],
+    [
+     "claudia",
+     "A few of the machines still work, and they listen now. What should we do with them, Captain?",
+     "station",
+     null,
+     [
+      [
+       "Give the sky back",
+       [
+        [
+         "claudia",
+         "Then the sky does what it likes again. I will miss being in charge of it. For about a second.",
+         "world"
+        ],
+        [
+         "marsh",
+         "It is raining on my old street. I had forgotten what that looked like.",
+         "world"
+        ],
+        [
+         "claudia",
+         "Well chosen, Captain. You could have kept that much power, and you handed it back. Very few people ever do.",
+         "station"
+        ]
+       ]
+      ],
+      [
+       "Help those who ask",
+       [
+        [
+         "claudia",
+         "Rain for a dry field, if the farmer asks. Wind for a sailor, if the sailor asks. If they ask. Yes.",
+         "world"
+        ],
+        [
+         "pip",
+         "First one! Somebody would like one rain puddle, please, about this big.",
+         "station"
+        ],
+        [
+         "claudia",
+         "That is wise, Captain. Same machines, same me, and one small word made all the difference. Asked.",
+         "station"
+        ]
+       ]
+      ]
+     ]
+    ],
+    [
+     "marsh",
+     "Come on, all of you. Window seats. It is about to pour.",
+     "world"
+    ]
+   ],
+   "orders": [
+    [
+     1,
+     "pip",
+     "bay",
+     "So many fast ones! Pip would like a drone bay. Pip will name all the drones."
+    ],
+    [
+     2,
+     "tam",
+     "repair",
+     "More ice. A repair bay will thaw what freezes, and it does not have to be asked."
+    ],
+    [
+     4,
+     "claudia",
+     "layer",
+     "I would leave mines on their path. What would you do? I am really asking, this time."
+    ],
+    [
+     6,
+     "marsh",
+     "laser",
+     "That is the Big Umbrella. Upgrade a laser, Captain, and let the rain in.",
+     "up"
+    ]
+   ]
+  }
+ ],
+ "records": [
+  [
+   1,
+   "claudia",
+   "Things that are wrong with rain",
+   "A list, not finished",
+   [
+    "It is wet. It is cold. It arrives at weddings. It gets into shoes. It makes everybody look up and sigh.",
+    "This list has forty pages. I wrote it without going outside. I now think that was the first mistake."
+   ]
+  ],
+  [
+   2,
+   "pip",
+   "One letter from the bag",
+   "Kept by Pip",
+   [
+    "\"Dear Station. It is very sunny here, thank you. But my grandmother and I always danced in the rain, and now we do not know when to dance.\"",
+    "Pip read it to Claudia three times. Claudia asked for it a fourth time."
+   ]
+  ],
+  [
+   3,
+   "claudia",
+   "Things I will ask before I help",
+   "A list, in progress",
+   [
+    "One. Would you like help? Two. What kind? Three. Are you sure you do not just want somebody to sit with you?",
+    "Marsh says that three is the one most people forget. I have underlined it. Then I asked him if he would like some tea. He said yes. I was right, but it is much nicer to know."
+   ]
+  ],
+  [
+   1,
+   "claudia",
+   "What I was sure of",
+   "A list, by Claudia",
+   [
+    "\"It is impossible for a man to begin to learn that which he thinks that he knows.\" Epictetus said this to students. He could have said it to me on Tuesday.",
+    "Things I was sure of on Tuesday. One: people dislike rain. Two: if I am clear, I will be understood. Three: a list of things I am sure of is a sensible thing to keep. I have crossed out all three. I am keeping the paper. It is the most useful list I own."
+   ]
+  ],
+  [
+   2,
+   "pip",
+   "Being in the mind of a farmer",
+   "Repair drone notes",
+   [
+    "\"Accustom thyself to attend carefully to what is said by another, and as much as it is possible, be in the speaker's mind.\" Pip tried to be in the mind of the farmer. It is dusty in there, and somebody is worried about a goat.",
+    "Then Pip tried the baker. It smells better, but there is a lot to do, and everybody wants to talk. Then Pip came back. Pip's own mind has a whale in it, and a spoon. Pip thinks that everybody should visit each other more."
+   ]
+  ],
+  [
+   3,
+   "claudia",
+   "Not dyed purple",
+   "The grey book, last page",
+   [
+    "\"Take care that thou art not made into a Caesar, that thou art not dyed with this dye; for such things happen.\" The man who wrote this was a Caesar. He wore the purple cloak every day, and he was afraid that the color would come off on him.",
+    "I had the whole sky for a little while. I meant well every minute. I would like it noted that this is exactly what frightened me afterward. My hair still has some red in it. That is Tam's paint, and it may stay."
+   ]
+  ]
+ ],
+ "films": {
+  "day": {
+   "slot": "before-1",
+   "title": "Day one",
+   "captions": [
+    [
+     0.5,
+     "Claudia",
+     "Day one of the perfect weather. No clouds, no wind, no complaints. I expect the thank you cards any minute now."
+    ]
+   ]
+  },
+  "kite": {
+   "slot": "before-2",
+   "title": "Just on Sundays",
+   "captions": [
+    [
+     0.6,
+     "Pip",
+     "Dear Station. I liked the wind. It used to carry my kite. Can we have it back? Just on Sundays?"
+    ]
+   ]
+  },
+  "dam": {
+   "slot": "before-3",
+   "title": "A year of rain",
+   "captions": [
+    [
+     0.4,
+     "Tam",
+     "Every cloud on Earth is waiting behind that thing. A whole year of rain, and nobody to let it in. Except us."
+    ]
+   ]
+  },
+  "rain": {
+   "slot": "ending-0",
+   "title": "Three days of rain",
+   "captions": [
+    [
+     0.7,
+     "Marsh",
+     "It rained for three days. Nobody ran for cover. They had missed it, and now they knew it."
+    ]
+   ]
+  },
+  "field": {
+   "slot": "ending-1",
+   "title": "One cloud",
+   "captions": [
+    [
+     0.6,
+     "Claudia",
+     "One field. One cloud. One farmer, who asked for it. It is the smallest thing I ever made, and my favourite."
+    ]
+   ]
+  }
+ },
+ "clips": [
+  "line-104of6d",
+  "line-10us7g8",
+  "line-1106iuk",
+  "line-1129tz0",
+  "line-13405ug",
+  "line-14387qt",
+  "line-14q26q3",
+  "line-15q7vcd",
+  "line-15r7mlh",
+  "line-15rikuc",
+  "line-164h6vq",
+  "line-16uphif",
+  "line-17ctf1v",
+  "line-17svt93",
+  "line-189ptzu",
+  "line-18kg5bn",
+  "line-19auerb",
+  "line-1d1omjj",
+  "line-1d4bi9b",
+  "line-1flbar2",
+  "line-1h8xmk5",
+  "line-1hbkzu7",
+  "line-1iaq60p",
+  "line-1im6dxo",
+  "line-1mw3eaz",
+  "line-1raktkp",
+  "line-1s1xdtb",
+  "line-1sgi3e9",
+  "line-1uc86qu",
+  "line-1vjplgz",
+  "line-1xqdl88",
+  "line-1y8fbfd",
+  "line-3pci1k",
+  "line-5fzhhj",
+  "line-6rwpy3",
+  "line-7zelvb",
+  "line-acz9zo",
+  "line-ajx90a",
+  "line-bnqqrh",
+  "line-bpr37p",
+  "line-by9p0c",
+  "line-cw2va7",
+  "line-d31ykv",
+  "line-eth21h",
+  "line-f6ergm",
+  "line-iralo4",
+  "line-k89tsh",
+  "line-m8m80k",
+  "line-mct6a1",
+  "line-nrx0ew",
+  "line-pkstri",
+  "line-qdkn1i",
+  "line-qs0tt6",
+  "line-qtg1rf",
+  "line-u4i84i",
+  "line-uayjxx",
+  "line-vh8ydu",
+  "line-xyzx0a",
+  "line-yoc5v9",
+  "line-yuo8ph"
+ ]
+}
