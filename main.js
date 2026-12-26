@@ -104,7 +104,7 @@ function arrange() {
 function resize() {
   arrange();
   const w = innerWidth, h = innerHeight; if (!w || !h || !g) return;
-  tall = h > w * .95; gl.setPixelRatio(Math.min(devicePixelRatio || 1, quality)); gl.setSize(w, h, false);
+  tall = h > w * .95; gl.setPixelRatio(Math.min(devicePixelRatio || 1, quality, Math.max(1, Math.sqrt((matchMedia('(pointer: coarse)').matches ? 3.2e6 : 9e6) / (w * h)))));      // a tablet's whole screen in full detail takes 400 MB; this much looks the same and takes half gl.setSize(w, h, false);
   const r = Math.min(devicePixelRatio || 1, 2); tags.width = w * r; tags.height = h * r; tx.setTransform(r, 0, 0, r, 0, 0);
   film.setSize(cv.width, cv.height); for (const l of chain) for (const q of [l.a, l.b]) q.setSize(Math.max(2, cv.width / l.div | 0), Math.max(2, cv.height / l.div | 0)); for (const q of soft) q.setSize(cv.width / 2 | 0, cv.height / 2 | 0); deepT.setSize(cv.width / 2 | 0, cv.height / 2 | 0); for (const q of streak) q.setSize(Math.max(2, cv.width / 8 | 0), Math.max(2, cv.height / 8 | 0));
   cam.aspect = w / h; cam.updateProjectionMatrix();
@@ -563,7 +563,7 @@ function finish(win) {
 $('again').onclick = () => { if (g.q !== undefined) { const q = g.q; begin(g.m, q); return; } saved = null; store.set('save', null); begin(g.m); };
 $('more').onclick = () => { if (g.q !== undefined) return mission(g.q + 1); $('end').hidden = true; say('Endless mode. The attackers keep getting tougher.'); };
 $('tomenu').onclick = () => { if (g.q !== undefined) quest = Math.min(g.won ? g.q + 1 : g.q, STORY.length - 1, progress.done); menu(); }; $('tomenu2').onclick = () => { keep(); menu(); };
-$('gfx').textContent = onGPU ? 'Graphics: WebGPU' : navigator.gpu ? 'Graphics: WebGL' : 'Graphics: WebGL (no WebGPU here)'; $('gfx').disabled = !navigator.gpu; $('gfx').onclick = () => { try { localStorage.setItem('orbit-gfx', onGPU ? 'webgl' : 'webgpu'); } catch {} window.name = onGPU ? 'orbit-webgl' : ''; location.reload(); };
+$('gfx').textContent = onGPU ? 'Graphics: WebGPU' : navigator.gpu ? 'Graphics: WebGL' : 'Graphics: WebGL (no WebGPU here)'; $('gfx').disabled = !navigator.gpu; $('gfx').onclick = () => { const b = $('gfx'); if (!b.dataset.sure) { const was = b.textContent; b.dataset.sure = 1; b.textContent = `Tap again to switch to ${onGPU ? 'WebGL, the simpler graphics' : 'WebGPU'}`; setTimeout(() => { delete b.dataset.sure; b.textContent = was; }, 4000); return; } try { localStorage.setItem('orbit-gfx', onGPU ? 'webgl' : 'webgpu'); } catch {} window.name = onGPU ? 'orbit-webgl' : ''; location.reload(); };
 $('start').onclick = () => tab === 'story' ? mission(quest) : begin(mapId); $('resume').onclick = () => load(tab === 'story' ? savedTale : saved);
 for (const [id, t] of [['tabs', 'story'], ['tabf', 'free'], ['tabl', 'lore']]) $(id).onclick = () => { tab = t; store.set('tab', t); menu(); };
 function fillStory() {                   // the mission list and the archive of the chosen story
