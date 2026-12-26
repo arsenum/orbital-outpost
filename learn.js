@@ -1,7 +1,9 @@
 // Learning: the crew asks instead of tells. A mission may carry `lessons` (plain data in its pack), one for each wave that has a decision in front of it.
 // One lesson: two people argue for different towers, the player picks, places it, guesses what will come closest, watches, looks back, and may change one thing and fly the wave again.
 //   { wave, replaces: [orders asked for before these waves], plans: [{ who, tower, why, say, picked }, { ... }], ask, hint,
-//     guess: { of: [enemy, enemy], ask, right, wrong, tie }, safe, hurt, better, same, both }      every line is [who, words]
+//     guess: { of: [enemy, enemy], ask, right, wrong, tie }, safe, hurt, better, same, both,
+//     challenge: { doubts: [line, line], reasons: [[text, text], [text, text]], swap, held } }      every line is [who, words]
+// The challenge is optional: someone doubts the plan that was picked, and the player gives a reason or changes plans. Each list has one entry for each plan.
 // Explorer gets a marked asteroid and short words; Pilot finds the spot (a hint comes on request) and sees the numbers; with "off" the game is as it was.
 const LEVELS = { explorer: ['Explorer', 'The crew helps you choose'], pilot: ['Pilot', 'You work it out yourself'], off: ['Classic', 'The crew tells you what to build'] };
 const learn = (() => {
@@ -41,7 +43,7 @@ body.learning #cast{display:none}#lends{display:flex;justify-content:space-betwe
   const state = l => g.L?.wave === l.wave ? g.L : (saves = {}, g.L = { wave: l.wave, stage: 'ask', tries: [] });
   const gift = k => { if ((g.gift || null) === k) return; const show = (k, s) => { $('c-' + k).querySelector('small').textContent = s; }; if (g.gift) show(g.gift, TOWERS[g.gift].cost); g.gift = k; if (k) show(k, 'Free'); };   // the next tower of this kind costs nothing
   const built = k => g.towers.filter(t => t.k === k).length, shape = () => g.towers.map(t => t.k + t.rock + t.l + (t.sp || 0)).sort().join();
-  const copy = o => JSON.parse(JSON.stringify(o)), lines = l => [...l.plans.flatMap(p => [p.say, p.picked]), l.ask, l.hint, l.guess.ask, l.guess.right, l.guess.wrong, l.guess.tie, l.safe, l.hurt, l.better, l.same, l.both];
+  const copy = o => JSON.parse(JSON.stringify(o)), lines = l => [...l.plans.flatMap(p => [p.say, p.picked]), l.ask, l.hint, l.guess.ask, l.guess.right, l.guess.wrong, l.guess.tie, l.safe, l.hurt, l.better, l.same, l.both, ...(l.challenge ? [...l.challenge.doubts, l.challenge.swap, l.challenge.held] : [])];
   const cap = s => s[0].toUpperCase() + s.slice(1), many = k => FOES[k].name[1], planName = p => `${CAST[p.who].name.replace(/^(Commander|Captain|Doctor) /, '').replace(/^(?!The )(\S+) .*/, '$1')}'s plan`;
 
   api.hold = e => {                        // before a wave is called: true means "not yet"
@@ -65,20 +67,21 @@ body.learning #cast{display:none}#lends{display:flex;justify-content:space-betwe
   api.asks = () => {                       // the tower that was chosen: shows the request until it is built. True while the lesson has the floor
     const l = next(), s = l && g.L?.wave === l.wave && g.L; if (!s || s.stage !== 'place') { hint.hidden = true; gift(null); if (g.order?.lesson) g.order = null; return !!s && s.stage !== 'ask'; }
     const p = l.plans[s.plan], o = g.order;
-    if (built(p.tower) > s.base) { const t = g.towers.at(-1), exact = o?.spot >= 0 && t.rock === o.spot; g.coins += ORDER_PAY; s.stage = s.guess === undefined ? 'guess' : 'ready'; g.order = null; hint.hidden = true; gift(null); if (exact) radio([p.who, THANKS[p.who][0]]); say(s.stage === 'guess' ? `${ORDER_PAY} credits for deciding. Start the wave when you are ready.` : 'Same wave, other plan. Start it when you are ready.'); keep(); return true; }
+    if (built(p.tower) > s.base) { const t = g.towers.at(-1), exact = o?.spot >= 0 && t.rock === o.spot; g.coins += ORDER_PAY; s.stage = s.guess === undefined ? 'guess' : 'ready'; g.order = null; hint.hidden = true; gift(null); if (exact) thank(p.who, 0); say(s.stage === 'guess' ? `${ORDER_PAY} credits for deciding. Start the wave when you are ready.` : 'Same wave, other plan. Start it when you are ready.'); keep(); return true; }
     gift(p.tower);
     if (!o?.lesson) g.order = { lesson: true, who: p.who, k: p.tower, up: false, raw: [l.wave, p.who, p.tower, ''], base: 1e9, spot: -1, note: 'Free, from the shuttle' };
-    if (g.order.seen !== g.towers.length) { g.order.seen = g.towers.length; g.order.spot = level() === 'explorer' || s.hint > 1 ? suggest(g.order.raw) : -1; }
+    if (g.order.seen !== g.towers.length + (g.pads || 0) * 100) { g.order.seen = g.towers.length + (g.pads || 0) * 100; g.order.spot = level() === 'explorer' || s.hint > 1 ? suggest(g.order.raw) : -1; }
     hint.hidden = level() === 'explorer' || s.hint > 1 || $('order').hidden; return true;
   };
   hint.onclick = () => { const l = next(), s = g.L; if (!l || !s) return; s.hint = (s.hint || 0) + 1; if (s.hint === 1) { radio(l.hint); hint.textContent = 'Show me a good rock'; } else if (g.order) { g.order.seen = -1; hint.textContent = 'Give me a hint'; } };
 
   // ---------- The panel ----------
-  function open() { api.open = true; turn++; action(false); holding = null; unpick(); hush(); crew.next = null; talkers.battle.cut(); document.body.classList.add('learning'); paused = true; box.className = level(); box.hidden = false; call.start(); call.mute(mute); for (const e of [sky, opts, acts]) e.replaceChildren(); return turn; }
+  function open() { api.open = true; turn++; action(false); holding = null; layStop(); unpick(); hush(); crew.next = null; talkers.battle.cut(); document.body.classList.add('learning'); paused = true; box.className = level(); box.hidden = false; call.start(); call.mute(mute); for (const e of [sky, opts, acts]) e.replaceChildren(); return turn; }
   function close() { api.open = false; turn++; call.stop(); box.hidden = true; document.body.classList.remove('learning'); paused = false; }
-  async function speak([w, text], mine) {   // the talking video when there is one, otherwise only the words: never a still face
-    if (mine !== turn) return; const c = CAST[w], id = lineId(w, text); panel.style.setProperty('--hue', c.hue); name.textContent = c.name; words.textContent = text; const only = () => { panel.classList.add('plain'); return new Promise(r => setTimeout(r, 1200 + text.length * 55)); };
-    if (!LINES.has(id)) return only(); panel.classList.remove('plain'); const how = await call.say(w, 'line-' + id, { weight: 9, ttl: 20 }); if (mine === turn && how !== 'played' && how !== 'cut') return only();
+  const choose = (w, text) => { const id = lineId(w, text), clip = 'line-' + id; return MORE[clip] ? version(clip, w, text) || { who: w, words: text } : { clip: LINES.has(id) && clip, who: w, words: text }; };   // a version not heard yet; without `clip` only the words are shown
+  async function speak([w, text], mine, v = choose(w, text)) {   // the talking video when there is one, otherwise only the words: never a still face
+    if (mine !== turn) return; const c = CAST[w]; text = v.words; panel.style.setProperty('--hue', c.hue); name.textContent = c.name; words.textContent = text; const only = () => { panel.classList.add('plain'); return new Promise(r => setTimeout(r, 1200 + text.length * 55)); };
+    if (!v.clip) return only(); panel.classList.remove('plain'); const how = await call.say(w, v.clip, { weight: 9, ttl: 20 }); if (how === 'played' || how === 'cut') markHeard(v.clip, w); if (mine === turn && how !== 'played' && how !== 'cut') return only();
   }
   function card(icon, title, by, text, hue, on) { const b = el('button', { onclick: on }); b.style.setProperty('--h', hue || 'var(--dim)'); b.append(icon, el('span', {}, el('b', { textContent: title }), ...(by ? [el('i', { textContent: by })] : []), ...(text ? [el('small', { textContent: text })] : []))); opts.append(b); return b; }
   const act = (text, go, main) => { const b = el('button', { textContent: text, onclick: go, className: main ? 'go' : '' }); acts.append(b); return b; };
@@ -88,9 +91,14 @@ body.learning #cast{display:none}#lends{display:flex;justify-content:space-betwe
 
   async function ask(l) {                  // two plans, one choice
     const s = state(l), mine = open(); saves.ask = copy(pack());
-    const cards = l.plans.map((p, i) => { const t = TOWERS[p.tower]; return card(el('img', { src: `icon-${p.tower}.webp`, alt: '' }), t.name, planName(p), level() === 'explorer' ? p.why : `${p.why} ${t.tip}.`, CAST[p.who].hue, () => pick(l, i)); });
+    const cards = l.plans.map((p, i) => { const t = TOWERS[p.tower]; return card(el('img', { src: `icon-${p.tower}.webp`, alt: '' }), t.name, planName(p), level() === 'explorer' ? p.why : `${p.why} ${t.tip}.`, CAST[p.who].hue, () => l.challenge ? doubt(l, i) : pick(l, i)); });
     act('Hear it again', () => again()); cards[0].focus(); let round = 0; const again = async () => { const r = ++round, live = () => r === round && mine === turn; while (call.busy && live()) { call.cut(); await new Promise(f => setTimeout(f, 120)); }
       for (const [i, p] of l.plans.entries()) { if (!live()) return; cards.forEach((c, n) => c.classList.toggle('said', n === i)); await speak(p.say, mine); } if (!live()) return; cards.forEach(c => c.classList.remove('said')); speak(l.ask, mine); }; again(); s.stage = 'ask';
+  }
+  function doubt(l, i) {                   // a second look at the choice: give a reason for it, or change it. Both are good answers
+    const mine = open(), c = l.challenge, p = l.plans[i], other = 1 - i, v = choose(...c.doubts[i]), hear = () => speak(c.doubts[i], mine, v);
+    for (const [n, r] of c.reasons[i].entries()) card(el('img', { src: `icon-${p.tower}.webp`, alt: '' }), r, 'I still want this plan', '', CAST[p.who].hue, () => { pick(l, i); g.L.because = n; keep(); });
+    act(`Change to ${planName(l.plans[other])}`, () => { pick(l, other, true); radio(c.swap); }); act('Hear it again', () => { if (!call.busy) hear(); }); opts.firstChild.focus(); hear();
   }
   function pick(l, i, quiet) { const s = state(l), p = l.plans[i]; close(); Object.assign(s, { stage: 'place', plan: i, base: built(p.tower), hint: 0 }); hint.textContent = 'Give me a hint'; if (!quiet) radio(p.picked); say(level() === 'explorer' ? `Tap the ${TOWERS[p.tower].name.toLowerCase()}, then the marked asteroid.` : `Your ${TOWERS[p.tower].name.toLowerCase()} is free. Where will it help most?`); keep(); }
   function guess(l) {                      // a prediction, which the look back is measured against
@@ -109,13 +117,14 @@ body.learning #cast{display:none}#lends{display:flex;justify-content:space-betwe
     s.stage = 'over'; s.tries.push({ plan: s.plan, change: s.change || '', lost, far }); const other = 1 - s.plan, untried = !s.tries.some(t => t.plan === other) && !!saves.ask;
     const won = many(l.guess.of[Math.max(0, real)]), total = l.guess.of.map(k => `${cap(many(k))}: ${s.track[k].at.length - s.track[k].through} of ${s.track[k].at.length} stopped.`).join(' ');
     sky.append(strip(l, s), el('div', { id: 'lends' }, el('span', { textContent: 'They start here' }), el('span', { textContent: 'Our station' })), el('p', { textContent: `You guessed the ${many(l.guess.of[s.guess])}. ${real < 0 ? 'Both came just as close' : `The ${won} came closest`}. ${cap(cells(lost))}.` }), ...(simple ? [] : [el('p', { textContent: `Each dot is where one was stopped, and a red cross is one that got through. ${total}` })]));
+    const why = l.challenge?.reasons[s.plan][s.because]; if (why) sky.append(el('p', { textContent: `Your reason was: “${why}”. Did it turn out that way?` }));
     if (s.tries.length > 1) sky.append(el('ol', {}, ...s.tries.map(t => el('li', { textContent: `${planName(l.plans[t.plan])}${t.change ? ', ' + t.change : ''}: ${cells(t.lost)}` }))), ...(simple ? [] : [el('p', { textContent: 'The enemies fly a little differently every time, so one try is a clue, not proof.' })]));
-    const go = (save, change) => { const { tries, guess, plan } = s, m = copy(saves[save]); close(); load(m); if (fell) $('end').hidden = true; g.L = { wave: l.wave, stage: 'change', tries, guess, plan, change, was: '' }; g.L.was = shape(); return g.L; };
-    const same = change => { go('wave', change); say(`Change one thing, then start wave ${l.wave} again.`); keep(); }, swap = () => { go('ask', ''); pick(l, other, true); };
+    const go = (save, change) => { const { tries, guess, plan, because } = s, m = copy(saves[save]); close(); load(m); if (fell) $('end').hidden = true; g.L = { wave: l.wave, stage: 'change', tries, guess, plan, because, change, was: '' }; g.L.was = shape(); return g.L; };
+    const same = change => { go('wave', change); say(`Change one thing, then start wave ${l.wave} again.`); keep(); }, swap = () => { go('ask', '').because = undefined; pick(l, other, true); };
     if (lost > 0) { if (simple) act('Change one thing and try again', () => same('one change'), true); else { act('Build one more tower', () => same('one more tower'), true); act('Upgrade a tower', () => same('an upgrade')); act('Move a tower', () => same('a tower moved')); } }
     if (untried) act(`Try ${planName(l.plans[other])}`, swap, !lost); act(fell ? 'Stop here' : 'Carry on', () => { close(); keep(); if (fell) finish(false); }); acts.firstChild.focus();
     if (first) await speak(real < 0 ? l.guess.tie : real === s.guess ? l.guess.right : l.guess.wrong, mine); else await speak(lost < old.lost || (lost === old.lost && far < old.far - .05) ? l.better : !lost && !old.lost ? l.both : l.same, mine);
-    if (lost > 0) speak(l.hurt, mine); else if (untried) speak(l.safe, mine);
+    if (lost > 0) speak(l.hurt, mine); else if (first && why) speak(l.challenge.held, mine); else if (untried) speak(l.safe, mine);
   }
   addEventListener('keydown', e => { if (api.open && !['Tab', 'Enter', ' '].includes(e.key)) e.stopImmediatePropagation(); else if (api.open && e.key !== 'Tab') e.stopPropagation(); }, true);
   call.stop(); return api;

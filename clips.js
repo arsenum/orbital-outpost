@@ -10,6 +10,8 @@ const CLIPS = {
   needtowers: ['marsh', "We're too thin out here. Put more towers along that path.", 60, 1], needupgrade: ['marsh', 'We have credits to spare, Captain. Upgrade those towers while you can.', 60, 1], needmissile: ['marsh', "They're coming in tight groups. Get me a missile battery up there.", 80, 1, 'missile'], needcryo: ['marsh', "They're moving too fast for us. A cryo tower would slow them down.", 80, 1, 'cryo'],
   needlaser: ['marsh', 'That armor is shrugging off our blasters. We need a laser.', 80, 1, 'laser'], needmine: ['marsh', "We're running low on credits. A mining rig would pay for itself.", 90, 1, 'mine'], needlayer: ['marsh', 'Nothing is guarding the far end. Drop a mine layer on that path.', 90, 1, 'layer'],
   hello: ['marsh', '', 5, 2], escape: ['tam', '', 5, 3], chat: ['pip', '', 40, 0],   // their words are in MORE
+  goodspot: ['claudia', '', 240, 2], goodtool: ['claudia', '', 240, 2], goodslow: ['claudia', '', 1e4, 2], goodrepair: ['claudia', '', 1e4, 2], goodmine: ['claudia', '', 1e4, 2], goodupgrade: ['claudia', '', 300, 2],   // praise for a choice, see choices.js
+  goodsave: ['claudia', '', 300, 2], goodwait: ['claudia', '', 300, 2], goodguard: ['claudia', '', 300, 2], goodmix: ['claudia', '', 1e4, 2], goodchange: ['claudia', '', 240, 2], goodretry: ['claudia', '', 1e4, 3], goodown: ['claudia', '', 120, 3], goodclean: ['claudia', '', 300, 2],
   win: ['marsh', "It's over. The station held. I've never been prouder of a crew.", 5, 7], lose: ['marsh', "We've lost the core. All hands, abandon station. Go, go!", 5, 8],
 };
 const LINES = new Set('izykfx 1rsojpg wmz2lq 16mv8zr azh95d 1pueszx 7txms8 1lw3e0n j9s0v5'.split(' '));                               // story and radio lines that have their own talking video, by lineId
@@ -57,30 +59,36 @@ const MORE = {
   "chat": [{ clip: "chat", who: "tam", words: "I fixed the coffee machine. It makes soup now. Don't ask." }, { clip: "chat-2", who: "pip", words: "Pip counted the stars. Pip lost count. Pip will start again." }, { clip: "chat-3", who: "marsh", words: "Thirty years out here, and I still check the airlock twice." }, { clip: "chat-4", who: "pip", words: "Captain, what does pizza smell like? Pip does not have a nose." }, { clip: "chat-5", who: "tam", words: "If you hear a rattle, that's normal. If it stops, call me." }, { clip: "chat-6", who: "marsh", words: "Funny thing about space. The quiet is louder than the guns." }, { clip: "chat-7", who: "pip", words: "Pip polished every tower! Well, three towers. Pip got tired." }, { clip: "chat-8", who: "tam", words: "I bet you a ration bar we get a comet next." }, { clip: "chat-9", who: "marsh", words: "You're doing fine, Captain. I've served with worse. Much worse." }, { clip: "chat-10", who: "tam", words: "Marsh sings when he thinks the channel's closed. It's never closed, Marsh." }, { clip: "chat-11", who: "pip", words: "Pip named that asteroid Gerald. Please be careful with Gerald." }, { clip: "chat-12", who: "marsh", words: "Keep your eyes moving, Captain. Space likes to sneak up on you." }, { clip: "chat-13", who: "tam", words: "These gloves used to be white. That was a long time ago." }, { clip: "chat-14", who: "pip", words: "Pip learned a joke! Why did the comet blush? Pip forgot the end." }, { clip: "chat-15", who: "marsh", words: "Tam, whatever is burning down there, please put it out." }, { clip: "chat-16", who: "tam", words: "Fifty meters of cable, two bolts, and a prayer. That's my repair kit." }, { clip: "chat-17", who: "pip", words: "Pip can see your screen. You are doing very good clicking!" }, { clip: "chat-18", who: "marsh", words: "First command I ever had was a cargo tug. Terrible brakes." }, { clip: "chat-19", who: "tam", words: "Pip keeps hiding my wrench. I know it's you, Pip." }, { clip: "chat-20", who: "pip", words: "It was not Pip who hid the wrench. It was Gerald." }, { clip: "chat-21", who: "marsh", words: "When this is over, I'm sleeping for a week." }, { clip: "chat-22", who: "tam", words: "Listen to those engines hum. Best sound in the whole sky." }],
 };                                         // other versions of a comment: { cue or 'line-<id>': [{ clip, who, words }, ...] }, the first one included
 const heard = store.get('heard', {});                    // which versions this player has heard, kept between battles
-function version(id, who, words) {                       // one not heard yet; when all were heard a new round starts, never with the last one again
-  const own = named(id), all = own.length ? own : MORE[id] || (words ? [{ clip: id, who, words }] : []); if (all.length < 2 && !own.length) return { clip: id, who, words }; const h = heard[id] ||= []; let left = all.filter(v => !h.includes(v.clip));
+const told = store.get('told', {}), toldBy = () => players.now ? nameCode(players.now) : '';      // Claudia never plays a clip twice for the same player: { player: [clips] }
+const unheard = v => v.who !== 'claudia' || !told[toldBy()]?.includes(v.clip);
+const hasNew = (id, who = CLIPS[id]?.[0], words = CLIPS[id]?.[1]) => named(id).some(unheard) || (MORE[id] || (words ? [{ clip: id, who, words }] : [])).some(unheard);
+const thank = (who, i) => { const said = THANKS[who][i], id = 'line-' + lineId(who, said); if (!MORE[id] || hasNew(id)) radio([who, said]); };      // a thank-you; Claudia stays quiet when the player knows all of hers
+function version(id, who, words) {                       // one not heard yet; when all were heard a new round starts, never with the last one again. Nothing when only clips of Claudia's are left that were heard
+  const list = MORE[id] || (words ? [{ clip: id, who, words }] : []), own = named(id).filter(unheard), all = own.length ? own : list.filter(unheard); if (!all.length) return list.length ? null : { clip: id, who, words };
+  if (all.length < 2 && !own.length) return all[0]; const h = heard[id] ||= []; let left = all.filter(v => !h.includes(v.clip));
   if (!left.length) { const mine = c => all.some(v => v.clip === c), last = h.filter(mine).at(-1); heard[id] = h.filter(c => !mine(c)); left = all.filter(v => v.clip !== last); if (!left.length) left = all; }
   return left[Math.floor(Math.random() * left.length)];
 }
 const cueOf = clip => clip.replace(/-for-[0-9a-z]+(-\d+)?$|-\d+$/, '');      // the comment a clip belongs to: wave-2 and wave-for-<name code> are both wave
-const markHeard = clip => { countClip(clip); const id = cueOf(clip); if (id === 'hello') players.met = players.now; if (!MORE[id] && !clip.includes('-for-')) return; const h = heard[id] ||= []; if (!h.includes(clip)) h.push(clip); store.set('heard', heard); };
+const markHeard = (clip, who) => { countClip(clip); const id = cueOf(clip); if (who === 'claudia' && (MORE[id] || CLIPS[id])) { const l = told[toldBy()] ||= []; if (!l.includes(clip)) l.push(clip); store.set('told', told); } if (id === 'hello') players.met = players.now; if (!MORE[id] && !clip.includes('-for-')) return; const h = heard[id] ||= []; if (!h.includes(clip)) h.push(clip); store.set('heard', heard); };
 for (const p of PACKS) {                  // what the packs bring: story lines, listening loops and more versions of the comments
   for (const c of p.clips || []) if (/^line-[0-9a-z]+$/.test(c)) LINES.add(c.slice(5));
   for (const [who, c] of Object.entries(p.cast || {})) if (c.idles?.length) IDLES[who] ||= c.idles;
   for (const [cue, all] of Object.entries(p.comments || {})) if (CLIPS[cue] || cue.startsWith('line-')) MORE[cue] = [...(MORE[cue] || (CLIPS[cue]?.[1] ? [{ clip: cue, who: CLIPS[cue][0], words: CLIPS[cue][1] }] : [])), ...all];
 }
+for (const cue in MORE) if (cue.startsWith('line-')) LINES.add(cue.slice(5));      // thank-you lines
 const dial = (id, more) => CrewCall(document.getElementById(id), { url: clipUrl, cast: callCast, idles: IDLES, ...more });
-const talkers = { battle: dial('ccall', { live: ['marsh', 'tam', 'pip'], lively: true }), scene: dial('sface', { solo: true }) };   // the crew on a call: everyone listens and moves, one speaks at a time
+const talkers = { battle: dial('ccall', { live: ['marsh', 'tam', 'pip', 'claudia'].filter(w => IDLES[w]), lively: true }), scene: dial('sface', { solo: true }) };   // the crew on a call: everyone listens and moves, one speaks at a time
 talkers.battle.stop();
 CrewCall.ontrouble = why => { document.getElementById('ver').textContent = document.getElementById('ver').textContent.split('. Video')[0] + '. Video problem: ' + why; };   // so a player can say what went wrong
 const cooled = id => crew.t - (crew.last[id] ?? -1e9) > CLIPS[id][2];
 function cue(...ids) {                                   // ask for a clip; the one played longest ago wins
-  if (mode !== 'play' || tale.on || filmOn) return; const id = ids.filter(cooled).sort((a, b) => (crew.last[a] ?? -1e9) - (crew.last[b] ?? -1e9))[0]; if (!id) return;
+  if (mode !== 'play' || tale.on || filmOn) return; const id = ids.filter(k => cooled(k) && hasNew(k)).sort((a, b) => (crew.last[a] ?? -1e9) - (crew.last[b] ?? -1e9))[0]; if (!id) return;
   const w = CLIPS[id][3]; if (crew.next && CLIPS[crew.next][3] >= w) return; crew.next = id; crew.wait = w > 3 ? 9 : 4;
 }
-function showClip(id) { const w = CLIPS[id][3], { clip, who, words } = version(id, ...CLIPS[id]); crew.last[id] = crew.t; talkers.battle.say(who, clip, { weight: w, urgent: w > 3, words }); }
+function showClip(id) { const v = version(id, ...CLIPS[id]); if (!v) return; const w = CLIPS[id][3], { clip, who, words } = v; crew.last[id] = crew.t; talkers.battle.say(who, clip, { weight: w, urgent: w > 3, words }); }
 talkers.battle.onturn = (who, id) => {
-  if (id) markHeard(id); const c = CLIPS[id && cueOf(id)], b = document.getElementById('cast'); window.clipOn = !!id; b.classList.toggle('alarm', !!c && c[3] > 3); crew.ask = c?.[4]; $('cask').hidden = !crew.ask;
+  if (id) markHeard(id, who); const c = CLIPS[id && cueOf(id)], b = document.getElementById('cast'); window.clipOn = !!id; b.classList.toggle('alarm', !!c && c[3] > 3); crew.ask = c?.[4]; $('cask').hidden = !crew.ask;
   if (!id) { crew.quiet = speed > 1 ? 2.5 : 4; crew.spoke = crew.t; if (/^bossdown/.test(crew.said) && MORE.escape && g.foes.length) { crew.quiet = 0; cue('escape'); } crew.said = ''; return; } crew.said = id; b.style.setProperty('--hue', CAST[who].hue); if (crew.ask) put('cask', `Build: ${TOWERS[crew.ask].name}, ${TOWERS[crew.ask].cost}`);
 };
 document.getElementById('cask').onclick = () => { if (crew.ask && !holding) take(crew.ask); };
@@ -91,7 +99,7 @@ function clipTick(dt) {
   battle.mute(mute); scene.mute(mute); battle.pause(on && paused); scene.pause(!tale.on);
   if (!on || paused) return; battle.hold(tale.left > 0 && !tale.video); crew.t += dt;
   if (crew.next) { const w = CLIPS[crew.next][3]; if (tale.left <= 0 && (w > 3 || (!battle.busy && crew.quiet <= 0 && !tale.radio.length))) { const n = crew.next; crew.next = null; showClip(n); } else if ((crew.wait -= dt) <= 0) crew.next = null; }
-  crew.quiet -= dt; if ((crew.look -= dt) > 0 || g.over) return; crew.look = .7; watch();
+  crew.quiet -= dt; if ((crew.look -= dt) > 0 || g.over) return; crew.look = .7; choices.look(); watch();
 }
 function watch() {                                       // looks at the battle, then at what is missing
   const F = g.foes, has = k => g.towers.some(t => t.k === k), can = k => allowed(k) && !has(k), pay = k => g.coins >= TOWERS[k].cost, fresh = f => !crew.seen.has(f) && crew.seen.add(f);

@@ -1,0 +1,53 @@
+{
+ "format": 1,
+ "id": "claudia",
+ "version": 1,
+ "title": "Claudia",
+ "cast": {
+  "claudia": {
+   "name": "Claudia",
+   "role": "Station computer",
+   "hue": "#b9a8ff",
+   "idles": [
+    "idle-claudia",
+    "idle-claudia-2",
+    "idle-claudia-3"
+   ]
+  }
+ },
+ "comments": {
+  "line-15jd9wy": [
+   {
+    "clip": "line-15jd9wy",
+    "who": "claudia",
+    "words": "Stronger. I approve. This is my excited voice."
+   },
+   {
+    "clip": "line-15jd9wy-3",
+    "who": "claudia",
+    "words": "An upgrade. I know the feeling. It tickles."
+   }
+  ],
+  "goodspot": [
+   {
+    "clip": "goodspot",
+    "who": "claudia",
+    "words": "Good spot, Captain. It sees them coming and it sees them leaving. Two chances for the price of one."
+   }
+  ],
+  "goodupgrade": [
+   {
+    "clip": "goodupgrade",
+    "who": "claudia",
+    "words": "Good choice. One strong tower in the best spot beats two weak ones in bad spots."
+   }
+  ],
+  "goodclean": [
+   {
+    "clip": "goodclean",
+    "who": "claudia",
+    "words": "Not one got through. That was not the towers, Captain. That was where you put them."
+   }
+  ]
+ }
+}

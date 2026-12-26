@@ -3,6 +3,7 @@ const CAST = {
   marsh:  { name: 'Commander Marsh', role: 'Runs the outpost', hue: '#ff9a4a', pitch: 300 },
   tam:    { name: 'Tam Reyes', role: 'Engineer', hue: '#ffd04a', pitch: 420 },
   pip:    { name: 'Pip', role: 'Repair drone', hue: '#7dff9a', pitch: 900 },
+  claudia: { name: 'Claudia', role: 'Station computer', hue: '#b9a8ff', pitch: 520 },
   keeper: { name: 'The Keeper', role: 'Unknown signal', hue: '#ff5a5a', pitch: 110 },
 };
 const PACK_FORMAT = 1, HOME = 'far-line';                // the newest format this game reads, and the story whose saves carry no pack name
@@ -32,6 +33,7 @@ function checkPack(p, id) {                              // what is wrong with a
     if (!list(l.plans) || l.plans.length !== 2 || !l.plans.every(q => cast[q.who] && THANKS[q.who] && TOWERS[q.tower] && text(q.why))) no(`${at}: needs two plans with who, tower and why`); else l.plans.forEach(q => { line(q.say, at); line(q.picked, at); });
     if (l.guess?.of?.length !== 2 || !l.guess.of.every(k => m.waves[l.wave - 1]?.some(w => w[0] === k))) no(`${at}: guess.of needs two enemies from that wave`); else ['ask', 'right', 'wrong', 'tie'].forEach(k => line(l.guess[k], at));
     ['ask', 'hint', 'safe', 'hurt', 'better', 'same', 'both'].forEach(k => line(l[k], at));
+    const c = l.challenge; if (c) { if (c.doubts?.length !== 2 || c.reasons?.length !== 2 || !c.reasons.every(r => r?.length === 2 && r.every(text))) no(`${at}: a challenge needs two doubts and two reasons for each plan`); else [...c.doubts, c.swap, c.held].forEach(q => line(q, at)); }
   }));
   if (p.missions && !p.missions.concat({ fresh: p.tools }).some(m => m.fresh?.length)) no('no mission gives the player a tower'); for (const k of p.tools || []) if (!TOWERS[k]) no(`tools: unknown tower ${k}`);
   (p.records || []).forEach(r => { if (!list(r) || !(r[0] >= 0) || !cast[r[1]] || !text(r[2]) || !text(r[3]) || !(r[4] ? list(r[4]) : p.epilogues?.length === 2)) no(`record "${r?.[2]}" needs [missions finished, who, title, kind, [paragraphs]], or two epilogues instead of the paragraphs`); });

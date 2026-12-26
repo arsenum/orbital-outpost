@@ -47,7 +47,7 @@ const grid = new T.Mesh(new T.CircleGeometry(16, 96).rotateX(-Math.PI / 2), shad
   vertexShader: 'varying vec3 w; void main(){w=position;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',
   fragmentShader: 'varying vec3 w; float ln(float v,float k){float f=abs(fract(v-.5)-.5)/fwidth(v);return (1.-min(f,1.))*k;} void main(){ float r=length(w.xz), a=atan(w.z,w.x)/6.28318*24.; float k=max(ln(r*.5,.5),ln(a,.35)*step(2.,r)); gl_FragColor=vec4(vec3(.22,.42,.7)*k*.32*smoothstep(16.,5.,r),1.); }' })); scene.add(grid);
 const stems = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({ color: '#2c5488', transparent: true, opacity: .32, depthWrite: false, blending: T.AdditiveBlending })); stems.frustumCulled = false; scene.add(stems);
-const pads = inst(new T.RingGeometry(.3, .345, 40).rotateX(-Math.PI / 2), 24, new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending }), false); pads.receiveShadow = false; pads.setColorAt(0, tint);
+const pads = inst(new T.RingGeometry(.3, .345, 40).rotateX(-Math.PI / 2), 24 + PAD.most, new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending }), false); pads.receiveShadow = false; pads.setColorAt(0, tint);
 const cells = [], station = new T.Group(), hub = new T.Group(), hum = new T.Mesh(new T.SphereGeometry(.3, 28, 20), new T.MeshBasicMaterial({ color: new T.Color('#ff9a50').multiplyScalar(3) })); { // the station: one glowing cell per life
   const grey = '#c9ced6', dark = '#2b303b', at2 = (i, n, r, y = 0) => [Math.cos(i / n * TAU) * r, y, Math.sin(i / n * TAU) * r];
   hub.add(mesh(bake([part(new T.TorusGeometry(1.25, .13, 14, 64).rotateX(Math.PI / 2), grey, [0, 0, 0], [1, 1, 1]), part(new T.TorusGeometry(1.25, .05, 8, 64).rotateX(Math.PI / 2), dark, [0, .12, 0], [1, 1, 1]), part(new T.TorusGeometry(1.25, .05, 8, 64).rotateX(Math.PI / 2), dark, [0, -.12, 0], [1, 1, 1]),
@@ -59,14 +59,19 @@ const cells = [], station = new T.Group(), hub = new T.Group(), hum = new T.Mesh
   const warm = new T.PointLight('#ff8a3c', 3, 5, 1.6); station.add(warm); station.scale.setScalar(.72); scene.add(station);
 }
 let path = null, shades = new T.Group(); scene.add(shades);
-function setField() {                    // lays out the current system
-  const m = MAPS[g.m], rocks = g.rt.rocks; showSky(m.sky); sun.color.set(m.sun); lineMat.uniforms.col.value.set(m.neon); lineMat.uniforms.len.value = g.len; if (onGPU) GPU.system(m);
-  if (path) { scene.remove(path); path.geometry.dispose(); }
-  path = new T.Mesh(new T.TubeGeometry(curve(g.rt.pts), 700, .022, 6), lineMat); path.frustumCulled = false; path.renderOrder = 2; scene.add(path);
-  const n = [0, 0, 0], drop = [];
-  rocks.forEach(r => { dummy.position.set(r.x, r.y, r.z); dummy.rotation.set(0, r.turn, 0); dummy.scale.setScalar(r.r); dummy.updateMatrix(); rockMesh[r.look].setMatrixAt(n[r.look]++, dummy.matrix); if (!m.bodies.some(b => Math.hypot(b.x - r.x, b.z - r.z) < b.r)) drop.push(r.x, r.y, r.z, r.x, 0, r.z); });
+const decks = inst(bake(DECK), PAD.most);
+function setRocks() {                    // the asteroids and platforms that are there now
+  const n = [0, 0, 0], drop = [], m = MAPS[g.m]; let c = 0;
+  g.rt.rocks.forEach(r => { if (r.gone) return; dummy.position.set(r.x, r.y, r.z); dummy.rotation.set(0, r.turn, 0); dummy.scale.setScalar(r.r); dummy.updateMatrix(); r.made ? decks.setMatrixAt(c++, dummy.matrix) : rockMesh[r.look].setMatrixAt(n[r.look]++, dummy.matrix); if (!m.bodies.some(b => Math.hypot(b.x - r.x, b.z - r.z) < b.r)) drop.push(r.x, r.y, r.z, r.x, 0, r.z); });
   rockMesh.forEach((q, i) => { q.count = n[i]; q.instanceMatrix.needsUpdate = true; });
   stems.geometry.dispose(); stems.geometry = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(drop, 3));
+  decks.count = c; decks.instanceMatrix.needsUpdate = true;
+}
+function setField() {                    // lays out the current system
+  const m = MAPS[g.m]; showSky(m.sky); sun.color.set(m.sun); lineMat.uniforms.col.value.set(m.neon); lineMat.uniforms.len.value = g.len; if (onGPU) GPU.system(m);
+  if (path) { scene.remove(path); path.geometry.dispose(); }
+  path = new T.Mesh(new T.TubeGeometry(curve(g.rt.pts), 700, .022, 6), lineMat); path.frustumCulled = false; path.renderOrder = 2; scene.add(path);
+  setRocks();
   shades.clear(); for (const b of m.bodies) { const s = new T.Mesh(new T.SphereGeometry(b.r * .97, 32, 20), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); s.position.set(b.x, b.y, b.z); s.castShadow = true; shades.add(s); }   // planets cast real shadows on the rocks
   const e = at(g, g.len); station.position.set(e.x, e.y, e.z); resize();
 }
@@ -102,7 +107,7 @@ function slowdown(e, len, pace) {        // time slows and the camera commits to
 }
 const loud = p => { let s = 0; for (const a of film3.acts) { const d2 = (a.x - p.x) ** 2 + (a.y - p.y) ** 2 + (a.z - p.z) ** 2; if (d2 < 16) s += a.w * Math.exp(-d2 / 4); } return s; };
 function frameUp() {                     // picks a side where no rock or planet blocks the view, planet in the background if possible
-  const b = g.bodies[0], out = Math.atan2(film3.x - b.x, film3.z - b.z), d = film3.d, free3 = az => { const c = { x: film3.x + Math.sin(az) * .94 * d, y: film3.y + .34 * d, z: film3.z + Math.cos(az) * .94 * d }; let m = clear(g, c, film3) ? 9 : 0; for (const r of [...g.rt.rocks, station.position]) { const dx = film3.x - c.x, dy = film3.y - c.y, dz = film3.z - c.z, k = Math.max(0, Math.min(.86, ((r.x - c.x) * dx + (r.y + .3 - c.y) * dy + (r.z - c.z) * dz) / (d * d))), q = Math.hypot(c.x + dx * k - r.x, c.y + dy * k - r.y - .3, c.z + dz * k - r.z); m = Math.min(m, q - .85); } return m; };
+  const b = g.bodies[0], out = Math.atan2(film3.x - b.x, film3.z - b.z), d = film3.d, free3 = az => { const c = { x: film3.x + Math.sin(az) * .94 * d, y: film3.y + .34 * d, z: film3.z + Math.cos(az) * .94 * d }; let m = clear(g, c, film3) ? 9 : 0; for (const r of [...g.rt.rocks.filter(r => !r.gone), station.position]) { const dx = film3.x - c.x, dy = film3.y - c.y, dz = film3.z - c.z, k = Math.max(0, Math.min(.86, ((r.x - c.x) * dx + (r.y + .3 - c.y) * dy + (r.z - c.z) * dz) / (d * d))), q = Math.hypot(c.x + dx * k - r.x, c.y + dy * k - r.y - .3, c.z + dz * k - r.z); m = Math.min(m, q - .85); } return m; };
   let best2 = -99; for (const o of [.55, -.55, 1, -1, .15, 1.5, -1.5, 2.1, -2.1, 3]) { const s = Math.min(.5, free3(out + o)) - Math.abs(o) * .05; if (s > best2) { best2 = s; film3.az = out + o; } } film3.sway = R() < .5 ? -1 : 1;
 }
 function direct(dt) {
@@ -332,7 +337,7 @@ function draw(dt) {
     tx.fillStyle = '#ff8436'; tx.beginPath(); tx.arc(x, y, 10, 0, TAU); tx.fill(); tx.strokeStyle = '#1c0c02'; tx.lineWidth = 2.4; tx.lineCap = tx.lineJoin = 'round'; tx.beginPath(); tx.moveTo(x - 4.5, y); tx.lineTo(x, y - 4.5); tx.lineTo(x + 4.5, y); tx.moveTo(x, y - 4); tx.lineTo(x, y + 5); tx.stroke(); badges.push({ t, x, y });
   }
   dome.visible = halo2.visible = false; let c = 0;
-  if (mode === 'play') g.rt.rocks.forEach((r, i) => { if (!free(g, i) || film3.on) return; dummy.position.set(r.x, perch(r) + .03, r.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(i === cur && holding ? 1.25 : 1); dummy.updateMatrix(); pads.setMatrixAt(c, dummy.matrix); holding ? tint.setRGB(.5, 1.5, 3).multiplyScalar(1.1 + Math.sin(clock * 5) * .4) : tint.setRGB(.08, .2, .38); pads.setColorAt(c++, tint); });
+  if (mode === 'play') g.rt.rocks.forEach((r, i) => { if (!free(g, i) || film3.on) return; dummy.position.set(r.x, perch(r) + .03, r.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar((i === cur && holding) || i === site ? 1.25 : 1); dummy.updateMatrix(); pads.setMatrixAt(c, dummy.matrix); holding || i === site ? tint.setRGB(.5, 1.5, 3).multiplyScalar(1.1 + Math.sin(clock * 5) * .4) : tint.setRGB(.08, .2, .38); pads.setColorAt(c++, tint); });
   pads.count = c; pads.instanceMatrix.needsUpdate = true; pads.instanceColor.needsUpdate = true;
   if (sel?.home === undefined && sel?.rock !== undefined && TOWERS[sel.k].range) range3(sel, stats(sel.k, sel.l, sel.sp).range, true);
   for (const k in ghosts) ghosts[k].visible = false;
@@ -344,6 +349,7 @@ function draw(dt) {
     }
     halo2.visible = true; halo2.position.set(r.x, perch(r) + .05, r.z);
   }
+  if (isPad(sel) && free(g, sel.pad)) { const q = g.rt.rocks[sel.pad]; halo2.visible = true; halo2.position.set(q.x, perch(q) + .05, q.z); } drawPads();
   orderMark();
   if (mode === 'play' && !holding) { for (const b of m0.bodies) label(b.x, b.y, b.z, b.name, b.r * .75 * near(b)); label(station.position.x, station.position.y, station.position.z, 'Station', .9 * near(station.position)); }
   onGPU ? GPU.run(run, clock, dotMat.uniforms.px.value) : sendDots(); present();
@@ -378,7 +384,7 @@ const flash = (o, r, life) => { if (!calm) bits.push({ k: 'flash', x: o.x, y: o.
 function shatter(e, n, v, size, c) { if (calm) return; for (let i = 0; i < n; i++) { const u = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - u * u), s = v * (.3 + R()), life = .9 + R() * 1.2; bits.push({ k: 'chip', x: e.x, y: e.y, z: e.z, vx: q * Math.cos(a) * s + (e.dx || 0), vy: u * s + (e.dy || 0), vz: q * Math.sin(a) * s + (e.dz || 0), r: size * (.3 + R() * R()), c, life, t: life }); } }
 function events() {
   for (const e of g.ev) {
-    learn.see(e);
+    learn.see(e); choices.see(e);
     if (e.e === 'fire') { if (e.t && e.k !== 'bay') { const t = e.t, o = { x: t.x + t.ax * .45, y: t.y + t.ay * .45, z: t.z + t.az * .45 }; flash(o, e.k === 'missile' ? .9 : .55, .09); burst(o, 3, 1.5, e.k === 'cryo' ? rgb.ice : rgb.fire, .2, .07, t.ax * 2, t.ay * 2, t.az * 2); } fx({ blaster: 'blaster', missile: 'missile', bay: 'zap', cryo: 'cryo' }[e.k] || 'zap', e.t || e); }
     if (e.e === 'strafe') { const l = dist(e.t, e), o = { x: e.t.x + (R() - .5) * .5, y: e.t.y + .2 + R() * .4, z: e.t.z + (R() - .5) * .5 }; bits.push({ k: 'bolt', x: e.x, y: e.y, z: e.z, vx: (o.x - e.x) / l * 15, vy: (o.y - e.y) / l * 15, vz: (o.z - e.z) / l * 15, life: l / 15, t: l / 15, free: true, end: o }); fx('zap', e, .8, .75); continue; }
     if (e.e === 'spark') { fx('spark', e); burst(e, 5, 2.2, e.ours ? rgb.blue : rgb.gold, .3, .06); flash(e, .4, .08); }
@@ -413,11 +419,12 @@ function events() {
 }
 
 // ---------- Saving: the state between waves ----------
-const pack = () => ({ q: g.q, oi: g.oi || 0, m: g.m, coins: g.coins, lives: g.lives, wave: g.wave, won: g.won, l: g.L, towers: g.towers.map(t => [t.k, t.rock, t.l, t.aim, t.spent, t.earned || 0, t.sp || 0]) });
+const pack = () => ({ q: g.q, oi: g.oi || 0, m: g.m, coins: g.coins, lives: g.lives, wave: g.wave, won: g.won, l: g.L, sold: g.sold || 0, gone: g.rt.rocks.flatMap((r, i) => r.gone ? [i] : []), made: g.rt.rocks.flatMap((r, i) => r.made ? [[i, r.x, r.y, r.z]] : []), towers: g.towers.map(t => [t.k, t.rock, t.l, t.aim, t.spent, t.earned || 0, t.sp || 0]) });
 function keep(now) { if (mode === 'play' && (now || !busy(g)) && !g.over) store3(pack()); }
 function store3(s) { if (g.q === undefined) store.set('save', saved = s); else store.set(mine('tsave'), savedTale = s); }   // story and free play each keep their own save
 function load(s) {
-  begin(s.m, s.q); Object.assign(g, { oi: s.oi || 0, coins: s.coins, lives: s.lives, wave: s.wave, won: s.won, L: s.l });
+  begin(s.m, s.q); Object.assign(g, { oi: s.oi || 0, coins: s.coins, lives: s.lives, wave: s.wave, won: s.won, L: s.l, sold: s.sold || 0 });
+  for (const [i, x, y, z] of s.made || []) g.rt.rocks[i] = { x, y, z, r: PAD.r, turn: 0, look: 0, made: true }; for (const i of s.gone || []) if (g.rt.rocks[i]) g.rt.rocks[i].gone = true; setRocks();
   g.towers = s.towers.filter(t => g.rt.rocks[t[1]]).map(([k, i, l, aim, spent, earned, sp]) => makeSeat(g, k, i, { l, aim, spent, earned, sp })); stockMines(g); store3(s); say(`Welcome back. Wave ${s.wave + 1} is next.`);
 }
 
@@ -428,19 +435,19 @@ const isTower = o => o && o.rock !== undefined;
 function show() {
   const play = mode === 'play', phone = innerWidth <= 780; $('menu').hidden = play; $('bar').hidden = !play; $('props').hidden = !play || !sel; $('dock').hidden = !play || (phone && !!sel); $('hint').hidden = !play || (phone && !!sel);
   if (sel) $('props').classList.toggle('left', !phone && tag(sel.x, sel.y, sel.z)[0] > innerWidth - 330);
-  $('up').hidden = $('sell').hidden = !isTower(sel); $('specials').hidden = !isTower(sel) || !specialCost(sel); $('aim').hidden = !isTower(sel) || !TOWERS[sel.k].dmg || sel.k === 'layer' || sel.k === 'ram'; $('follow').setAttribute('aria-pressed', following); rowsWas = '';
+  $('up').hidden = $('sell').hidden = !isTower(sel) && !isPad(sel); $('follow').hidden = isPad(sel); $('specials').hidden = !isTower(sel) || !specialCost(sel); $('aim').hidden = !isTower(sel) || !TOWERS[sel.k].dmg || sel.k === 'layer' || sel.k === 'ram'; $('follow').setAttribute('aria-pressed', following); rowsWas = '';
 }
-function unpick() { sel = null; following = false; show(); }
+function unpick() { sel = null; site = -1; following = false; show(); }
 function begin(m, q) {
-  action(false);   g = newGame(m, q); hush(); mode = 'play'; mapId = m; sel = holding = null; following = false; cur = -1; bits = []; paused = false; $('end').hidden = true; Object.assign(view, { az: 0, tilt: 0, zoom: 1 });
+  action(false);   g = newGame(m, q); hush(); mode = 'play'; mapId = m; sel = holding = null; layStop(); site = -1; following = false; cur = -1; bits = []; paused = false; $('end').hidden = true; Object.assign(view, { az: 0, tilt: 0, zoom: 1 });
   if (q === undefined) store.set('map', m); deal(); show(); setField(); hintT = 0; $('hint').textContent = HINT;
 }
 const allowed = k => g.q === undefined || STORY_TOOLS[g.q].includes(k);
-function deal() { const n = KINDS.filter(k => { const ok = allowed(k); $('c-' + k).hidden = !ok; $('c-' + k).classList.toggle('fresh', g.q !== undefined && g.q > 0 && STORY[g.q].fresh.includes(k)); return ok; }).length; $('cards').style.setProperty('--n', n); $('cards').style.setProperty('--p', Math.min(5, n)); }   // the story hands out towers mission by mission
+function deal() { const n = KINDS.filter(k => { const ok = allowed(k); $('c-' + k).hidden = !ok; $('c-' + k).classList.toggle('fresh', g.q !== undefined && g.q > 0 && STORY[g.q].fresh.includes(k)); return ok; }).length; $('cards').style.setProperty('--n', n + 1); $('cards').style.setProperty('--p', Math.min(5, n + 1)); }   // the story hands out towers mission by mission
 function mission(q) { quest = q; store.set(mine('tsave'), savedTale = null); begin(STORY[q].m, q); eye.d = fit.d; fetchLines(STORY[q].intro).then(() => fetchLines(ORDERS[q].map(n => [n[1], n[3]]), Object.values(STORY[q].radio), STORY[q].outro)); fetchFilm(`after-${q + 1}`); playOpener(`before-${q + 1}`, () => playScene(STORY[q].intro, () => { const s = STORY[q].fresh.map(k => TOWERS[k].name); say(q ? `Mission ${q + 1}: ${STORY[q].name}.${s.length ? ` New: ${s.join(' and ')}.` : ''}` : HINT); hintT = 9; })); }
 function menu() {
   const story_ = tab === 'story', lore = tab === 'lore'; if (story_) mapId = STORY[quest].m; else mapId = store.get('map', 0); if (!MAPS[mapId]) mapId = 0; hush();
-  action(false);   mode = 'menu'; sel = holding = null; following = false; paused = false; speed = 1; bits = []; $('end').hidden = true; Object.assign(view, { az: 0, tilt: 0, zoom: 1 });
+  action(false);   mode = 'menu'; sel = holding = null; layStop(); site = -1; following = false; paused = false; speed = 1; bits = []; $('end').hidden = true; Object.assign(view, { az: 0, tilt: 0, zoom: 1 });
   g = newGame(mapId); g.coins = 1e6;
   for (const k of ['missile', 'blaster', 'cryo', 'laser', 'blaster', 'missile', 'ram', 'bay', 'layer']) { let b = -1, n = -1; g.rt.rocks.forEach((_, i) => { if (free(g, i)) { const r = reach(g, k, i); if (r > n) { n = r; b = i; } } }); place(g, k, b); }   // a battle runs behind the menu
   g.wave = 7; callWave(g); for (let i = 0; i < 700; i++) step(g, 1 / 60); g.ev.length = 0;
@@ -488,17 +495,24 @@ $('scene').onclick = e => { if (e.target.closest('#sskip')) skip(); else if (e.t
 $('maps').innerHTML = MAP_ORDER.map(i => { const m = MAPS[i]; return `<button class="map" id="map${i}"><i style="background:radial-gradient(circle at 30% 28%,${m.orb},#05070b 95%);${m.sky === 'hole' ? 'background:#000;box-shadow:0 0 0 3px #ffb45a inset,0 0 10px #ff8a3c' : ''}"></i><span><b>${m.name}</b><small>${m.tip}${best[i] ? ` Best: wave ${best[i]}.` : ''}</small></span></button>`; }).join('');
 MAPS.forEach((m, i) => $('map' + i).onclick = () => { store.set('map', i); menu(); });
 const KINDS = Object.keys(TOWERS);
-$('cards').innerHTML = KINDS.map(k => `<button class="card" id="c-${k}" title="${TOWERS[k].tip}. ${TOWERS[k].cost} credits."><img src="icon-${k}.webp" alt="" width="50" height="54" draggable="false"><span><b>${TOWERS[k].name}</b><small>${TOWERS[k].cost}</small></span></button>`).join('');
+$('cards').innerHTML = KINDS.map(k => `<button class="card" id="c-${k}" title="${TOWERS[k].tip}. ${TOWERS[k].cost} credits."><img src="icon-${k}.webp" alt="" width="50" height="54" draggable="false"><span><b>${TOWERS[k].name}</b><small>${TOWERS[k].cost}</small></span></button>`).join('') + `<button class="card" id="c-pad" title="An artificial platform to build a tower on. ${PAD.cost} credits."><img src="icon-platform.webp" alt="" width="50" height="54" draggable="false"><span><b>Platform</b><small>${PAD.cost}</small></span></button>`;
+{ const b = $('c-pad'); let start = null, drag = false;       // tap to pick up, or drag straight to its place
+  b.onpointerdown = e => { start = [e.clientX, e.clientY]; drag = false; b.setPointerCapture(e.pointerId); };
+  b.onpointermove = e => { if (!start) return; if (!drag && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 10) { drag = true; if (!laying && !layStart()) start = null; } if (start && drag) layMove(e.clientX, e.clientY - (e.pointerType === 'touch' ? 40 : 0)); };
+  b.onpointerup = () => { if (start && drag) { if (laying?.p && !laying.why) layBuild(); else layStop(); } start = null; };
+  b.onpointercancel = () => { start = null; if (drag) layStop(); };
+  b.onclick = () => { if (drag) { drag = false; return; } layStart(); };
+}
 for (const k of KINDS) {
   const b = $('c-' + k); let start = null, drag = false;        // tap to pick up, or drag straight onto an asteroid
   b.onpointerdown = e => { start = [e.clientX, e.clientY]; drag = false; b.setPointerCapture(e.pointerId); };
   b.onpointermove = e => { if (!start) return; if (!drag && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 10) { drag = true; if (!take(k)) start = null; } if (start && drag) { keyCursor = false; cur = rockAt(e.clientX, e.clientY - (e.pointerType === 'touch' ? 40 : 0), 70); } };
   b.onpointerup = () => { if (start && drag) { if (cur >= 0) build(cur); if (holding) drop(); } start = null; };
   b.onpointercancel = () => { start = null; if (drag) drop(); };
-  b.onclick = () => { if (drag) { drag = false; return; } holding === k ? drop() : take(k); };
+  b.onclick = () => { if (drag) { drag = false; return; } const there = site; if (holding === k) drop(); else if (take(k) && free(g, there)) build(there); };
 }
 function rockAt(x, y, far = 44) {        // the asteroid (or its tower) nearest to a point on the screen
-  let b = -1, s = 1; g.rt.rocks.forEach((r, i) => { const [a, c, ok] = tag(r.x, r.y + r.r * .5, r.z); if (!ok) return; const q = Math.hypot(a - x, c - y) / Math.max(far, .8 * innerHeight / (2 * Math.tan(cam.fov * Math.PI / 360)) / cam.position.distanceTo(probe.set(r.x, r.y, r.z))); if (q < s) { s = q; b = i; } }); return b;
+  let b = -1, s = 1; g.rt.rocks.forEach((r, i) => { if (r.gone) return; const [a, c, ok] = tag(r.x, r.y + r.r * .5, r.z); if (!ok) return; const q = Math.hypot(a - x, c - y) / Math.max(far, .8 * innerHeight / (2 * Math.tan(cam.fov * Math.PI / 360)) / cam.position.distanceTo(probe.set(r.x, r.y, r.z))); if (q < s) { s = q; b = i; } }); return b;
 }
 const stars3 = [], badges = [];                       // where the upgrade arrows were last drawn
 function badgeAt(x, y, list = badges) { let b = null, s = 18; for (const q of list) { const r = Math.hypot(q.x - x, q.y - y); if (r < s) { s = r; b = q.t; } } return b; }
@@ -506,7 +520,7 @@ function foeAt(x, y) { let b = null, s = 26; for (const f of g.foes) { const [a,
 function take(k) {
   if (mode !== 'play' || g.over) return false;
   const need = costOf(g, k) - g.coins; if (need > 0) { say(`${TOWERS[k].name} needs ${need} more credits.`); return false; }
-  action(false); holding = k; sel = null; following = false; cur = -1; show(); say(`${TOWERS[k].name}: ${TOWERS[k].tip.toLowerCase()}. Tap a lit asteroid to build it.`); return true;
+  action(false); holding = k; sel = null; layStop(); site = -1; following = false; cur = -1; show(); say(`${TOWERS[k].name}: ${TOWERS[k].tip.toLowerCase()}. Tap a lit asteroid to build it.`); return true;
 }
 function drop() { holding = null; cur = -1; }
 function build(i, again) {
@@ -517,7 +531,7 @@ function build(i, again) {
 const fingers = new Map(); let turned = false, gap = 0;
 cv.onpointerdown = e => { if (!fingers.size) turned = false; fingers.set(e.pointerId, [e.clientX, e.clientY, e.clientX, e.clientY]); };
 cv.onpointermove = e => {
-  if (e.pointerType !== 'touch') { keyCursor = false; cur = mode === 'play' ? rockAt(e.clientX, e.clientY) : -1; cv.style.cursor = turned && fingers.size ? 'grabbing' : (cur >= 0 && (holding || towerOn(g, cur))) || badgeAt(e.clientX, e.clientY) ? 'pointer' : 'grab'; }
+  if (e.pointerType !== 'touch') { if (laying && !(turned && fingers.size)) layMove(e.clientX, e.clientY); keyCursor = false; cur = mode === 'play' ? rockAt(e.clientX, e.clientY) : -1; cv.style.cursor = turned && fingers.size ? 'grabbing' : (cur >= 0 && (holding || towerOn(g, cur))) || badgeAt(e.clientX, e.clientY) ? 'pointer' : 'grab'; }
   const f = fingers.get(e.pointerId); if (!f) return;
   const dx = e.clientX - f[0], dy = e.clientY - f[1]; f[0] = e.clientX; f[1] = e.clientY;
   if (fingers.size === 2) { const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom(gap / d); gap = d; turned = true; return; }
@@ -530,21 +544,23 @@ function zoom(k) { if (film3.on) return; view.zoom = Math.max(.12, Math.min(1.8,
 cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .002)); }, { passive: false });
 $('home').onclick = () => { Object.assign(view, { az: 0, tilt: 0, zoom: 1 }); following = false; show(); };
 cv.onpointerleave = () => { if (!keyCursor) cur = -1; };
-function act(i, x, y, again) {
+function act(i, x, y, again, touch) {
   if (mode !== 'play' || g.over || film3.on) return;
+  if (laying) return x === undefined ? layBuild() : layTap(x, y, touch);
   const pick = !holding && x !== undefined && badgeAt(x, y, stars3), near2 = (l, t) => { const q = l.find(o => o.t === t); return q ? Math.hypot(q.x - x, q.y - y) : 99; };   // a star opens the panel with the two powers
   if (pick && near2(stars3, pick) < near2(badges, badgeAt(x, y))) { sel = pick; return show(); }
   const quick = !holding && x !== undefined && badgeAt(x, y); if (quick) { if (levelUp(quick)) say(`${TOWERS[quick.k].name} is now level ${quick.l + 1}.`); return show(); }
   const t = towerOn(g, i); if (holding && i >= 0 && !t) return build(i, again);
   const f = !holding && x !== undefined && foeAt(x, y); if (f || t) { sel = f || t; holding = null; following = following && !!sel; return show(); }
+  if (!holding && free(g, i) && !(isPad(sel) && sel.pad === i)) { sel = padOf(i); following = false; site = -1; return show(); }
   if (holding) drop(); unpick();
 }
-cv.onclick = e => { if (turned) { turned = false; return; } keyCursor = false; act(rockAt(e.clientX, e.clientY), e.clientX, e.clientY, e.shiftKey); };
+cv.onclick = e => { if (turned) { turned = false; return; } keyCursor = false; act(rockAt(e.clientX, e.clientY), e.clientX, e.clientY, e.shiftKey, e.pointerType === 'touch'); };
 $('close').onclick = unpick; $('action').onclick = () => action(true); $('strategy').onclick = () => action(false); $('next2').onclick = () => $('next').click();
 function levelUp(t) { if (upgrade(g, t)) { fx('upgrade', t); burst(t, 40, 2, rgb.gold, .7, .08); keep(); return true; } if (upCost(t)) say(`This upgrade needs ${upCost(t) - g.coins} more credits.`); return false; }
-$('up').onclick = () => { if (isTower(sel)) levelUp(sel); };
+$('up').onclick = () => { if (isPad(sel)) { const i = sel.pad; unpick(); site = i; say('Pick the tower to build here.'); } else if (isTower(sel)) levelUp(sel); };
 for (const n of [1, 2]) $('sp' + n).onclick = () => { if (!isTower(sel) || !special(g, sel, n)) return; const q = SPECIALS[sel.k][n - 1]; say(`${TOWERS[sel.k].name}: ${q.name}. ${q.tip}.`); fx('upgrade', sel, 1.2, .8); burst(sel, 60, 2.4, rgb.blue, .8, .09); keep(); show(); };
-$('sell').onclick = () => { if (!isTower(sel)) return; sell(g, sel); unpick(); keep(); };
+$('sell').onclick = () => { if (isPad(sel)) return padSell(sel.pad); if (!isTower(sel)) return; sell(g, sel); unpick(); keep(); };
 $('aim').onclick = () => { if (isTower(sel)) { sel.aim = (sel.aim + 1) % 4; sel.tgt = null; keep(); } };
 $('follow').onclick = () => { if (!sel) return; following = !following; view.zoom = 1; show(); };
 $('next').onclick = ev => { if (mode !== 'play' || !$('end').hidden || learn.hold(ev)) return; const e = earlyBonus(g); keep(true); if (callWave(g)) { paused = false; fx('braam', null, g.wave % 5 ? .5 : 1, g.wave % 5 ? 1.12 : .9); cue(g.wave === g.total ? 'lastwave' : 'wave'); say(e ? `Early call. ${e} bonus credits.` : `Wave ${g.wave} is coming.`); } };
@@ -557,18 +573,20 @@ addEventListener('keydown', e => {
   if (tale.on) { if (e.key === 'Escape') skip(); else if ((e.key === ' ' || e.key === 'ArrowRight') && !e.target.closest?.('button')) forward(); return; }
   if (mode !== 'play' || e.ctrlKey || e.metaKey || e.altKey || !$('end').hidden) return;
   const k = e.key.toLowerCase(), go = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
-  if (go && document.activeElement === cv) {      // hop to the next asteroid in that direction on screen
+  if (go && laying && document.activeElement === cv) { e.preventDefault(); layNudge(...go); }
+  else if (go && document.activeElement === cv) {      // hop to the next asteroid in that direction on screen
     e.preventDefault(); keyCursor = true; const r = g.rt.rocks, o = r[cur] ? tag(r[cur].x, r[cur].y, r[cur].z) : [innerWidth / 2, innerHeight / 2]; let b = cur, s = 1e9;
-    r.forEach((q, i) => { if (i === cur) return; const [x, y] = tag(q.x, q.y, q.z), a = (x - o[0]) * go[0] + (y - o[1]) * go[1], w = Math.abs((x - o[0]) * go[1]) + Math.abs((y - o[1]) * go[0]); if (a > 4 && a + w * 2 < s) { s = a + w * 2; b = i; } }); cur = Math.max(0, b);
+    r.forEach((q, i) => { if (i === cur || q.gone) return; const [x, y] = tag(q.x, q.y, q.z), a = (x - o[0]) * go[0] + (y - o[1]) * go[1], w = Math.abs((x - o[0]) * go[1]) + Math.abs((y - o[1]) * go[0]); if (a > 4 && a + w * 2 < s) { s = a + w * 2; b = i; } }); cur = Math.max(0, b);
   } else if (k === 'enter' && document.activeElement === cv) act(cur, undefined, undefined, e.shiftKey);
   else if (KINDS.filter(allowed)[k - 1]) take(KINDS.filter(allowed)[k - 1]);
   else if (k === 'c') action(!film3.on);
-  else if (k === 'escape') { if (film3.on) return action(false); drop(); unpick(); }
+  else if (k === 'escape') { if (film3.on) return action(false); layStop(); drop(); unpick(); }
   else if (k === 'n') $('next').click(); else if (k === 'p') $('pause').click(); else if (k === 'f') speed = { 1: 2, 2: 3, 3: 5 }[speed] || 1; else if (k === 'a') $('auto').click();
   else if (k === 'u') $('up').click(); else if (k === 's') $('sell').click();
 });
 const put = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent = s; };
 let rowsWas = '';
+let padShown = null, padInfo = [];
 function labels() {
   $('home').hidden = mode !== 'play' || film3.on || !moved() || (innerWidth <= 780 && !!sel); orderCard(); if (mode !== 'play') return;
   put('place', g.q !== undefined ? `${g.q + 1}. ${STORY[g.q].name}` : MAPS[g.m].name); put('lives', g.lives + ''); put('coins', g.coins + ''); put('wave', g.wave + (g.won ? '' : ' / ' + g.total));
@@ -578,8 +596,10 @@ function labels() {
   put('nextt', last3 ? 'Last wave' : wait ? `Wave ${g.wave}` : busy(g) ? `Call wave ${n}` : `Start wave ${n}`);
   put('next2', wait ? `Wave ${g.wave} incoming` : busy(g) ? `Call wave ${n}` : `Start wave ${n}`); $('next2').disabled = wait || g.over; put('mini', `Wave ${g.wave}${g.won ? '' : ' / ' + g.total}, core ${g.lives}, ${g.coins} credits`);
   put('nexts', last3 ? 'Hold the station' : wait ? 'Incoming' : (busy(g) ? `+${earlyBonus(g)} credits. ` : '') + waveList(n, g.q).map(([k, q]) => q + ' ' + FOES[k].name[q > 1 ? 1 : 0]).join(', '));
+  $('c-pad').classList.toggle('on', !!laying); $('c-pad').classList.toggle('poor', g.coins < PAD.cost);
   if (!sel) return; const r = Math.round; let rows;
-  if (isTower(sel)) {
+  if (isPad(sel)) { if (!free(g, sel.pad)) return unpick(); put('pname', g.rt.rocks[sel.pad].made ? 'Artificial platform' : 'Empty asteroid'); if (padShown !== sel) { padShown = sel; padInfo = padRows(sel.pad); } rows = padInfo; put('up', 'Build a tower here'); $('up').disabled = false; put('sell', `Sell for ${padSale(g, sel.pad)}`); }
+  else if (isTower(sel)) {
     const s = stats(sel.k, sel.l, sel.sp), u = upCost(sel), v = u && stats(sel.k, sel.l + 1, sel.sp), to = (a, b) => u && a !== b ? `${a} → ${b}` : a;
     put('pname', TOWERS[sel.k].name); if (sel.k === 'repair') rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Repair drones', to(s.squad, v && v.squad)], ['Core cell every', to(r(TOWERS.repair.mend / s.squad / (s.weld || 1)) + ' s', v && r(TOWERS.repair.mend / v.squad / (v.weld || 1)) + ' s')], ['Reach', 'whole map']]; else if (sel.k === 'mine') { const b = TOWERS.mine; rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Credits a load', to(loadPay(sel), u && loadPay(sel, sel.l + 1))], ['Most a wave', to(loadPay(sel) * b.loads, u && loadPay(sel, sel.l + 1) * b.loads)], ['Loads left', (busy(g) && sel.loads) || 0], ['Earned so far', sel.earned || 0]]; } else if (sel.k === 'ram') rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Ship hull', to(r(s.dmg), r(v.dmg))], ['Ship every', to((1 / s.rate).toFixed(1) + ' s', v && (1 / v.rate).toFixed(1) + ' s')], ['Ships flying', g.rams.length], ['Reach', 'whole path']]; else if (sel.k === 'layer') rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Damage', to(r(s.dmg), r(v.dmg))], ['Mines out', `${g.mines.filter(m => m.home === sel).length} of ${s.mines}`], ['New mine every', to((1 / s.rate).toFixed(1) + ' s', v && (1 / v.rate).toFixed(1) + ' s')], ['Range', to(s.range.toFixed(1), v && v.range.toFixed(1))]]; else rows = [['Level', to(sel.l + 1, sel.l + 2)], sel.k === 'laser' ? ['Burn a second', to(r(s.dmg), r(v.dmg))] : ['Damage', to(r(s.dmg), r(v.dmg))], sel.k === 'laser' ? ['Heat', r(sel.heat * 100) + '%'] : ['Shots a second', to(s.rate.toFixed(1), v && v.rate.toFixed(1))], ['Range', to(s.range.toFixed(1), v && v.range.toFixed(1))]];
     if (sel.frozen > 0) rows.splice(1, 0, ['Frozen for', sel.frozen.toFixed(1) + ' s']); if (s.squad && sel.k !== 'repair') rows.push(['Units', to(s.squad, v && v.squad)]); if (s.slow) rows.push(['Slows by', to(r(s.slow * 100) + '%', r(v.slow * 100) + '%')]); if (TOWERS[sel.k].splash) rows.push(['Blast size', to(s.splash.toFixed(1), v && v.splash.toFixed(1))]);
