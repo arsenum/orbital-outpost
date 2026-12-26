@@ -4,6 +4,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('orbit-' + k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem('orbit-' + k, JSON.stringify(v)) } catch {} } };
 let clock = 0, bloom = true, quality = 2;
 const lite = Math.min(innerWidth, innerHeight) < 500, tablet = !lite && matchMedia('(pointer: coarse)').matches;      // a phone: everything is small on it, so it gets fewer and simpler rocks instead of a coarse picture
+const PUFF = lite || tablet ? 6 : 10;      // how many layers of a puff of smoke are worked out
 
 const onGPU = !!THREE.WebGPURenderer;    // set by the loader in index.html
 const gl = onGPU ? new THREE.WebGPURenderer({ canvas: cv, antialias: false, alpha: false }) : new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });

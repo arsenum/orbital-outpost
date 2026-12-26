@@ -36,8 +36,8 @@ fn dirOf(u:vec2f)->vec3f{let a=u.x*6.28318;let b=(u.y-.5)*3.14159;return vec3f(c
         let A=textureSampleLevel(sheet,sheet_s,(vec2f(f0%8.,floor(f0/8.)+pick*4.)+v)/vec2f(8.,12.),0.).rgb;let B=textureSampleLevel(sheet,sheet_s,(vec2f(f1%8.,floor(f1/8.)+pick*4.)+v)/vec2f(8.,12.),0.).rgb;let c=mix(A,B,at-f0);let m=max(c.r,max(c.g,c.b));var l=pow(c,vec3f(2.2));
         if(info.z>.5){l=select(l*1.5,vec3f(dot(l,vec3f(.3,.5,.2)))*vec3f(.62,1.1,1.75)*1.7,info.z<1.5);}return vec4f(l*(.75+1.5*m*m*m*m*exp(-age*5.)),select(ss(.2,.95,m)*.85,ss(.03,.5,m)*.9,info.z>.5));}
       let R=.3+.5*(1.-pow(1.-age,3.));let top=sqrt(max(0.,1.-r*r));var T=1.;var C=vec3f(0.);
-      for(var i=0;i<10;i++){let q=vec3f(u,top*(.92-f32(i)*.2));let l=length(q);let o=q/max(l,.01);let s=q*(2.6/R)-o*age*1.6+info.x;let n=ns(s)*.55+ns(s*2.3+4.)*.29+ns(s*5.1+9.)*.16;
-        let d=clamp((R*(.42+1.05*n)-l)*7.,0.,1.)*(1.-ss(.2,1.,age+(1.-n)*.35-.12))*.3;if(d<.01){continue;}
+      for(var i=0;i<${PUFF};i++){let q=vec3f(u,top*(.92-f32(i)*${(2 / PUFF).toFixed(4)}));let l=length(q);if(T<.03){break;}if(l>R*1.47){continue;}let o=q/max(l,.01);let s=q*(2.6/R)-o*age*1.6+info.x;let n=ns(s)*.55+ns(s*2.3+4.)*.29+ns(s*5.1+9.)*.16;
+        let d=clamp((R*(.42+1.05*n)-l)*7.,0.,1.)*(1.-ss(.2,1.,age+(1.-n)*.35-.12))*${(3 / PUFF).toFixed(4)};if(d<.01){continue;}
         let t=clamp(.55-age*2.6+(n-.5)*1.2-l/R*.3,0.,1.6);var hot=mix(vec3f(.9,.09,.01),vec3f(1.,.42,.08),ss(.15,.6,t))*t*t*3.2+vec3f(1.,.8,.5)*ss(.75,1.5,t)*5.;hot=mix(hot,vec3f(.15,.55,1.)*t*t*3.+vec3f(.7,.9,1.)*ss(.7,1.4,t)*5.,info.z);
         hot+=vec3f(.05,.042,.04)*(.5+.8*max(0.,dot(o,normalize(vec3f(-.6,.7,.5)))));C+=T*d*.5*hot;T*=1.-d*.5;}
       return vec4f(C,1.-T);`,
