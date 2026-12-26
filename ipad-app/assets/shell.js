@@ -13,6 +13,9 @@
   window.Audio.prototype = Sound.prototype;
 })();
 
+// Lets the game open its page in the iPad's Settings, for a microphone that was refused.
+window.openSettings = () => parent.document.getElementById('open-settings')?.click();
+
 // Health: a few facts about this run, once a minute, for the note that update.rs keeps. Nothing about the player.
 (() => {
   const read = code => { try { return (0, eval)(code); } catch { return null; } };

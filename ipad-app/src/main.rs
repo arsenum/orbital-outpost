@@ -5,6 +5,7 @@
 //! page. A frame also lets the game reload itself, which it does to switch graphics modes.
 use dioxus::prelude::*;
 
+mod settings;
 mod update;
 
 // Fixed folder names, so that the game's relative links work.
@@ -92,6 +93,7 @@ fn App() -> Element {
             allow: "autoplay; fullscreen; microphone",
             srcdoc: page,
         }
+        settings::SettingsLink {}
         update::UpdateNotice {}
     }
 }

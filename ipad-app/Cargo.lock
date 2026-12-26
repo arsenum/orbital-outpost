@@ -2767,6 +2767,7 @@ checksum = "e3e0adef53c21f888deb4fa59fc59f7eb17404926ee8a6f59f5df0fd7f9f3272"
 dependencies = [
  "bitflags 2.13.2",
  "block2",
+ "libc",
  "objc2",
  "objc2-core-foundation",
 ]
@@ -2865,7 +2866,10 @@ checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
 name = "orbital-outpost"
 version = "0.1.0"
 dependencies = [
+ "block2",
  "dioxus",
+ "objc2",
+ "objc2-foundation",
  "tokio",
 ]
 

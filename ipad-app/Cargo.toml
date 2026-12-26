@@ -7,6 +7,11 @@ edition = "2021"
 dioxus = { version = "0.7.10", default-features = false, features = ["macro", "html", "signals", "hooks", "document", "asset", "launch"] }
 tokio = { version = "1", features = ["time"] }
 
+[target.'cfg(target_os = "ios")'.dependencies]
+block2 = "0.6"
+objc2 = "0.6"
+objc2-foundation = "0.3"
+
 [features]
 default = []
 desktop = ["dioxus/desktop"]
