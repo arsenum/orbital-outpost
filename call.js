@@ -8,7 +8,7 @@
 //   call.hold(on)     someone else has the floor (a radio line, a scene): nobody new starts
 //   call.mute(on) / call.pause(on) / call.stop() / call.busy / call.onturn = (who, clipId) => {}   (who is null when it goes quiet)
 // With { solo: true } only the current speaker is shown, filling the element's width: for story scenes.
-// A face is only ever on screen while its video moves: no posters, and a tile stays away until its loop has drawn a frame.
+// No posters: a tile appears when its loop has drawn its first picture. After that it stays, whatever happens to a video player.
 // Files: <base><clipId>.mp4 for lines and <base>idle-<who>.mp4 for loops. All of a character's clips begin on the frame their idle loop begins and ends on.
 const CrewCall = (() => {
   const CSS = `
@@ -86,16 +86,15 @@ const CrewCall = (() => {
       t.rest = loop(t, pickIdle(who)); f.append(t.rest, cap); row.append(f); tiles.set(who, t); return t;
     }
     const pickIdle = (who, not) => { const all = idles[who] || [`idle-${who}`], a = all.length > 1 ? all.filter(i => i !== not) : all; return a[Math.floor(Math.random() * a.length)]; };
-    function loop(t, id, plain = !Decoded.able) {                                 // one listening clip; with several, each one hands over to another when it ends
-      const url = at(id), v = plain ? take(url) : Decoded.make(bytes(url)), many = (idles[t.who]?.length || 1) > 1; v.muted = true; v.loop = !many; v.id = id;
-      if (!plain) v.onerror = () => {                      // no decoder after all: the same loop as a normal video
-        if (t.next === v) { t.next = null; return; } if (t.rest !== v || stopped) return; report(`${id} is shown by a player (${Decoded.why || 'not loaded'})`); t.rest = loop(t, id, true); v.replaceWith(t.rest); if (!t.f.classList.contains('off')) begin(t);
-      }; else v.onerror = () => { if (!v.src || t.rest !== v) { if (t.next === v) t.next = null; return; } t.noIdle = true; t.f.classList.add('wait'); report(`${id} did not play (${v.error?.code ?? 0})`); setTimeout(() => { if (stopped || t.rest !== v) return; reels.delete(url); t.noIdle = false; v.ready = load(v, url); if (!t.f.classList.contains('off')) begin(t); }, 5000); };
+    function loop(t, id, plain = typeof FACES === 'undefined' || !FACES.has(id)) {                                 // one listening clip; with several, each one hands over to another when it ends
+      const url = plain ? at(id) : `faces/${id}.webp`, v = plain ? take(url) : Decoded.make(() => bytes(url)), many = (idles[t.who]?.length || 1) > 1; v.muted = true; v.loop = !many; v.id = id;
+      if (plain) v.onerror = () => { if (!v.src || t.rest !== v) { if (t.next === v) t.next = null; return; } t.noIdle = true; t.f.classList.add('wait'); report(`${id} did not play (${v.error?.code ?? 0})`); setTimeout(() => { if (stopped || t.rest !== v) return; reels.delete(url); t.noIdle = false; v.ready = load(v, url); if (!t.f.classList.contains('off')) begin(t); }, 5000); };
       v.ontimeupdate = () => { if (t.rest !== v || !(v.currentTime > 0)) return; t.f.classList.remove('wait'); if (many && !t.next && v.currentTime > v.duration - 3.5) t.next = loop(t, pickIdle(t.who, id)); };   // loaded shortly before this one ends
       v.onended = async () => {
         const n = t.next; if (t.rest !== v || (now?.t === t && now.begun)) return; if (!n || n.readyState < 3) { v.currentTime = 0; return begin(t); }
         t.f.insertBefore(n, v); n.classList.add('up'); t.rest = n; t.next = null; const seen = drawn(n); begin(t); await seen.catch(() => {}); free(v);   // the new one waits underneath until it has drawn a frame
       };
+      if (!plain) v.ready.then(() => { if (t.rest === v) t.f.classList.remove('wait'); });
       return v;
     }
     const begin = t => rest(t);
@@ -163,9 +162,15 @@ const CrewCall = (() => {
     api.stop = () => { stopped = true; clearTimeout(timer); for (const l of queue) drop(l); queue = []; now?.cut?.(); for (const t of tiles.values()) t.rest.pause(); host.hidden = true; for (const t of tiles.values()) if (t.next) { free(t.next); t.next = null; } };
     api.start = () => { stopped = false; host.hidden = false; for (const t of tiles.values()) if (t.stay) rest(t); };
     addEventListener('pointerdown', () => { for (const t of tiles.values()) if (t.rest.paused && t.f.classList.contains(solo ? 'on' : 'off') === solo && !(now?.t === t && now.begun)) rest(t); });   // a tap lets a blocked loop start
-    setInterval(() => {                                    // a picture that stands still for two seconds is hidden until it moves again, and a speaker who stays stuck gives up the turn
-      if (stopped || paused || document.hidden) return;
-      for (const t of tiles.values()) { const v = now?.t === t && now.begun ? now.v : t.rest; if (v.paused || v.ended || t.f.classList.contains('off') || v !== t.seen || v.currentTime !== t.time) { if (t.still > 1) t.f.classList.remove('wait'); t.still = 0; } else if (++t.still === 2) t.f.classList.add('wait'); else if (t.still === 8 && v === now?.v) now.cut(); t.seen = v; t.time = v.currentTime; }
+    setInterval(() => {                                    // looks after everybody once a second
+      if (stopped || document.hidden) return;
+      for (const t of tiles.values()) {
+        const talks = now?.t === t && now.begun, v = talks ? now.v : t.rest, there = t.f.classList.contains(solo ? 'on' : 'off') === solo, still = !v.paused && !v.ended && v === t.seen && v.currentTime === t.time;
+        if (there && !talks && (v.paused || v.ended) && (!paused || lively)) rest(t);                   // a listener who stopped for any reason moves again
+        t.still = still && !paused ? (t.still || 0) + 1 : 0; t.seen = v; t.time = v.currentTime;
+        if (talks && t.still === 3) now.cut?.();           // a speaker who is stuck gives up the turn, and the listening loop under it shows again
+        else if (!talks && !v.decoded) { if (t.still === 2) t.f.classList.add('wait'); else if (!t.still && v.currentTime > 0) t.f.classList.remove('wait'); }
+      }
     }, 1000);
     for (const who of live) api.idle(who);
     return api;

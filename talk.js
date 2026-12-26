@@ -62,7 +62,7 @@ body.talking #cast{display:none}#task{pointer-events:auto;min-height:44px;paddin
   }
   function understand(text) {
     const t = plain(text).join(' '); if (!t) return ['unheard']; if (TROUBLE.test(t)) return ['grownup']; if (secret(text)) return ['private']; const told = toldOf(text); if (told) return ['told', told];
-    const list = rank(text), low = mind ? .5 : .42, [id, s] = list.find(([k, v]) => k !== 'grownup' || v >= .62) || ['none', 0]; return [id === 'none' || s < low || (id === 'whale' && !(mode === 'play' && g.guest)) ? 'nofit' : id, list, s];
+    const list = rank(text), low = mind ? .55 : .42, [id, s] = list.find(([k, v]) => k !== 'grownup' || v >= .62) || ['none', 0]; return [id === 'none' || s < low || (id === 'whale' && !(mode === 'play' && g.guest)) ? 'nofit' : id, list, s];
   }
 
   // ---------- What the screen shows beside her ----------
@@ -107,7 +107,7 @@ body.talking #cast{display:none}#task{pointer-events:auto;min-height:44px;paddin
   // ---------- Her voice: a clip the player has not heard yet, if there is one ----------
   const mark = clip => { const l = told[toldBy()] ||= []; if (!l.includes(clip)) l.push(clip); store.set('told', told); }, filmed = s => !!CLIP_AT[s.clip];
   const times = {}; function choose(id, once, who) {      // once: in a battle nobody repeats anything; a question that is asked again may be answered again. who: the person the player wants to hear, if that person knows the topic
-    const all = (ANSWERS[id]?.says || []).filter(s => onCall(s.who)), own = all.filter(s => s.who === who), says = own.length ? own : id === 'nofit' ? all.filter(s => s.who === (who || any(all)?.who)) : all, known = told[toldBy()] || [], fresh = says.filter(s => !known.includes(s.clip)), l = fresh.filter(filmed).length ? fresh.filter(filmed) : fresh.length ? fresh : once ? [] : says; if (!l.length) return null; const n = times[id] = (times[id] ?? -1) + 1; return fresh.length ? l[0] : l[n % l.length];
+    const all = (ANSWERS[id]?.says || []).filter(s => onCall(s.who)), own = all.filter(s => s.who === who), says = own.length ? own : id === 'nofit' ? all.filter(s => s.who === (who || (onCall('claudia') ? 'claudia' : any(all)?.who))) : all, known = told[toldBy()] || [], fresh = says.filter(s => !known.includes(s.clip)), l = fresh.filter(filmed).length ? fresh.filter(filmed) : fresh.length ? fresh : once ? [] : says; if (!l.length) return null; const n = times[id] = (times[id] ?? -1) + 1; return fresh.length ? l[0] : l[n % l.length];
   }
   const any = l => l[Math.floor(Math.random() * l.length)];
   let turn = 0;
