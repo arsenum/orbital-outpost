@@ -137,3 +137,4 @@ button[aria-pressed=true]{background:var(--on);color:#fff}
 /* fifteen cards on a phone: two rows of seven, and "More" as a slim bar under them */
 @media(max-width:539px){.phone #cards.lots #others{grid-column:1/-1;grid-template-columns:auto auto;min-height:28px;height:28px;grid-auto-flow:column;gap:6px;align-items:center;justify-content:center}}
 @media(max-height:500px) and (min-width:540px){.phone #cards.lots .card b,.phone #cards.lots .card small{font-size:10.5px;letter-spacing:-.035em}}
+#lface[hidden]+#lmain{grid-column:1/-1}

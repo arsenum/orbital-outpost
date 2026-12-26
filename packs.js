@@ -5,6 +5,7 @@ const CAST = {
   pip:    { name: 'Pip', role: 'Repair drone', hue: '#7dff9a', pitch: 900 },
   claudia: { name: 'Claudia', role: 'Station computer', hue: '#b9a8ff', pitch: 520 },
   keeper: { name: 'The Keeper', role: 'Unknown signal', hue: '#ff5a5a', pitch: 110 },
+  ines:   { name: 'Ines Okafor', role: 'Station Four', hue: '#8fd8ff', pitch: 380 },
 };
 const PACK_FORMAT = 1, HOME = 'far-line';                // the newest format this game reads, and the story whose saves carry no pack name
 const mapOf = m => MAPS.findIndex(x => x.name === m), lineId = (who, text) => { let h = 5381; for (const c of who + text) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); };   // names the video of a line
