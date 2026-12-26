@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "crew-talk",
- "version": 15,
+ "version": 16,
  "title": "Crew talk",
  "about": "The crew answer each other.",
  "comments": {
@@ -7839,6 +7839,481 @@
       "clip": "scene-pd3-16b",
       "who": "marsh",
       "words": "Come down with us sometime. Bring no umbrella."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl1-17a",
+    "who": "tam",
+    "words": "I practiced my salute all night.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "mission": [
+     "far-line",
+     1
+    ],
+    "then": [
+     {
+      "clip": "scene-fl1-17b",
+      "who": "marsh",
+      "words": "That's a wave, Tam."
+     },
+     {
+      "clip": "scene-fl1-17c",
+      "who": "tam",
+      "words": "It's a friendly salute."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl2-17a",
+    "who": "marsh",
+    "words": "Quiet shift. Just us and a million tons of gravel.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "mission": [
+     "far-line",
+     2
+    ],
+    "then": [
+     {
+      "clip": "scene-fl2-17b",
+      "who": "claudia",
+      "words": "Gravel is excellent company. It never interrupts."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl3-17a",
+    "who": "pip",
+    "words": "Can the birds see us up here?",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "mission": [
+     "far-line",
+     3
+    ],
+    "then": [
+     {
+      "clip": "scene-fl3-17b",
+      "who": "claudia",
+      "words": "Geese have been told. They are not impressed."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl4-17a",
+    "who": "pip",
+    "words": "Pip asked a ship to play hide and seek!",
+    "with": [
+     "pip",
+     "tam"
+    ],
+    "mission": [
+     "far-line",
+     4
+    ],
+    "then": [
+     {
+      "clip": "scene-fl4-17b",
+      "who": "tam",
+      "words": "And who won, buddy?"
+     },
+     {
+      "clip": "scene-fl4-17c",
+      "who": "pip",
+      "words": "Pip is still hiding!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl5-17a",
+    "who": "marsh",
+    "words": "Everything glows down here except the exit sign.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "mission": [
+     "far-line",
+     5
+    ],
+    "then": [
+     {
+      "clip": "scene-fl5-17b",
+      "who": "tam",
+      "words": "It's on my list, boss."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl6-17a",
+    "who": "claudia",
+    "words": "The Keeper has never once said please. I would start there.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "mission": [
+     "far-line",
+     6
+    ],
+    "then": [
+     {
+      "clip": "scene-fl6-17b",
+      "who": "marsh",
+      "words": "You'd teach manners to a warship?"
+     },
+     {
+      "clip": "scene-fl6-17c",
+      "who": "claudia",
+      "words": "It worked on Tam, eventually."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl7-17a",
+    "who": "claudia",
+    "words": "Light itself cannot climb out of there. And yet Tam leans over the edge.",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "mission": [
+     "far-line",
+     7
+    ],
+    "then": [
+     {
+      "clip": "scene-fl7-17b",
+      "who": "tam",
+      "words": "I dropped my favorite pencil!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-fl8-17a",
+    "who": "marsh",
+    "words": "I packed one photograph for this trip.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "mission": [
+     "far-line",
+     8
+    ],
+    "then": [
+     {
+      "clip": "scene-fl8-17b",
+      "who": "tam",
+      "words": "Who's in it, boss?"
+     },
+     {
+      "clip": "scene-fl8-17c",
+      "who": "marsh",
+      "words": "All of you. You were asleep."
+     }
+    ]
+   },
+   {
+    "clip": "scene-cw1-17a",
+    "who": "pip",
+    "words": "Clouds have no doors! How do whales knock?",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "mission": [
+     "cloud-whales",
+     1
+    ],
+    "then": [
+     {
+      "clip": "scene-cw1-17b",
+      "who": "claudia",
+      "words": "Politely, and from very far away."
+     }
+    ]
+   },
+   {
+    "clip": "scene-cw2-17a",
+    "who": "tam",
+    "words": "It's got barnacles. I could polish those.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "mission": [
+     "cloud-whales",
+     2
+    ],
+    "then": [
+     {
+      "clip": "scene-cw2-17b",
+      "who": "marsh",
+      "words": "Nobody polishes a guest, Tam."
+     }
+    ]
+   },
+   {
+    "clip": "scene-cw3-17a",
+    "who": "claudia",
+    "words": "Dora collects teapots. Nobody ever stayed long enough to find out.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "mission": [
+     "cloud-whales",
+     3
+    ],
+    "then": [
+     {
+      "clip": "scene-cw3-17b",
+      "who": "marsh",
+      "words": "Then I'll take mine with lemon."
+     }
+    ]
+   },
+   {
+    "clip": "scene-cw4-17a",
+    "who": "marsh",
+    "words": "I once talked to a horse for an hour.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "mission": [
+     "cloud-whales",
+     4
+    ],
+    "then": [
+     {
+      "clip": "scene-cw4-17b",
+      "who": "tam",
+      "words": "And did it answer you?"
+     },
+     {
+      "clip": "scene-cw4-17c",
+      "who": "marsh",
+      "words": "It stayed. That counts."
+     }
+    ]
+   },
+   {
+    "clip": "scene-cw5-17a",
+    "who": "pip",
+    "words": "Pip counted eight voices! One was Tam's tummy!",
+    "with": [
+     "pip",
+     "tam"
+    ],
+    "mission": [
+     "cloud-whales",
+     5
+    ],
+    "then": [
+     {
+      "clip": "scene-cw5-17b",
+      "who": "tam",
+      "words": "Excuse me. It's a baritone."
+     }
+    ]
+   },
+   {
+    "clip": "scene-ll1-17a",
+    "who": "marsh",
+    "words": "Best mail I ever got was a drawing of a duck.",
+    "with": [
+     "marsh",
+     "pip"
+    ],
+    "mission": [
+     "last-letter",
+     1
+    ],
+    "then": [
+     {
+      "clip": "scene-ll1-17b",
+      "who": "pip",
+      "words": "Pip can draw a duck!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-ll2-17a",
+    "who": "pip",
+    "words": "Pip guarded the letter all night!",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "mission": [
+     "last-letter",
+     2
+    ],
+    "then": [
+     {
+      "clip": "scene-ll2-17b",
+      "who": "claudia",
+      "words": "I watched you snore beside it. Very fierce snoring."
+     }
+    ]
+   },
+   {
+    "clip": "scene-ll3-17a",
+    "who": "tam",
+    "words": "Found a height chart, a marble, and half a kite.",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "mission": [
+     "last-letter",
+     3
+    ],
+    "then": [
+     {
+      "clip": "scene-ll3-17b",
+      "who": "claudia",
+      "words": "That is not rubbish. That is a childhood."
+     }
+    ]
+   },
+   {
+    "clip": "scene-ds1-17a",
+    "who": "pip",
+    "words": "Can Pip hold the match box?",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "mission": [
+     "dark-star",
+     1
+    ],
+    "then": [
+     {
+      "clip": "scene-ds1-17b",
+      "who": "claudia",
+      "words": "You may hold the lid. The lid is the important part."
+     }
+    ]
+   },
+   {
+    "clip": "scene-ds2-17a",
+    "who": "marsh",
+    "words": "I burned my first eleven pancakes.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "mission": [
+     "dark-star",
+     2
+    ],
+    "then": [
+     {
+      "clip": "scene-ds2-17b",
+      "who": "tam",
+      "words": "What about the twelfth one?"
+     },
+     {
+      "clip": "scene-ds2-17c",
+      "who": "marsh",
+      "words": "Also burned. But round."
+     }
+    ]
+   },
+   {
+    "clip": "scene-ds3-17a",
+    "who": "marsh",
+    "words": "I used to be afraid of the cellar.",
+    "with": [
+     "marsh",
+     "pip"
+    ],
+    "mission": [
+     "dark-star",
+     3
+    ],
+    "then": [
+     {
+      "clip": "scene-ds3-17b",
+      "who": "pip",
+      "words": "What was in the cellar?"
+     },
+     {
+      "clip": "scene-ds3-17c",
+      "who": "marsh",
+      "words": "Mostly potatoes, Pip."
+     }
+    ]
+   },
+   {
+    "clip": "scene-pd1-17a",
+    "who": "marsh",
+    "words": "My shadow hasn't moved since breakfast.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "mission": [
+     "perfect-day",
+     1
+    ],
+    "then": [
+     {
+      "clip": "scene-pd1-17b",
+      "who": "claudia",
+      "words": "I told it to relax."
+     }
+    ]
+   },
+   {
+    "clip": "scene-pd2-17a",
+    "who": "tam",
+    "words": "This one's from a frog pond. They want puddles back.",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "mission": [
+     "perfect-day",
+     2
+    ],
+    "then": [
+     {
+      "clip": "scene-pd2-17b",
+      "who": "claudia",
+      "words": "The frogs have a lawyer. She is very good."
+     }
+    ]
+   },
+   {
+    "clip": "scene-pd3-17a",
+    "who": "tam",
+    "words": "First raindrop gets a round of applause.",
+    "with": [
+     "pip",
+     "tam"
+    ],
+    "mission": [
+     "perfect-day",
+     3
+    ],
+    "then": [
+     {
+      "clip": "scene-pd3-17b",
+      "who": "pip",
+      "words": "Pip will clap for all of them!"
      }
     ]
    }
