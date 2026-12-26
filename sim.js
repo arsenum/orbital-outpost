@@ -29,10 +29,11 @@ const TOWERS = {
   sling:   { name: 'Asteroid launcher', short: 'Asteroids', tip: 'Throws rocks that plow through several enemies', cost: 170, range: 3.6, dmg: 15, rate: 1 / .75, steady: true, fly: 7, thru: 3 },   // one rock every 0.75 seconds at every level; a rock flies free, so it can miss, and gravity bends its way
   laser:   { name: 'Laser dish', tip: 'Beam cuts armor, melts ice', cost: 160, range: 3.5, dmg: 13, rate: 0 },
   bay:     { name: 'Drone bay', tip: 'Launches units that hunt', cost: 140, range: 4.1, dmg: 7, rate: 1.5, squad: 3 },
-  layer:   { name: 'Mine layer', tip: 'Drops mines on the flight path', cost: 110, range: 2.9, dmg: 34, rate: .4, splash: .9, mines: [4, 5, 6, 7, 8] },   // keeps this many mines out, and lays them between waves too
+  layer:   { name: 'Mine layer', tip: 'Drops mines on the flight path', cost: 110, range: 2.9, dmg: 34, rate: .4, splash: .9, mines: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13] },   // keeps this many mines out, and lays them between waves too
   ram:     { name: 'Ram ships', tip: 'Launch from the station and fly at the enemy', cost: 150, range: 0, dmg: 38, rate: .2 },   // dmg is the ship's hull: ramming takes the same amount off both sides
   repair:  { name: 'Repair bay', tip: 'Drones thaw towers, mend the station', cost: 130, range: 0, dmg: 0, rate: 0, squad: 1, mend: 16 },   // reaches the whole map; a drone mends one core cell in 16 seconds of battle
-  mine:    { name: 'Mining rig', tip: 'Digs credits out of its asteroid', cost: 100, range: 0, dmg: 0, rate: 0, pay: [5, 9, 15, 23, 33], every: 3.5, loads: 5 },   // up to five loads a wave, so waiting around earns nothing
+  mine:    { name: 'Mining rig', tip: 'Digs credits out of its asteroid', cost: 100, range: 0, dmg: 0, rate: 0, pay: [5, 9, 15, 23, 33, 44, 57, 72, 90, 112], every: 3.5, loads: 5 },   // up to five loads a wave, so waiting around earns nothing
+  mind:    { name: 'Brainwasher', short: 'Brainwash', tip: 'Turns comets, asteroids and ships against the others', cost: 180, range: 3.1, dmg: 150, rate: 1 / 6 },   // dmg is the strongest hull it can take over, so a bigger enemy has to be shot down to that first
   boost:   { name: 'Booster', tip: 'Nearby towers hit harder, fire faster and reach farther', cost: 130, range: 0, dmg: 0, rate: 0, aura: 3.6, boost: [.15, .2, .25, .3, .35] },   // helps every tower that attacks within its aura; boosters do not add up, the strongest one counts
 };
 const FOES = {
@@ -129,7 +130,7 @@ function put3(g, f) {                    // every enemy flies its own line throu
 }
 function newGame(m, q) {
   const way = route(m), rt = { ...way, rocks: way.rocks.map(r => ({ ...r })) }, tale = STORY[q];      // platforms can be sold and added, so every battle has its own
-  return { q, total: tale ? tale.waves.length : WAVES, m, rt, len: rt.len, bodies: MAPS[m].bodies, coins: tale ? tale.coins : MAPS[m].coins, lives: 20, wave: 0, t: 0, queue: [], foes: [], towers: [], shots: [], born: [], units: [], fixers: [], mines: [], rams: [], pulses: [], slings: [], guest: tale?.guest ? { near: .15, loud: 0, limit: tale.guest.limit, need: tale.guest.need } : null, asked: {}, mend: 0, ev: [], owed: 0, over: false, won: false };
+  return { q, total: tale ? tale.waves.length : WAVES, m, rt, len: rt.len, bodies: MAPS[m].bodies, coins: tale ? tale.coins : MAPS[m].coins, lives: 20, wave: 0, t: 0, queue: [], foes: [], towers: [], shots: [], born: [], units: [], fixers: [], mines: [], rams: [], turned: [], pulses: [], slings: [], guest: tale?.guest ? { near: .15, loud: 0, limit: tale.guest.limit, need: tale.guest.need } : null, asked: {}, mend: 0, ev: [], owed: 0, over: false, won: false };
 }
 function clear(g, a, b) {                // nothing shoots through a planet
   for (const o of g.bodies) {
@@ -138,7 +139,7 @@ function clear(g, a, b) {                // nothing shoots through a planet
   }
   return true;
 }
-const busy = g => g.queue.length > 0 || g.foes.length > 0;
+const busy = g => g.queue.length > 0 || g.foes.length > 0 || g.turned.some(u => u.k === 'boss');      // a turned mothership comes back
 const towerOn = (g, i) => g.towers.find(t => t.rock === i);
 const free = (g, i) => i >= 0 && i < g.rt.rocks.length && !g.rt.rocks[i].gone && !towerOn(g, i);
 // Platforms: an empty asteroid can be sold, each one for a little less, and artificial ones can be bought. A sold one keeps its number, because towers and saves use the numbers.
@@ -160,7 +161,7 @@ function layPad(g, p) {                  // buys one; gives its number, or -1
   if (g.coins < PAD.cost || padsMade(g) >= PAD.most || padWhy(g, p)) return -1; g.coins -= PAD.cost; g.pads = (g.pads || 0) + 1;
   const r = { x: p.x, y: p.y, z: p.z, r: PAD.r, turn: 0, look: 0, made: true }, old = g.rt.rocks.findIndex(o => o.made && o.gone); if (old >= 0) { g.rt.rocks[old] = r; return old; } return g.rt.rocks.push(r) - 1;
 }
-const SPECIALS = {                       // from level 3 each tower can take one of two powers
+const SPECIALS = {                       // from level 3 each tower can take one of two powers, from level 7 the other one too
   blaster: [{ name: 'Rapid barrels', tip: 'Fires 60% faster', fit: s => { s.rate *= 1.6; } }, { name: 'Piercing rounds', tip: 'Ignores armor, 25% more damage', fit: s => { s.pierce = true; s.dmg *= 1.25; } }],
   cryo:    [{ name: 'Wide frost', tip: 'Freezes a 60% wider area', fit: s => { s.splash *= 1.6; } }, { name: 'Deep freeze', tip: 'Slows longer, and works on ice', fit: s => { s.hold = 3.4; s.deep = true; } }],
   missile: [{ name: 'Seekers', tip: 'Can also hit fighters', fit: s => { s.seek = true; } }, { name: 'Big warheads', tip: '50% wider blast', fit: s => { s.splash *= 1.5; } }],
@@ -171,17 +172,18 @@ const SPECIALS = {                       // from level 3 each tower can take one
   layer:   [{ name: 'Magnetic mines', tip: 'Chase enemies that come close', fit: s => { s.pull = 1.9; } }, { name: 'Frost mines', tip: 'Also slow whatever they hit', fit: s => { s.slow = .5; } }],
   ram:     [{ name: 'Fast launch', tip: 'Launches 60% more often', fit: s => { s.rate *= 1.6; } }, { name: 'Blast hulls', tip: 'Ships explode when they break', fit: s => { s.boom = 1.1; } }],
   repair:  [{ name: 'Bigger crew', tip: 'Two more drones', fit: s => { s.squad += 2; } }, { name: 'Core welders', tip: 'Mends the core twice as fast', fit: s => { s.weld = 2; } }],
+  mind:    [{ name: 'Fury', tip: 'Turned enemies hit twice as hard', fit: s => { s.fury = 2; } }, { name: 'Two minds', tip: 'Also turns the enemy next to the first', fit: s => { s.twin = true; } }],
   boost:   [{ name: 'Warm field', tip: 'Towers it helps cannot freeze', fit: s => { s.thaw = true; } }, { name: 'Wide field', tip: 'Helps towers 40% farther away', fit: s => { s.aura *= 1.4; } }],
   mine:    [{ name: 'Rich vein', tip: '40% more credits a load', fit: s => { s.pay = 1.4; } }, { name: 'Heated drill', tip: "Can't freeze, 15% more credits", fit: s => { s.pay = 1.15; s.warmed = true; } }],
 };
-const specialCost = t => t.l < 2 || t.sp ? 0 : Math.round(TOWERS[t.k].cost * 1.6 / 5) * 5;
-function special(g, t, n) { const c = specialCost(t); if (!c || g.coins < c) return false; g.coins -= c; t.spent += c; t.sp = n; return true; }
+const specialCost = t => t.l < 2 || t.sp === 3 || (t.sp && t.l < 6) ? 0 : Math.round(TOWERS[t.k].cost * (t.sp ? 4 : 1.6) / 5) * 5;      // sp: 1 the first power, 2 the second, 3 both
+function special(g, t, n) { const c = specialCost(t); if (!c || g.coins < c || t.sp & n) return false; g.coins -= c; t.spent += c; t.sp = (t.sp || 0) | n; return true; }
 const loadPay = (t, l = t.l) => Math.round(TOWERS.mine.pay[l] * (stats(t.k, l, t.sp).pay || 1));
 function stats(k, l, sp) {
   const b = TOWERS[k];
-  const s = { dmg: b.dmg * [1, 1.8, 3.2, 5, 7.5][l], range: b.range && b.range + [0, .3, .6, .8, 1][l], rate: b.rate * [1, 1.15, 1.35, 1.5, 1.65][l], splash: (b.splash || 0) + .1 * l, push: b.push ? b.push + .03 * l : 0, slow: b.slow ? b.slow + [0, .1, .2, .25, .3][l] : 0, squad: b.squad ? b.squad + l : 0, mines: b.mines ? b.mines[l] : 0, boost: b.boost ? b.boost[l] : 0, aura: b.aura || 0 };
+  const s = { dmg: b.dmg * [1, 1.8, 3.2, 5, 7.5, 10.5, 14.5, 19.5, 26, 35][l], range: b.range && b.range + [0, .3, .6, .8, 1, 1.1, 1.2, 1.3, 1.4, 1.5][l], rate: b.rate * [1, 1.15, 1.35, 1.5, 1.65, 1.75, 1.85, 1.95, 2.05, 2.2][l], splash: (b.splash || 0) + .1 * Math.min(l, 4) + .04 * Math.max(0, l - 4), push: b.push ? b.push + .03 * Math.min(l, 4) + .01 * Math.max(0, l - 4) : 0, slow: b.slow ? b.slow + [0, .1, .2, .25, .3, .31, .32, .33, .34, .35][l] : 0, squad: b.squad ? b.squad + Math.min(l, 4) + (Math.max(0, l - 4) >> 1) : 0, mines: b.mines ? b.mines[l] : 0, boost: b.boost ? b.boost[Math.min(l, b.boost.length - 1)] : 0, aura: b.aura ? b.aura + .3 * Math.max(0, l - 4) : 0 };      // a booster stops at 35%, as Arsen asked; after level 5 it reaches farther instead
   if (b.steady) { s.dmg *= s.rate / b.rate; s.rate = b.rate; s.thru = b.thru; }      // upgrades go into the hit, the cooldown stays
-  if (sp) SPECIALS[k][sp - 1].fit(s); return s;
+  SPECIALS[k].forEach((q, i) => { if (sp & 1 << i) q.fit(s); }); return s;
 }
 const auraOf = t => t.k === 'boost' ? stats('boost', t.l, t.sp).aura : TOWERS.boost.aura;
 const helps = (a, p, k) => TOWERS[k].dmg > 0 && dist(a, p) <= auraOf(a);   // can a booster at a reach a tower of kind k at p
@@ -189,17 +191,17 @@ function helper(g, t) {                  // the strongest booster that helps thi
   if (!TOWERS[t.k].dmg) return null; let b = null, n = 0; for (const o of g.towers) if (o.k === 'boost' && !(o.frozen > 0) && helps(o, t, t.k)) { const s = stats('boost', o.l, o.sp).boost; if (s > n) { n = s; b = o; } } return b;
 }
 const boosts = n => [1 + n, 1 / (1 - n), 1 + n];      // more damage, a shorter cooldown and more range, all by the same share
-const warmed = (g, t) => g.towers.some(o => o.k === 'boost' && o.sp === 1 && !(o.frozen > 0) && helps(o, t, t.k));
+const warmed = (g, t) => g.towers.some(o => o.k === 'boost' && o.sp & 1 && !(o.frozen > 0) && helps(o, t, t.k));
 function live(g, t, l = t.l) {            // a tower's numbers with the help of its booster
   const s = stats(t.k, l, t.sp), b = helper(g, t); if (!b) return s; const [d, r, f] = boosts(stats('boost', b.l, b.sp).boost);
   s.dmg *= d; s.rate *= r; s.warm = (s.warm || 1) * r; s.range *= f; return s;
 }
 const PULSE = 6.5;                        // how fast a shock wave grows
-const TOP = 4;                            // levels count from 0, so players see 1 to 5
-const upCost = t => t.l >= TOP ? 0 : Math.round(TOWERS[t.k].cost * [.9, 1.8, 3, 4.5][t.l] / 5) * 5;
+const TOP = 9;                            // levels count from 0, so players see 1 to 10
+const upCost = t => t.l >= TOP ? 0 : Math.round(TOWERS[t.k].cost * [.9, 1.8, 3, 4.5, 6.5, 9, 12.5, 17, 23][t.l] / 5) * 5;
 const sellFor = t => Math.floor(t.spent * .7);
 const seat = r => ({ x: r.x, y: r.y + r.r * .82 + .5, z: r.z });   // where a tower's guns are
-function makeSeat(g, k, i, more) { return { k, rock: i, ...seat(g.rt.rocks[i]), l: 0, aim: 0, spent: TOWERS[k].cost, cd: 0, heat: 0, kick: 0, tgt: null, ax: 1, ay: 0, az: 0, ...more }; }
+function makeSeat(g, k, i, more) { return { k, rock: i, ...seat(g.rt.rocks[i]), l: 0, aim: k === 'mind' ? 2 : 0, spent: TOWERS[k].cost, cd: 0, heat: 0, kick: 0, tgt: null, ax: 1, ay: 0, az: 0, ...more }; }
 const costOf = (g, k) => g.gift === k ? 0 : TOWERS[k].cost;   // a lesson can hand out one free tower
 function place(g, k, i) {
   if (g.coins < costOf(g, k) || !free(g, i)) return null;
@@ -242,17 +244,44 @@ function spawn(g, k, hp, d, near) {
   return f;
 }
 function hurt(g, f, dmg, pierce) {
-  if (f.hp <= 0) return;
+  if (f.hp <= 0 || f.ours) return;
   const b = FOES[f.k]; f.hp -= pierce ? dmg : Math.max(1, dmg - b.armor); f.hit = .1;
   if (f.hp > 0) return;
   if (b.split) for (let i = 0; i < b.split[1]; i++) g.born.push(spawn(g, b.split[0], FOES[b.split[0]].hp * f.max / b.hp, f.d + (i - 1) * .45, f));
   if (b.crew) b.crew.forEach((k, i) => g.born.push(spawn(g, k, FOES[k].hp * f.max / b.hp, f.d + (i - 1.5) * .4, f)));
   g.coins += b.pay; g.ev.push({ e: 'pop', x: f.x, y: f.y, z: f.z, dx: f.dx, dy: f.dy, dz: f.dz, d: f.d, k: f.k, pay: b.pay });
 }
+// The brainwasher: holds one enemy in its beam for a moment, then that enemy turns around, flies back against the others and rams them. Its hull is worth the same amount of damage.
+// A mothership takes longer to turn, stays for seven seconds only, and is safe for a while afterwards, longer each time. It pays nothing for changing sides.
+const HOLD = .9, HOLD_BOSS = 4, BOSS_HULL = 8, swayed = (g, t, f, s) => f.hp <= s.dmg * (f.k === 'boss' ? BOSS_HULL : 1) && !(f.wise > g.t) && f.d < g.len - 1 && !g.towers.some(o => o !== t && o.k === 'mind' && o.tgt === f);
+function sway(g, t, f, s) {
+  const boss = f.k === 'boss', pay = boss ? 0 : FOES[f.k].pay; f.ours = true; f.fury = s.fury || 1; if (!boss) f.max = f.hp; f.life = boss ? 7 : 16; f.slowT = 0; f.raid = f.q = null; f.ax = f.dx; f.ay = f.dy; f.az = f.dz; f.prey = null; f.chase = 0; f.cd = .5; f.twist = .6; g.turned.push(f); g.coins += pay; t.won = (t.won || 0) + 1;
+  g.ev.push({ e: 'sway', k: f.k, x: f.x, y: f.y, z: f.z, pay, t });
+}
+function obey(g, dt) {                   // everyone who changed sides: hunt what is near, otherwise fly the path backwards
+  for (const u of g.turned) {
+    const b = FOES[u.k], boss = u.k === 'boss', v = boss ? 1.1 : Math.max(1.75, b.speed * 1.35); u.life -= dt; u.hit -= dt; u.cd -= dt; u.twist -= dt;
+    if (u.prey && (u.prey.hp <= 0 || u.prey.ours || dist(u.prey, u) > 6)) u.prey = null;
+    if (!u.prey) { let s = 4.2; for (const f of g.foes) { const r = dist(f, u); if (f.hp > 0 && !f.ours && f.d > .8 && r < s && clear(g, u, f)) { s = r; u.prey = f; } } if (u.prey) u.chase = 0; }
+    if (u.prey) { u.d = u.prey.d; u.chase += dt; } else u.d -= v * dt;
+    steer(g, u, u.prey || at(g, Math.max(0, u.d)), v, boss ? 1.6 : 3 + u.chase * 1.6, dt); u.dx = u.ax; u.dy = u.ay; u.dz = u.az;
+    if (boss && (u.life <= 0 || u.hp <= 0)) {      // it comes to its senses, or its hull gives way
+      u.ours = false; u.turns = (u.turns || 0) + 1; u.wise = g.t + 15 * 1.6 ** (u.turns - 1); u.d = Math.max(.9, Math.min(g.len - 1, u.d)); if (u.hp <= 0) { u.hp = 1; hurt(g, u, 9, true); continue; } const p = spotOf(g, u, u.d); u.q = { x: u.x - p.x, y: u.y - p.y, z: u.z - p.z }; u.qv = { x: 0, y: 0, z: 0 }; g.born.push(u); g.ev.push({ e: 'awake', x: u.x, y: u.y, z: u.z }); continue;
+    }
+    if (u.d <= 0 && boss) u.d = 0; else if (u.d <= 0 && !u.prey) { u.hp = 0; u.left = true; continue; }
+    const f = u.prey; if (f) {
+      const r = dist(f, u) || 1, face3 = ((f.x - u.x) * u.ax + (f.y - u.y) * u.ay + (f.z - u.z) * u.az) / r;
+      if (!b.rock && u.cd <= 0 && r < 2.6 && face3 > .8) { u.cd = .4; g.shots.push({ k: 'blaster', ours: true, x: u.x, y: u.y, z: u.z, vx: u.ax * 14, vy: u.ay * 14, vz: u.az * 14, v: 14, f, to: f, s: {}, dmg: Math.max(3, Math.min(80, u.max * .06)) * u.fury, t: 0 }); g.ev.push({ e: 'fire', k: 'unit', t: u }); }
+      if (r < (b.r + FOES[f.k].r) * .8 + .1) { const n = Math.min(u.hp * u.fury, f.hp); u.hp -= n / u.fury; u.hit = .1; hurt(g, f, n, true); g.ev.push({ e: 'ram', x: (f.x + u.x) / 2, y: (f.y + u.y) / 2, z: (f.z + u.z) / 2 }); }
+    }
+    if (boss) continue; if (u.life <= 0) u.hp = 0; if (u.hp <= 0) g.ev.push({ e: 'splat', k: 'mind', icy: b.icy, x: u.x, y: u.y, z: u.z, r: b.r * 1.6 });
+  }
+  g.turned = g.turned.filter(u => u.hp > 0 && u.ours);
+}
 function choose(g, t, s) {
   let best = null, score = -Infinity;
   for (const f of g.foes) {
-    if (f.hp <= 0 || f.d < .8 || (t.k === 'missile' && FOES[f.k].quick && !s.seek)) continue;
+    if (f.hp <= 0 || f.d < .8 || (t.k === 'missile' && FOES[f.k].quick && !s.seek) || f.ours || (t.k === 'mind' && !swayed(g, t, f, s))) continue;
     const r = dist(f, t); if (r > s.range) continue;
     const v = t.aim === 0 ? f.d : t.aim === 1 ? -f.d : t.aim === 2 ? f.hp * 100 + f.d : -r;
     if (v > score && clear(g, t, f)) { score = v; best = f; }
@@ -284,7 +313,7 @@ function raid(g, f, pace, dt) {          // a strafing run: dive at a tower with
   else if (l < .35 || q.time > 3.5) { f.raid = null; f.q = { x: f.x - home.x, y: f.y - home.y, z: f.z - home.z }; f.qv = { x: 0, y: 0, z: 0 }; }
 }
 // A guest near the station (missions with `guest`): towers that fire make noise. While a wave is on, quiet brings the guest closer and too much noise sends it back.
-const NOISE = { blaster: 1, cryo: 0, missile: 3, pulse: 3, sling: 3, laser: 1, bay: 2, layer: 1, ram: 3, repair: 0, mine: 1, boost: 0 }, ECHO = 1.8;      // a shot is heard for this many seconds
+const NOISE = { blaster: 1, cryo: 0, missile: 3, pulse: 3, sling: 3, laser: 1, bay: 2, layer: 1, ram: 3, repair: 0, mine: 1, boost: 0, mind: 0 }, ECHO = 1.8;      // a shot is heard for this many seconds
 function listen(g, dt) {
   const q = g.guest, was = q.loud > q.limit; q.loud = 0;
   for (const t of g.towers) { if (!(t.frozen > 0) && (t.k === 'laser' ? t.tgt : t.k === 'mine' ? t.busy : t.k === 'bay' ? g.units.some(u => u.home === t) : t.kick > .8)) t.heard = g.t; if (g.t - t.heard < ECHO) q.loud += NOISE[t.k]; }
@@ -310,7 +339,7 @@ function step(g, dt) {
     }
     const z = FOES[f.k].freeze;
     if (z && f.d > 1.2 && (f.chill = (f.chill ?? .8) - dt) <= 0) {   // a tower that has just thawed is safe for a moment
-      let t = null, s = z.range; for (const o of g.towers) { const r = dist(o, f); if (r < s && !(o.frozen > -2.5) && !(o.k === 'mine' && o.sp === 2) && !warmed(g, o)) { s = r; t = o; } }
+      let t = null, s = z.range; for (const o of g.towers) { const r = dist(o, f); if (r < s && !(o.frozen > -2.5) && !(o.k === 'mine' && o.sp & 2) && !warmed(g, o)) { s = r; t = o; } }
       if (t) { f.chill = z.every; t.frozen = z.last; t.heat = 0; t.tgt = null; g.ev.push({ e: 'freeze', x: f.x, y: f.y, z: f.z, t }); } else f.chill = .3;
     }
     if (f.d >= g.len - .35) { f.hp = 0; g.lives = Math.max(0, g.lives - FOES[f.k].bite); g.ev.push({ e: 'bite', k: f.k, x: f.x, y: f.y, z: f.z }); }
@@ -320,9 +349,16 @@ function step(g, dt) {
     if (t.frozen !== undefined && (t.frozen -= dt) > 0) { t.cd += dt; continue; }
     if (t.k === 'boost') continue;
     if (t.k === 'laser') {
-      if (!t.tgt || t.tgt.hp <= 0 || dist(t.tgt, t) > s.range || !clear(g, t, t.tgt)) { t.tgt = choose(g, t, s); t.heat = 0; }
+      if (!t.tgt || t.tgt.hp <= 0 || t.tgt.ours || dist(t.tgt, t) > s.range || !clear(g, t, t.tgt)) { t.tgt = choose(g, t, s); t.heat = 0; }
       if (t.tgt) { t.heat = Math.min(1, t.heat + dt / 2.5 * (s.warm || 1)); point3(t, t.tgt); hurt(g, t.tgt, s.dmg * (1 + 3 * t.heat) * (FOES[t.tgt.k].icy ? 2 : 1) * dt, true); }
       continue;
+    }
+    if (t.k === 'mind') {
+      const f = t.tgt; if (f && (f.hp <= 0 || f.ours || dist(f, t) > s.range + .5 || f.d > g.len - .7 || !clear(g, t, f))) { t.tgt = null; t.heat = 0; }
+      if (!t.tgt) { if (t.cd <= 0) { t.tgt = choose(g, t, s); t.heat = 0; if (t.tgt) g.ev.push({ e: 'grip', t, x: t.x, y: t.y, z: t.z }); else t.cd = .15; } continue; }
+      point3(t, t.tgt); t.heat += dt / (t.tgt.k === 'boss' ? HOLD_BOSS : HOLD); if (t.heat < 1) continue;
+      const o = t.tgt; let two = null, m = 2; if (s.twin) for (const q of g.foes) { const r = dist(q, o); if (q !== o && q.hp > 0 && !q.ours && q.d > .8 && r < m && q.k !== 'boss' && swayed(g, t, q, s)) { m = r; two = q; } }
+      sway(g, t, o, s); if (two) sway(g, t, two, s); t.tgt = null; t.heat = 0; t.kick = 1; t.cd = 1 / s.rate; continue;
     }
     if (t.k === 'mine') {
       const b = TOWERS.mine; t.busy = busy(g) && (t.loads || 0) > 0; if (!t.busy) { t.cd = b.every; continue; }
@@ -346,7 +382,7 @@ function step(g, dt) {
   }
   for (const u of g.units) {             // friendly drones: chase, shoot, and fly home when it is quiet or fuel is low
     const t = u.home, s = live(g, t); u.cd -= dt; u.fuel -= dt;
-    if (!u.tgt || u.tgt.hp <= 0 || u.tgt.d >= g.len - .35 || dist(u.tgt, t) > s.range + .6) u.tgt = u.fuel > 0 ? choose(g, t, s) : null;
+    if (!u.tgt || u.tgt.hp <= 0 || u.tgt.ours || u.tgt.d >= g.len - .35 || dist(u.tgt, t) > s.range + .6) u.tgt = u.fuel > 0 ? choose(g, t, s) : null;
     if (u.fuel <= 0) u.tgt = null;
     if (u.tgt) {                         // attack runs: line up, fire on the way in, break off past the target and come around again
       const f = u.tgt, turn3 = u.leg === 1, to = turn3 ? u.out : { x: f.x + (f.dx || 0) * .15, y: f.y, z: f.z + (f.dz || 0) * .15 }, l = steer(g, u, to, 3.7, turn3 ? 4 : 5, dt); u.legT = (u.legT || 0) - dt;
@@ -365,10 +401,10 @@ function step(g, dt) {
     if (r > .001) { u.x += (q.x - u.x) / r * go; u.y += (q.y - u.y) / r * go; u.z += (q.z - u.z) / r * go; }
     const f = near ? to : q, l = dist(f, u) || 1, k = Math.min(1, dt * 7); u.ax += ((f.x - u.x) / l - u.ax) * k; u.ay += ((f.y - u.y) / l - u.ay) * k; u.az += ((f.z - u.z) / l - u.az) * k; u.on = null;
     if (near && u.job) { u.job.frozen -= dt * 7; u.on = u.job; if (u.job.frozen <= 0) g.ev.push({ e: 'thaw', x: to.x, y: to.y, z: to.z }); }
-    else if (near && hurt3) { u.on = to; g.mend += dt / TOWERS.repair.mend * (u.home.sp === 2 ? 2 : 1); if (g.mend >= 1) { g.mend = 0; g.lives++; g.ev.push({ e: 'mend', x: to.x, y: to.y, z: to.z }); } }
+    else if (near && hurt3) { u.on = to; g.mend += dt / TOWERS.repair.mend * (u.home.sp & 2 ? 2 : 1); if (g.mend >= 1) { g.mend = 0; g.lives++; g.ev.push({ e: 'mend', x: to.x, y: to.y, z: to.z }); } }
   }
   for (const u of g.rams) {              // interceptors fly the path backwards, line up with the next enemy and ram it
-    let f = null; for (const o of g.foes) if (o.hp > 0 && !o.raid && o.d < u.d + .2 && (!f || o.d > f.d)) f = o;
+    let f = null; for (const o of g.foes) if (o.hp > 0 && !o.ours && !o.raid && o.d < u.d + .2 && (!f || o.d > f.d)) f = o;
     const k = Math.min(1, dt * 5), [lx, ly] = f ? lane(f, f.d) : [0, 0]; u.ox += (lx - u.ox) * k; u.oy += (ly - u.oy) * k; u.d -= 1.7 * dt; put3(g, u);
     if (f && dist(f, u) < FOES[f.k].r + .22) {
       const n = Math.min(u.hp, f.hp); u.hp -= n; hurt(g, f, n, true); g.ev.push({ e: 'ram', x: (f.x + u.x) / 2, y: (f.y + u.y) / 2, z: (f.z + u.z) / 2 });
@@ -410,7 +446,7 @@ function step(g, dt) {
   g.pulses = g.pulses.filter(w => w.r < w.s.range);
   for (const b of g.shots) {             // every shot steers to its target, or to where the target died
     b.t += dt;
-    if (b.f && b.f.hp <= 0) { b.to = { x: b.f.x, y: b.f.y, z: b.f.z }; b.f = null; if (b.k === 'blaster') { b.done = true; continue; } }
+    if (b.f && (b.f.hp <= 0 || b.f.ours)) { b.to = { x: b.f.x, y: b.f.y, z: b.f.z }; b.f = null; if (b.k === 'blaster') { b.done = true; continue; } }
     const r = dist(b.to, b), k = b.k === 'missile' ? Math.min(1, dt * (3 + b.t * 9)) : 1, v = b.k === 'missile' ? b.v * Math.min(1.5, .6 + b.t) : b.v;
     if (b.k === 'missile') { const a = pull(g, b); b.vx += a.x * dt * 1.6; b.vy += a.y * dt * 1.6; b.vz += a.z * dt * 1.6; }
     b.vx += ((b.to.x - b.x) / (r || 1) * v - b.vx) * k; b.vy += ((b.to.y - b.y) / (r || 1) * v - b.vy) * k; b.vz += ((b.to.z - b.z) / (r || 1) * v - b.vz) * k;
@@ -424,8 +460,9 @@ function step(g, dt) {
       hurt(g, f, b.dmg);
     }
   }
+  if (g.turned.length) obey(g, dt);
   g.shots = g.shots.filter(b => !b.done);
-  g.foes = g.foes.filter(f => f.hp > 0);
+  g.foes = g.foes.filter(f => f.hp > 0 && !f.ours);
   if (g.born.length) { g.foes.push(...g.born); g.born = []; }
   if (g.guest) listen(g, dt);
   if (g.lives <= 0) { g.over = true; g.ev.push({ e: 'lose' }); return; }

@@ -1324,7 +1324,9 @@
    "map": "Black hole",
    "coins": 900,
    "hp": 1.9,
-   "fresh": [],
+   "fresh": [
+    "mind"
+   ],
    "waves": [
     [
      [
