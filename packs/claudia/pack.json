@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "claudia",
- "version": 6,
+ "version": 8,
  "title": "Claudia",
  "cast": {
   "claudia": {
@@ -14,7 +14,9 @@
     "idle-claudia-3",
     "idle-claudia-4",
     "idle-claudia-5",
-    "idle-claudia-6"
+    "idle-claudia-6",
+    "idle-claudia-7",
+    "idle-claudia-8"
    ]
   }
  },
@@ -87,6 +89,16 @@
     "clip": "needupgrade-6",
     "who": "claudia",
     "words": "You are saving credits. For what? A stronger tower helps us now."
+   },
+   {
+    "clip": "needupgrade-10",
+    "who": "claudia",
+    "words": "One strong tower or two weak ones? I have an opinion. I would like to hear yours first."
+   },
+   {
+    "clip": "needupgrade-13",
+    "who": "claudia",
+    "words": "Our savings are growing nicely. Sadly, so are the things flying at us."
    }
   ],
   "needtowers": [
@@ -167,6 +179,11 @@
     "clip": "needmine-4",
     "who": "claudia",
     "words": "We are nearly out of credits. A mining rig costs something now, and pays us every wave."
+   },
+   {
+    "clip": "needmine-8",
+    "who": "claudia",
+    "words": "A small patience puzzle, Captain. Spend a little now, and be paid for the rest of the battle."
    }
   ],
   "needlayer": [

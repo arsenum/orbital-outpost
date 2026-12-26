@@ -128,7 +128,7 @@ button[aria-pressed=true]{background:var(--on);color:#fff}
 }
 @media(max-width:539px){.phone #rows{column-gap:14px}.phone #rows div{font-size:13px;gap:4px}.phone #rows div>*{white-space:nowrap}}
 .phone #crewr{gap:4px}.phone #crewb{padding:2px 5px;font-size:12px}
-#ccall{max-width:calc(100vw - 76px)}#cast.crowd{--small:78px}.phone:not(.film) #cast.crowd{--small:min(42px,11vw);--big:min(120px,31vw)}#crewp{max-height:calc(100dvh - 200px);overflow:auto}
+#ccall{max-width:calc(100vw - 124px)}#cast.crowd{--small:78px}.phone:not(.film) #cast.crowd{--small:min(42px,11vw);--big:min(120px,31vw)}#crewp{max-height:calc(100dvh - 200px);overflow:auto}
 @media(min-width:781px) and (max-width:1180px) and (min-height:501px){#cards{grid-template-columns:repeat(var(--h,7),minmax(0,110px));gap:4px}.card{padding:2px 1px}.card img{width:26px;height:28px}.card b{font-size:13px;white-space:nowrap}.card small{font-size:12px;line-height:1.05}}
 @media(min-width:1181px) and (max-width:1400px){.card b{font-size:13.5px}}
 @media(max-height:500px) and (min-width:540px){.phone .card b{letter-spacing:-.035em}}
