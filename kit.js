@@ -38,7 +38,7 @@ vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1) * f
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= mix(1., slope.w, paint); reflectedLight.indirectSpecular *= mix(1., slope.w, paint);');
 }; m.customProgramCacheKey = () => 'skin-' + kind; return m; };
 const SOLAR = '#1d3a6b';   // solar cells
-const LAMPS = new Set(['#ffb04a', '#ff8a3c', '#ffe08a', '#7fe0c8', '#9fe0ff', '#4aa3e0', '#ffd089', '#fff0c8', '#ff5a3c', '#d8f4ff', '#7dff9a']);
+const LAMPS = new Set(['#ffb04a', '#ff8a3c', '#ffe08a', '#7fe0c8', '#9fe0ff', '#4aa3e0', '#ffd089', '#fff0c8', '#ff5a3c', '#d8f4ff', '#7dff9a', '#c58bff']);
 const solid = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .25 }), 'hull');
 const stone = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: .96, metalness: 0 }), 'rock');
 const ghostMat = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .25, transparent: true, opacity: .65 }), 'hull');
@@ -96,6 +96,12 @@ const MODEL = {
   missile: l => ({
     base: [...foot(l), cyl('#4a5160', 0, .27, 0, .13, .16, .14)],
     top: [block('#4a5160', -.02, .36, 0, .3, .12, .6, .04), ...[-1, 1].flatMap(z => [block('#f1eee4', .02, .52, z * .19, .54, .32, .33, .05), ...[-.07, .07].flatMap(y => [-.075, .075].flatMap(q => [cyl('#1b2029', .285, .52 + y, z * .19 + q, .058, .058, .03, [0, 0, Math.PI / 2], 12), ball('#e2531f', .29, .52 + y, z * .19 + q, .06, .04, .04)]))]), ...(l ? [-1, 1].map(z => block(GOLD, -.02, .69, z * .19, .4, .03, .08 * l, .01)) : [])] }),
+  pulse: l => ({                          // a hammer that rises between two coils and drops: the wave starts there
+    base: [...foot(l), cyl('#4a5160', 0, .34, 0, .1, .15, .3), ringG('#c58bff', 0, .27, 0, .22, .03), ...(l ? [ringG('#c58bff', 0, .27, 0, .3, .022)] : []), ...[0, 1, 2, 3].flatMap(i => { const a = i * TAU / 4 + TAU / 8, x = Math.cos(a), z = Math.sin(a); return [stick('#f1eee4', [x * .24, .2, z * .24], [x * .36, .5, z * .36], .038, .03), block('#2b303b', x * .37, .54, z * .37, .1, .12, .1, .02, [0, -a, 0]), ball('#c58bff', x * .37, .62, z * .37, .032)]; })],
+    top: [cyl('#aab1bc', 0, .56, 0, .05, .05, .3), cyl('#f1eee4', 0, .7, 0, .16, .26, .13), cyl('#4a5160', 0, .62, 0, .27, .27, .05), ringG('#c58bff', 0, .62, 0, .275, .02), cyl('#c58bff', 0, .775, 0, .1, .14, .03), ...(l > 1 ? [ringG(GOLD, 0, .72, 0, .2, .02)] : [])] }),
+  sling: l => ({                          // two rails with coils around them, a rock in the breech and two in the rack
+    base: [...foot(l), cyl('#4a5160', 0, .29, 0, .15, .18, .16), ...[-1, 1].map(z => block('#f1eee4', 0, .44, z * .2, .2, .22, .07, .03))],
+    top: [...[-1, 1].map(z => block('#f1eee4', .16, .5, z * .15, .84, .11, .06, .02)), block('#4a5160', -.24, .47, 0, .18, .2, .36, .04), ...[...Array(2 + l)].map((_, i) => ringG(i % 2 ? GOLD : '#ff8a3c', .04 + i * .5 / (1 + l), .52, 0, .2, .024, [0, Math.PI / 2, 0])), part(new T.IcosahedronGeometry(.13, 1), '#a08470', [-.06, .54, 0], [1.1, .9, 1]), part(new T.IcosahedronGeometry(.1, 1), '#8b7364', [-.27, .64, .08]), part(new T.IcosahedronGeometry(.09, 1), '#a08470', [-.26, .63, -.09])] }),
   laser: l => ({
     base: [...foot(l), stick('#4a5160', [0, .2, 0], [0, .5, 0], .06)],
     top: [part(new T.LatheGeometry([[.03, 0], [.16, .03], [.27, .1], [.33, .19], [.35, .19], [.29, .07], [.17, -.01], [.03, -.04]].reverse().map(p => new T.Vector2(...p)), 30), '#f1eee4', [-.12, .66, 0], [1, 1, 1], [0, 0, -Math.PI / 2]), ringG(l ? GOLD : '#e2531f', .07, .66, 0, .34, .018 + l * .006, [0, Math.PI / 2, 0]), ball('#4a5160', -.14, .6, 0, .12), ...[0, 1, 2].map(i => stick('#4a5160', [.04, .66 + Math.cos(i * 2.1) * .3, Math.sin(i * 2.1) * .3], [.26, .66, 0], .013)), ball('#ff8a3c', .27, .66, 0, .055)] }),

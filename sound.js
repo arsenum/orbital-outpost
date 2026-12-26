@@ -1,7 +1,7 @@
 // The mixer: layered film-style samples (sounds.js) placed in the scene, a deep-space bed, a laser hum and room for voices.
 const MIX = { takes: {}, busy: {}, last: {}, on: 0 };
-const LOUD = { boomS: .34, boomM: .6, boomL: 1, blaster: .13, zap: .07, missile: .32, flyby: .3, cryo: .2, ice: .4, freeze: .55, hit: 1, place: .5, upgrade: .5, launch: .42, lay: .22, dig: .16, mend: .34, spark: .1, braam: .75, clear: .42, win: .8, lose: .85 };
-const GAP = { blaster: .07, zap: .09, spark: .08, boomS: .06, boomM: .09, missile: .12, cryo: .12, ice: .1, dig: .3, lay: .12, flyby: 1.1, launch: .2 }, MOST = { blaster: 5, zap: 3, boomS: 6, boomM: 4, boomL: 2, spark: 3, flyby: 3 };
+const LOUD = { boomS: .34, boomM: .6, boomL: 1, blaster: .13, zap: .07, missile: .32, pulse: .5, flyby: .3, cryo: .2, ice: .4, freeze: .55, hit: 1, place: .5, upgrade: .5, launch: .42, lay: .22, dig: .16, mend: .34, spark: .1, braam: .75, clear: .42, win: .8, lose: .85 };
+const GAP = { blaster: .07, zap: .09, spark: .08, boomS: .06, boomM: .09, missile: .12, pulse: .15, cryo: .12, ice: .1, dig: .3, lay: .12, flyby: 1.1, launch: .2 }, MOST = { blaster: 5, zap: 3, boomS: 6, boomM: 4, boomL: 2, spark: 3, flyby: 3 };
 function openMix() {                                    // sounds share a compressor, so a big blast pushes the rest down as on a film mix
   if (MIX.out || !ac) return; const c = ac.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 5; c.attack.value = .004; c.release.value = .28; c.knee.value = 12;
   MIX.out = ac.createGain(); MIX.fx = ac.createGain(); MIX.bed = ac.createGain(); MIX.hum = ac.createGain(); MIX.hum.gain.value = MIX.bed.gain.value = MIX.out.gain.value = 0;

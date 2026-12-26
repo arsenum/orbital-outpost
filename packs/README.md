@@ -22,14 +22,14 @@ Always: `"format": 1`, `"id"` (the folder's name: a-z, 0-9 and -), `"title"`, `"
 | `films` | `{"<name>": {"slot", "title", "captions": [[second, who, words]], "record", "from"}}`. Slots: `before-N`, `after-N`, `ending-0`, `ending-1`, and `tale` for a short film that can play before any mission once `from` missions are finished |
 | `cast` | New characters: `{"<key>": {"name", "role", "hue", "idles": ["idle-<key>"], "crew", "called", "thanks"}}`. The last three are optional, see "A new crew member" |
 | `clips` | The clips in this folder, without `clip-` and `.mp4`: `line-<lineId>` for a story line, `line-<lineId>-2` for another version, and any idle loops and comments. A line without a clip is shown as text |
-| `comments` | More versions of the crew's comments: `{"chat": [{"clip", "who", "words"}]}`. They play in every story, so they should give nothing away. A version may have `with` (who must be on the call), `after` (clips that were heard before) and `then` (`[{"clip", "who", "words"}]`: the others answer, one after another) |
+| `comments` | More versions of the crew's comments: `{"chat": [{"clip", "who", "words"}]}`. They play in every story, so they should give nothing away. A version may have `mission` (`["<pack id>", 3]`: only in that mission, and before the general ones), `with` (who must be on the call), `after` (clips that were heard before) and `then` (`[{"clip", "who", "words"}]`: the others answer, one after another) |
 | `names` | A person the crew can call by name: `{"codes": ["<name code>"], "lines": {"wave": [{"clip": "wave-for-<code>", "who": "marsh", "words": "Here they come, {name}."}, ...]}}`. The game puts the name in the place of `{name}`. Use one pack for each person and never write the real name in it. The code comes from `nameKey` in players.js |
 
 - A scene line is `[who, words, camera, [enemy, how many], choice]`. Camera: `station`, `world`, `gate` or `tower`. Only the first two are always needed. A choice is `[[button, [lines]], [button, [lines]]]` and can stand once, in the last mission's `outro`.
 - `radio` is `{"<wave>": [who, words]}`. `orders` is `[[before which wave, who, tower, words, "up" for an upgrade]]`.
 - A wave is a list of `[enemy, how many, seconds between them]`.
 - The crew is in every story and needs no `cast` entry: `marsh`, `tam`, `pip`, `claudia` (the station's computer) and `keeper`. The first four can also ask for towers. Claudia belongs in every story, as Arsen asked.
-- Maps: Ringed giant, Lava world, Black hole, Earth orbit (the exact names are in `MAPS` in sim.js). Towers: blaster, cryo, missile, laser, bay, layer, ram, repair, mine. Enemies: scout, fighter, tank, carrier, boss, rock, chunk, shard, ice, comet.
+- Maps: Ringed giant, Lava world, Black hole, Earth orbit (the exact names are in `MAPS` in sim.js). Towers: blaster, cryo, missile, pulse, sling, boost, laser, bay, layer, ram, repair, mine. Enemies: scout, fighter, tank, carrier, boss, rock, chunk, shard, ice, comet.
 - Progress, stars, the saved battle, the choice at the end and read records are kept for each story.
 
 ## Going live

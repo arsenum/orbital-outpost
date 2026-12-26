@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "claudia",
- "version": 4,
+ "version": 5,
  "title": "Claudia",
  "cast": {
   "claudia": {
@@ -38,6 +38,16 @@
     "clip": "clear-11",
     "who": "claudia",
     "words": "Quiet again. I like quiet. It means somebody did a good job."
+   },
+   {
+    "clip": "clear-18",
+    "who": "claudia",
+    "words": "My favorite part of any battle is this one. The part without a battle."
+   },
+   {
+    "clip": "clear-22",
+    "who": "claudia",
+    "words": "Somewhere below us, a child is asleep and has no idea. That is the point."
    }
   ],
   "corehit": [
@@ -190,6 +200,16 @@
     "clip": "firstbuild-4",
     "who": "claudia",
     "words": "The first tower. Everything big begins with one small decision. That was yours."
+   },
+   {
+    "clip": "firstbuild-8",
+    "who": "claudia",
+    "words": "Interesting place to begin. I would love to know what you saw there."
+   },
+   {
+    "clip": "firstbuild-12",
+    "who": "claudia",
+    "words": "I sang it a welcome song, on a channel that only towers can hear."
    }
   ],
   "lastwave": [
@@ -197,6 +217,16 @@
     "clip": "lastwave-4",
     "who": "claudia",
     "words": "The last wave. Everything you learned today is for this one."
+   },
+   {
+    "clip": "lastwave-8",
+    "who": "claudia",
+    "words": "If I had hands, I would be holding somebody's right now. Finish it, Captain."
+   },
+   {
+    "clip": "lastwave-12",
+    "who": "claudia",
+    "words": "I have one chart left to fill in. Please make it a nice one."
    }
   ],
   "escape": [

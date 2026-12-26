@@ -351,8 +351,7 @@
    "hp": 1.9,
    "fresh": [
     "laser",
-    "bay"
-   ],
+    "bay", "pulse"],
    "waves": [
     [
      [
@@ -751,8 +750,7 @@
    "coins": 760,
    "hp": 2.2,
    "fresh": [
-    "ram"
-   ],
+    "ram", "sling"],
    "waves": [
     [
      [
