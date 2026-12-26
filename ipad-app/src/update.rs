@@ -64,7 +64,11 @@ pub fn UpdateNotice() -> Element {
             let health = document::eval("return window.__health || ''").join::<String>().await;
             // Empty right after the start: keep the note from the run before.
             if let Some(text) = health.ok().filter(|text| !text.is_empty() && *text != last) {
-                let _ = fs::write(folder.join("health.txt"), &text);
+                let note = folder.join("health.txt");
+                if last.is_empty() {
+                    let _ = fs::rename(&note, folder.join("health-before.txt")); // the whole run before this one
+                }
+                let _ = fs::write(note, &text);
                 last = text;
             }
         }

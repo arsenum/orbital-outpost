@@ -80,15 +80,19 @@ for (const name of ['SpeechRecognition', 'webkitSpeechRecognition']) {
   requestAnimationFrame(count);
   document.addEventListener('visibilitychange', () => { last = 0; });
   let since = performance.now();
+  // One line for each minute played. It is kept outside the game's page, so it survives when the game reloads itself.
+  const table = parent.__minutes ||= [];
   const note = () => {
     const now = performance.now(), seconds = (now - since) / 1e3; since = now;
     if (document.hidden) { frames = longest = busy = 0; clock = null; return; }
+    const fps = Math.round(frames / seconds), longestGapMs = Math.round(longest), workMs = +(busy / Math.max(1, frames)).toFixed(1), quality = read('quality'), scene = window.sceneNote;
+    table.push([Math.round(now / 6e4), fps, longestGapMs, workMs, quality, scene]); if (table.length > 90) table.shift();
     parent.__health = JSON.stringify({
       version: document.getElementById('ver')?.textContent, minutes: Math.round(performance.now() / 6e4),
       graphics: read('onGPU') ? 'WebGPU' : 'WebGL', lost: localStorage.getItem('orbit-gfxlost'),
-      fps: Math.round(frames / seconds), longestGapMs: Math.round(longest), workMs: +(busy / Math.max(1, frames)).toFixed(1), quality: read('quality'), detail: read('gl.getPixelRatio()'),
-      scene: window.sceneNote,
+      fps, longestGapMs, workMs, quality, detail: read('gl.getPixelRatio()'), scene,
       videoDecoder: 'VideoDecoder' in window, faceRetries: read('Decoded.retries'), faceProblem: read('Decoded.why'), clipTrouble: read('CrewCall.trouble'), sound: sound(), speech: 'webkitSpeechRecognition' in window, said,
+      table: { columns: 'minute, fps, longestGapMs, workMs, quality, scene', rows: table },
     });
     frames = longest = busy = 0;
   };
