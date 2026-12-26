@@ -129,7 +129,7 @@ function put3(g, f) {                    // every enemy flies its own line throu
 }
 function newGame(m, q) {
   const way = route(m), rt = { ...way, rocks: way.rocks.map(r => ({ ...r })) }, tale = STORY[q];      // platforms can be sold and added, so every battle has its own
-  return { q, total: tale ? tale.waves.length : WAVES, m, rt, len: rt.len, bodies: MAPS[m].bodies, coins: tale ? tale.coins : MAPS[m].coins, lives: 20, wave: 0, t: 0, queue: [], foes: [], towers: [], shots: [], born: [], units: [], fixers: [], mines: [], rams: [], pulses: [], slings: [], mend: 0, ev: [], owed: 0, over: false, won: false };
+  return { q, total: tale ? tale.waves.length : WAVES, m, rt, len: rt.len, bodies: MAPS[m].bodies, coins: tale ? tale.coins : MAPS[m].coins, lives: 20, wave: 0, t: 0, queue: [], foes: [], towers: [], shots: [], born: [], units: [], fixers: [], mines: [], rams: [], pulses: [], slings: [], guest: tale?.guest ? { near: .15, loud: 0, limit: tale.guest.limit, need: tale.guest.need } : null, asked: {}, mend: 0, ev: [], owed: 0, over: false, won: false };
 }
 function clear(g, a, b) {                // nothing shoots through a planet
   for (const o of g.bodies) {
@@ -264,6 +264,13 @@ function raid(g, f, pace, dt) {          // a strafing run: dive at a tower with
     if (l < .6 || q.time > 3) { q.leg = 1; q.out = beyond(f, to, 1.7); q.time = 0; }
   } else if (q.leg === 1) { if (l < .5 || q.time > 1.3) { q.leg = 2; q.time = 0; } }
   else if (l < .35 || q.time > 3.5) { f.raid = null; f.q = { x: f.x - home.x, y: f.y - home.y, z: f.z - home.z }; f.qv = { x: 0, y: 0, z: 0 }; }
+}
+// A guest near the station (missions with `guest`): towers that fire make noise. While a wave is on, quiet brings the guest closer and too much noise sends it back.
+const NOISE = { blaster: 1, cryo: 0, missile: 3, pulse: 3, sling: 3, laser: 1, bay: 2, layer: 1, ram: 3, repair: 0, mine: 1, boost: 0 }, ECHO = 1.8;      // a shot is heard for this many seconds
+function listen(g, dt) {
+  const q = g.guest, was = q.loud > q.limit; q.loud = 0;
+  for (const t of g.towers) { if (!(t.frozen > 0) && (t.k === 'laser' ? t.tgt : t.k === 'mine' ? t.busy : t.k === 'bay' ? g.units.some(u => u.home === t) : t.kick > .8)) t.heard = g.t; if (g.t - t.heard < ECHO) q.loud += NOISE[t.k]; }
+  const loud = q.loud > q.limit; if (loud && !was) g.ev.push({ e: 'scared' }); if (busy(g)) q.near = Math.max(0, Math.min(1, q.near + dt * (loud ? -4 : 1) / q.need));
 }
 function step(g, dt) {
   if (g.over) return;
@@ -402,6 +409,7 @@ function step(g, dt) {
   g.shots = g.shots.filter(b => !b.done);
   g.foes = g.foes.filter(f => f.hp > 0);
   if (g.born.length) { g.foes.push(...g.born); g.born = []; }
+  if (g.guest) listen(g, dt);
   if (g.lives <= 0) { g.over = true; g.ev.push({ e: 'lose' }); return; }
   if (!busy(g) && g.owed) { g.coins += g.owed; g.ev.push({ e: 'clear', pay: g.owed }); g.owed = 0; if (g.wave >= g.total && !g.won) { g.won = true; g.ev.push({ e: 'win' }); } }
 }

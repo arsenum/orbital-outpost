@@ -1,5 +1,74 @@
 {
- "comments": {"line-4p0v75": [{"clip": "line-4p0v75", "who": "claudia", "words": "I disagree, Captain. Scouts are fast, and a blaster cannot slow them. Why this plan?"}, {"clip": "line-4p0v75-2", "who": "claudia", "words": "Interesting. Six scouts are coming, and a blaster cannot slow a single one. Convince me, Captain."}, {"clip": "line-4p0v75-3", "who": "claudia", "words": "Part of me likes the other plan better. Tell me what you see in this one."}], "line-csy305": [{"clip": "line-csy305", "who": "claudia", "words": "I disagree, Captain. A cryo pod barely scratches them. Why this plan?"}, {"clip": "line-csy305-2", "who": "claudia", "words": "Frost does very little damage, Captain. Somebody else must do the shooting. Convince me."}, {"clip": "line-csy305-3", "who": "claudia", "words": "A question, Captain. Frost is gentle, and meteors are not. What is your thinking?"}], "line-wcd095": [{"clip": "line-wcd095", "who": "claudia", "words": "You thought again and changed your mind. That is not losing. That is thinking."}, {"clip": "line-wcd095-2", "who": "claudia", "words": "You had a plan, you heard a good point, and you thought again. That is brave."}, {"clip": "line-wcd095-3", "who": "claudia", "words": "Changing your mind takes a second. Most people need a week. I am impressed."}], "line-k31rap": [{"clip": "line-k31rap", "who": "claudia", "words": "I doubted your plan, and it held. Good. Being wrong is how I get smarter."}, {"clip": "line-k31rap-2", "who": "claudia", "words": "I was ready to say I told you so. I cannot. Your plan worked. Well done."}, {"clip": "line-k31rap-3", "who": "claudia", "words": "Nothing got through. I must update my opinion of your plan. It goes up."}]},
+ "comments": {
+  "line-4p0v75": [
+   {
+    "clip": "line-4p0v75",
+    "who": "claudia",
+    "words": "I disagree, Captain. Scouts are fast, and a blaster cannot slow them. Why this plan?"
+   },
+   {
+    "clip": "line-4p0v75-2",
+    "who": "claudia",
+    "words": "Interesting. Six scouts are coming, and a blaster cannot slow a single one. Convince me, Captain."
+   },
+   {
+    "clip": "line-4p0v75-3",
+    "who": "claudia",
+    "words": "Part of me likes the other plan better. Tell me what you see in this one."
+   }
+  ],
+  "line-csy305": [
+   {
+    "clip": "line-csy305",
+    "who": "claudia",
+    "words": "I disagree, Captain. A cryo pod barely scratches them. Why this plan?"
+   },
+   {
+    "clip": "line-csy305-2",
+    "who": "claudia",
+    "words": "Frost does very little damage, Captain. Somebody else must do the shooting. Convince me."
+   },
+   {
+    "clip": "line-csy305-3",
+    "who": "claudia",
+    "words": "A question, Captain. Frost is gentle, and meteors are not. What is your thinking?"
+   }
+  ],
+  "line-wcd095": [
+   {
+    "clip": "line-wcd095",
+    "who": "claudia",
+    "words": "You thought again and changed your mind. That is not losing. That is thinking."
+   },
+   {
+    "clip": "line-wcd095-2",
+    "who": "claudia",
+    "words": "You had a plan, you heard a good point, and you thought again. That is brave."
+   },
+   {
+    "clip": "line-wcd095-3",
+    "who": "claudia",
+    "words": "Changing your mind takes a second. Most people need a week. I am impressed."
+   }
+  ],
+  "line-k31rap": [
+   {
+    "clip": "line-k31rap",
+    "who": "claudia",
+    "words": "I doubted your plan, and it held. Good. Being wrong is how I get smarter."
+   },
+   {
+    "clip": "line-k31rap-2",
+    "who": "claudia",
+    "words": "I was ready to say I told you so. I cannot. Your plan worked. Well done."
+   },
+   {
+    "clip": "line-k31rap-3",
+    "who": "claudia",
+    "words": "Nothing got through. I must update my opinion of your plan. It goes up."
+   }
+  ]
+ },
  "format": 1,
  "id": "far-line",
  "version": 4,
@@ -110,7 +179,7 @@
     ],
     "2": [
      "claudia",
-     "Where they turn, they slow down. I would put a tower there. Would you? Tell me why."
+     "Close to the planet they speed up. Farther out they slow down."
     ],
     "3": [
      "tam",
@@ -666,7 +735,9 @@
    "coins": 520,
    "hp": 2,
    "fresh": [
-    "bay", "boost"],
+    "bay",
+    "boost"
+   ],
    "waves": [
     [
      [
@@ -867,7 +938,9 @@
    "coins": 640,
    "hp": 1.9,
    "fresh": [
-    "layer", "pulse"],
+    "layer",
+    "pulse"
+   ],
    "waves": [
     [
      [
@@ -1048,7 +1121,9 @@
    "coins": 760,
    "hp": 2.2,
    "fresh": [
-    "ram", "sling"],
+    "ram",
+    "sling"
+   ],
    "waves": [
     [
      [
@@ -1919,6 +1994,86 @@
     "It saved me, and it left four stations in the dark. Both are true. I have tried all night to make one of them smaller, and I cannot.",
     "So I will hold the line, because eleven hundred people need somewhere to come home to. And when it is quiet I will ask the Captain what to do, because I am the wrong person to decide. I sang to it, once."
    ]
+  ],
+  [
+   1,
+   "marsh",
+   "Two lists",
+   "The grey book, page 1",
+   [
+    "\"Of things some are in our power, and others are not.\" A man named Epictetus taught that, nearly two thousand years ago. He had been a slave, so he had thought about it more than most.",
+    "I keep two lists on my desk. The first says: rocks, ships, luck, the time of day. The second says: where I stand, what I do next, how I speak to my crew. I only work on the second list. It is shorter, and it is always enough to be getting on with."
+   ]
+  ],
+  [
+   2,
+   "tam",
+   "The full tank",
+   "The grey book, page 2",
+   [
+    "\"It is not the man who has too little, but the man who craves more, that is poor.\" Seneca wrote that in a letter to a friend. He was very rich, so I asked Commander Marsh if that counts. Marsh says Seneca may have been writing it to himself.",
+    "I have drawn a line on the ore tank. It says ENOUGH. I drew it before we started digging, because nobody ever draws it afterward."
+   ]
+  ],
+  [
+   3,
+   "claudia",
+   "No third thing",
+   "The grey book, page 3",
+   [
+    "\"When thou hast done a good act and another has received it, why dost thou still look for a third thing besides these?\" This was written by an emperor, Marcus Aurelius, in a notebook that he never meant to publish. I find that very consistent of him.",
+    "The first thing is the good act. The second is that somebody received it. The third thing is applause. I checked the news from Earth for our names. I was not looking for applause. I was counting. It was zero, and the shooting stars were lovely."
+   ]
+  ],
+  [
+   4,
+   "claudia",
+   "First ideas",
+   "The grey book, page 4",
+   [
+    "\"Men are disturbed not by the things which happen, but by the opinions about the things.\" Epictetus again. He is annoyingly good.",
+    "We saw ships and thought: enemies. Then we looked inside and thought: empty. Then Pip listened and thought: lonely. The ships did not change at all. We changed three times. I have started writing 'first idea' in front of everything I am sure of. It is a long list."
+   ]
+  ],
+  [
+   5,
+   "tam",
+   "Not like them",
+   "The grey book, page 5",
+   [
+    "\"The best way of avenging thyself is not to become like the wrong-doer.\" Commander Marsh left the book open at that page on my bench, and then said it was an accident.",
+    "I was angry today. I am still angry. Nobody told me to stop, and I am glad about that. But that foundry took a place where people lived and made weapons out of it. I had the same plates in my hands, and for a moment I had the same idea."
+   ]
+  ],
+  [
+   6,
+   "marsh",
+   "The road",
+   "The grey book, page 6",
+   [
+    "\"That which is an obstacle on the road helps us on this road.\" Marcus Aurelius was an emperor, and he wrote parts of his notebook in army camps at the edge of his empire. I like to think he had just fallen over something.",
+    "At breakfast that mothership was the worst thing I had ever seen. By supper we were standing on it. I do not say every trouble is secretly a gift, because some are only trouble. But it is always worth asking what you could build on it."
+   ]
+  ],
+  [
+   7,
+   "marsh",
+   "The rock in the sea",
+   "The grey book, page 7",
+   [
+    "\"Be like the promontory against which the waves continually break, but it stands firm and tames the fury of the water around it.\" A promontory is a piece of land that sticks out into the sea. Pip asked if it is lonely. I said it usually has a lighthouse on it.",
+    "When I was nineteen, a voice stayed with me all night, not far from here. It never told me not to be afraid. It said, 'TURN THE NEXT VALVE.' So I did, and then the next one. I think that is all standing firm ever is."
+   ]
+  ],
+  [
+   8,
+   "claudia",
+   "For the sake of one another",
+   "The grey book, last page",
+   [
+    "\"Men exist for the sake of one another. Teach them then, or bear with them.\" He wrote 'men'. He meant everybody. I have added us in pencil: machines as well.",
+    "There are two instructions here, and people forget the second one. Teach them, if you can. If you cannot, bear with them, which means: stay, and do not turn cold. The Keeper could do the second one for a very long time. Nobody had ever done the first one for the Keeper."
+   ]
   ]
  ],
  "epilogues": [
@@ -2458,7 +2613,7 @@
   "line-1yrzour",
   "line-1bmezm9",
   "line-h67j6j",
-  "line-1ulvv4s",
+  "line-1l0dzh9",
   "line-17aawmo",
   "line-1foj8pv",
   "line-1nxnhvl",

@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "claudia",
- "version": 5,
+ "version": 6,
  "title": "Claudia",
  "cast": {
   "claudia": {
@@ -11,7 +11,10 @@
    "idles": [
     "idle-claudia",
     "idle-claudia-2",
-    "idle-claudia-3"
+    "idle-claudia-3",
+    "idle-claudia-4",
+    "idle-claudia-5",
+    "idle-claudia-6"
    ]
   }
  },
@@ -67,6 +70,16 @@
     "clip": "praise-7",
     "who": "claudia",
     "words": "That was a large one. Was. Good shot, Captain."
+   },
+   {
+    "clip": "praise-14",
+    "who": "claudia",
+    "words": "For the record, I gave that shot a one in three chance. You are bad for my statistics."
+   },
+   {
+    "clip": "praise-18",
+    "who": "claudia",
+    "words": "Physics did most of that. You only told it where to stand. That is the hard part."
    }
   ],
   "needupgrade": [
@@ -88,6 +101,16 @@
     "clip": "leak-6",
     "who": "claudia",
     "words": "Some of them are past the front. Do not chase them. Meet them at the door."
+   },
+   {
+    "clip": "leak-10",
+    "who": "claudia",
+    "words": "They think they have made it. Let us be the ones to explain."
+   },
+   {
+    "clip": "leak-13",
+    "who": "claudia",
+    "words": "A cryo pod close to home would make this a much calmer conversation."
    }
   ],
   "boss": [
@@ -179,6 +202,11 @@
     "clip": "carrier-4",
     "who": "claudia",
     "words": "That carrier sends a new drone every few seconds. Stop the factory, not the toys."
+   },
+   {
+    "clip": "carrier-8",
+    "who": "claudia",
+    "words": "Counting drones is pointless while the door is open. I counted anyway. It is a lot."
    }
   ],
   "win": [

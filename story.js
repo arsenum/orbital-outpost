@@ -20,19 +20,19 @@ function voice(who, text, call, written) {         // every line is spoken by it
 function hushVoice() { if (tale.video) for (const c of [talkers.scene, talkers.battle]) c.cut(); tale.heard = tale.video = null; talkers.battle.note(); }
 async function fetchLines(...lists) { for (const [who, text] of lists.flat()) { const id = lineId(who, text); if (LINES.has(id)) await CrewCall.fetch(clipUrl('line-' + id)); } }   // a mission's videos load ahead, one by one
 const secs = () => talkers.scene.length;
-function playScene(lines, done) {
+function playScene(lines, done, { pick = null, end = '' } = {}) {
   if (!lines?.length) return done();
-  action(false); Object.assign(tale, { on: true, lines, i: 0, done, was: '' }); hush(); g.foes = []; g.shots = [];
+  action(false); Object.assign(tale, { on: true, lines, i: 0, done, pick, end, was: '' }); hush(); g.foes = []; g.shots = [];
   document.body.classList.add('film', 'scene'); film3.on = true; film3.slow = 0; film3.who = null; film3.acts.length = 0; holding = null; cur = -1; unpick(); $('scene').hidden = false; fetchLines(lines); cut(); $('snext').focus({ preventScroll: true });
 }
 function cut() {                         // one line: who speaks, what they say, and a camera move if the subject changes
   const [who, text, at3, show3, ask] = tale.lines[tale.i], c = CAST[who]; tale.t = 0; tale.gap = 0; voice(who, text, talkers.scene); tale.cps = 0;
   $('scene').style.setProperty('--hue', c.hue); put('sname', c.name); put('srole', c.role); $('stext').textContent = ''; $('sfull').textContent = `${c.name}: ${text}`;
   $('snext').hidden = !!ask; $('sskip').hidden = !!ask; $('sask').hidden = !ask; if (ask) for (let i = 0; i < 3; i++) { $('sa' + (i + 1)).hidden = !ask[i]; if (ask[i]) put('sa' + (i + 1), ask[i][0]); }
-  put('snext', tale.i === tale.lines.length - 1 ? (g.won ? 'Finish' : 'Begin') : 'Next');
+  put('snext', tale.i === tale.lines.length - 1 ? (tale.end || (g.won ? 'Finish' : 'Begin')) : 'Next');
   const key = at3 + (show3 || ''); if (key === tale.was) return; tale.was = key;
   g.foes = []; if (show3) for (let i = 0; i < show3[1]; i++) { const f = spawn(g, show3[0], 1, 2.6 - i * (FOES[show3[0]].r * 2 + .35)); f.hp = f.max = 1; g.foes.push(f); }
-  const b = g.bodies[0], gate = at(g, 2.2), p = at3 === 'world' ? b : at3 === 'gate' ? g.foes[0] || gate : at3 === 'tower' && g.towers.length ? g.towers[0] : at3 === 'tower' ? g.rt.rocks[4] : station.position;
+  const b = g.bodies[0], gate = at(g, 2.2), p = at3 === 'guest' && g.guest ? guest.at() : at3 === 'world' ? b : at3 === 'gate' ? g.foes[0] || gate : at3 === 'tower' && g.towers.length ? g.towers[0] : at3 === 'tower' ? g.rt.rocks[4] : station.position;
   Object.assign(film3, { x: p.x, y: p.y, z: p.z, d: at3 === 'world' ? b.r * 3.4 + 1.6 : at3 === 'gate' ? (show3?.[0] === 'boss' ? 5.2 : 4) : 4.4, held: 0 }); frameUp();
   film3.y -= film3.d * (tall ? .2 : .1); eye.az = film3.az; eye.p = .32; eye.d = film3.d * (tall ? 1.35 : 1) * 1.12; eye.look.set(film3.x, film3.y, film3.z);
 }
@@ -42,7 +42,7 @@ function forward() {                     // first press finishes the sentence, t
   if (ask) return; if (++tale.i < tale.lines.length) cut(); else leave();
 }
 function skip() { const i = tale.lines.findIndex((l, n) => n >= tale.i && l[4]); if (i > tale.i) { tale.i = i; cut(); } else if (i < 0) leave(); }
-function choose2(n) { const ask = tale.lines[tale.i][4]; if (!ask?.[n]) return; if (g.won && g.q === STORY.length - 1) store.set(mine('fate'), Math.min(n, 1));      // only the choice that closes a story is its ending
+function choose2(n) { const ask = tale.lines[tale.i][4]; if (!ask?.[n]) return; tale.pick?.(n); if (g.won && g.q === STORY.length - 1) store.set(mine('fate'), Math.min(n, 1));      // only the choice that closes a story is its ending
   const rest = tale.lines.slice(tale.i + 1); tale.lines = [...ask[n][1], ...rest]; tale.i = 0; if (!tale.lines.length) return leave(); tale.was = ''; cut(); $('snext').focus({ preventScroll: true }); }
 function leave() { if (!tale.on) return; tale.on = false; hushVoice(); g.foes = []; document.body.classList.remove('scene'); $('scene').hidden = true; film3.on = true; action(false); const f = tale.done; tale.done = null; f?.(); }
 function sceneTick(dt) {
@@ -85,7 +85,7 @@ function orders() {                      // runs every frame of a mission
 function orderCard() {                   // the small card that says what is wanted
   const o = g.order, phone = onPhone(), off = !o || tale.on || film3.on || mode !== 'play' || !$('end').hidden || !$('cask').hidden || (phone && !!sel); if ($('order').hidden !== off) $('order').hidden = off; if (off) return;
   const c = CAST[o.who], t = o.up && g.towers.find(t => t.rock === o.spot), cost = o.up ? (t ? upCost(t) : 0) : TOWERS[o.k].cost; $('order').style.setProperty('--hue', c.hue);
-  put('oname', o.up ? `Upgrade the ${TOWERS[o.k].name.toLowerCase()}` : `Build: ${TOWERS[o.k].name}`); put('otext', o.note ? o.note : g.coins < cost ? `Needs ${cost - g.coins} more credits` : `${cost} credits, ${ORDER_PAY} back as thanks`);
+  put('oname', o.up ? `Upgrade the ${TOWERS[o.k].name.toLowerCase()}` : `Build: ${TOWERS[o.k].name}`); put('otext', o.note ? o.note : g.coins < cost ? `Needs ${cost - g.coins} more credits` : `${cost} credits, ${ORDER_PAY} back as thanks${g.guest && NOISE[o.k] > g.guest.limit ? '. Loud!' : ''}`);
 }
 function orderTap() { const o = g.order; if (!o) return; if (o.up) { sel = g.towers.find(t => t.rock === o.spot) || null; holding = null; layStop(); show(); } else take(o.k); }
 function orderMark() {                   // a marker over the suggested asteroid

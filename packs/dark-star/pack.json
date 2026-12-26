@@ -176,7 +176,9 @@
    "fresh": [
     "missile",
     "bay",
-    "boost", "sling"],
+    "boost",
+    "sling"
+   ],
    "waves": [
     [
      [
@@ -404,7 +406,9 @@
    "fresh": [
     "laser",
     "layer",
-    "repair", "pulse"],
+    "repair",
+    "pulse"
+   ],
    "waves": [
     [
      [
@@ -670,6 +674,36 @@
    [
     "We now turn off all the lamps once a month. It was meant to be five minutes. It has never once been five minutes.",
     "Pip counted four thousand stars, and then lost count, and then said that was the best part."
+   ]
+  ],
+  [
+   1,
+   "wick",
+   "Lamp book, inside the cover",
+   "Written very small",
+   [
+    "\"If you would improve, submit to be considered without sense and foolish with respect to externals.\" Commander Marsh says this means: if you want to learn, you must not mind looking silly. I looked up 'externals'. It means things like what the Magpies think of you.",
+    "Today I knocked on a black hole and said hello to it. I also hung my lamp the wrong way up. I learned four things. That is two for each silly thing, which seems like a fair price."
+   ]
+  ],
+  [
+   2,
+   "tam",
+   "As they are",
+   "The grey book, page with a scorch mark",
+   [
+    "\"Seek not that the things which happen should happen as you wish; but wish the things which happen to be as they are, and you will have a tranquil flow of life.\" Wick asked if that means giving up. I said no, it is the first rule of engineering.",
+    "Metal bends where it bends. A star like that is dark. You can be cross about it for a week, or you can find out why, and then build something that works with it. I have tried both. Cross never held a weld."
+   ]
+  ],
+  [
+   3,
+   "claudia",
+   "Going along with them",
+   "The grey book, last page but one",
+   [
+    "\"Look round at the courses of the stars, as if thou wert going along with them.\" I had always read this as advice. It is also simply a fact. We are going along with them. The station moves at several kilometers a second, and nobody spills any tea.",
+    "Tonight I switched off nine hundred lamps. I have a list of things that worry me, and in the dark I could not see it. I looked up. When I switched the lamps back on, the list was the same length. It looked smaller, though. I measured it twice."
    ]
   ]
  ],

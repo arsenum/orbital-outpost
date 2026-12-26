@@ -187,7 +187,9 @@
    "fresh": [
     "missile",
     "laser",
-    "boost", "sling"],
+    "boost",
+    "sling"
+   ],
    "waves": [
     [
      [
@@ -427,7 +429,9 @@
    "fresh": [
     "bay",
     "layer",
-    "repair", "pulse"],
+    "repair",
+    "pulse"
+   ],
    "waves": [
     [
      [
@@ -698,6 +702,36 @@
    [
     "It sticks when you lift it. Every captain before me complained about it in this book, and not one of them threw it out.",
     "I used to think that was laziness. I think now that some things are passed on because someone, once, asked nicely."
+   ]
+  ],
+  [
+   1,
+   "otto",
+   "Rule book, extra page",
+   "Glued in by Otto",
+   [
+    "\"Be not ashamed to be helped.\" It continues: a soldier with a bad leg cannot climb the wall alone, but with the help of another it is possible. The author was an emperor. He could have asked anybody. I notice that he still had to write it down.",
+    "I was lost for sixty-one years. It takes four seconds to ask the way. I have measured it. I do not tell you this so that you laugh. All right, you may laugh a little."
+   ]
+  ],
+  [
+   2,
+   "claudia",
+   "Two short rules",
+   "The grey book, page 12",
+   [
+    "\"If it is not right, do not do it: if it is not true, do not say it.\" That is the whole rule. I looked for the small print. There is none.",
+    "I could have read the letter through the envelope in a thousandth of a second. Nobody would have known, except for one person who is always there when I do something. I have to live with her. I would like us to get along."
+   ]
+  ],
+  [
+   3,
+   "marsh",
+   "The kettle, continued",
+   "The grey book, page with a tea stain",
+   [
+    "\"Adapt thyself to the things with which thy lot has been cast: and the men among whom thou hast received thy portion, love them, but do it truly.\" That is a long way of saying: this is your kettle. These are your people.",
+    "I did not choose this crew, you know. They were simply here when I arrived, or they turned up. If somebody had given me a list, I would have picked quite different ones. I would have been wrong about every single one of them."
    ]
   ]
  ],

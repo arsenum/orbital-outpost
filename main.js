@@ -287,7 +287,7 @@ function draw(dt) {
     dummy.position.set(b.x, b.y, b.z); dummy.rotation.set(b.t * 5 + b.w, b.w * 2 + b.t * 3, 0); dummy.scale.set(.19, .16, .18); dummy.updateMatrix(); slung.setMatrixAt(rocks3, dummy.matrix); slung.setColorAt(rocks3++, b.s.slow ? tint.setRGB(.7, 1.5, 2.4) : tint.setRGB(1.25, 1.1, 1));
     if (run && !calm) { emit(b.x, b.y, b.z, 0, 0, 0, ...(b.s.slow ? rgb.ice.map(v => v * .35) : [.5, .36, .24]), .55, .13); if (R() < .6) emit(b.x + (R() - .5) * .2, b.y + (R() - .5) * .2, b.z + (R() - .5) * .2, b.vx * .2, b.vy * .2, b.vz * .2, ...rgb.ember.map(v => v * .7), .4, .05); }
   } slung.count = rocks3; slung.instanceMatrix.needsUpdate = true; slung.instanceColor.needsUpdate = true;
-  waves3.done(); hoops.done(); drawLinks(run);
+  waves3.done(); hoops.done(); drawLinks(run); guest.draw(run);
   beams.done(); shells.done(); orbs.done();
 
   const n = {}; for (const k in FOES) n[k] = 0;
@@ -384,22 +384,55 @@ function draw(dt) {
   onGPU ? GPU.run(run, clock, dotMat.uniforms.px.value) : sendDots(); present();
 }
 
-// ---------- Loose debris: every piece orbits by real gravity, falls, slingshots, and is pushed around by explosions ----------
-const LOOSE = 130, loose = [], redBolt = hdr('#ff3a20', 6), debris = inst(bake([rock(1, 57, undefined, undefined, undefined, 5)]), LOOSE, stone);
-function launchRock(o = {}) {            // a fresh piece on a tilted, slightly oval orbit around one of the bodies
-  const B = g.bodies, b = B.length > 1 && R() < .3 ? B[1] : B[0], m = mass(MAPS[g.m], b), r = b.r * 1.35 + R() ** 1.4 * (b === B[0] ? 5.5 : 1.2), a = R() * TAU, tilt = (R() - .5) * .9, v = Math.sqrt(m / r) * (.86 + R() * .3), c = Math.cos(a), s = Math.sin(a);
-  return Object.assign(o, { x: b.x + c * r, y: b.y + Math.sin(tilt) * r * c, z: b.z + s * r, vx: -s * v, vy: -Math.sin(tilt) * s * v, vz: c * v, s: .018 + R() ** 4 * .1, w: R() * 9, hot: 0 });
+// ---------- Loose debris: every piece feels the pull of the planets and the big asteroids, falls, slingshots, collides and burns up ----------
+const LOOSE = Math.min(innerWidth, innerHeight) < 500 ? 120 : 180, loose = [], redBolt = hdr('#ff3a20', 6), debris = inst(bake([rock(1, 57, undefined, undefined, undefined, 5)]), LOOSE, stone); debris.setColorAt(0, tint);
+const chunkSize = () => .022 + R() ** 3.4 * .15, hits = { planet: 0, rock: 0, pair: 0 };
+function launchRock(o = {}, first) {     // two thirds circle a planet in one broad disk, the rest fall in from far away, some of them against the traffic
+  const B = g.bodies, falls = R() < .34, b = !falls && B.length > 1 && R() < .14 ? B[1] : B[0], m = mass(MAPS[g.m], b), a = R() * TAU, c = Math.cos(a), s = Math.sin(a);
+  const r = falls ? (first ? 3 + R() * 7 : 8.5 + R() * 3) : b.r * 1.4 + R() ** 1.3 * (b === B[0] ? 5 : 1.1), tilt = (R() - .5) * (falls ? 1.1 : .3), v = Math.sqrt(m / r) * (falls ? (R() < .35 ? -1 : 1) * (.12 + R() * .5) : .9 + R() * .22);
+  return Object.assign(o, { x: b.x + c * r, y: b.y + Math.sin(tilt) * r * c, z: b.z + s * r, vx: -s * v, vy: -Math.sin(tilt) * s * v, vz: c * v, s: chunkSize() * (falls ? 1.25 : 1), w: R() * 9, hot: 0, age: first ? 1 : 0 });
 }
 function shove(e, far, v) { for (const o of loose) { const l = dist(o, e); if (l > far) continue; const k = v * (1 - l / far) / (l || 1); o.vx += (o.x - e.x) * k; o.vy += (o.y - e.y) * k; o.vz += (o.z - e.z) * k; o.hot = 1; } }
-function drift(dt) {
-  if (loose.g !== g.m) { loose.g = g.m; loose.length = 0; for (let i = 0; i < LOOSE; i++) loose.push(launchRock()); }
-  for (let n = Math.min(6, Math.ceil(dt / .02)), h = dt / n; n--;) for (const o of loose) { const a = pull(g, o); o.vx += a.x * h; o.vy += a.y * h; o.vz += a.z * h; o.x += o.vx * h; o.y += o.vy * h; o.z += o.vz * h; }
-  const hole = MAPS[g.m].sky === 'hole';
-  for (const o of loose) { o.hot = Math.max(0, o.hot - dt * .4); let gone = Math.hypot(o.x, o.y, o.z) > 13; for (const b of g.bodies) if (dist(o, b) < b.r * 1.01) { gone = true; if (!hole) { burst(o, 7, .8, rgb.fire, .5, .07); flash(o, .5 + o.s * 6, .18); } } if (gone) launchRock(o); }   // pieces burn up when they hit a planet, and vanish into the black hole
+function spray(o, n, nx, ny, nz, v, size) {      // splinters that fly off along a direction and then fall back by themselves
+  if (!calm) for (let i = 0; i < n; i++) { const w = () => (R() - .5) * v * 1.3, k = v * (.4 + R()), life = 1.2 + R() * 1.6; bits.push({ k: 'chip', x: o.x + nx * .03, y: o.y + ny * .03, z: o.z + nz * .03, vx: nx * k + w(), vy: ny * k + w(), vz: nz * k + w(), r: size * (.25 + R() * .5), c: '#ffffff', life, t: life }); }
 }
+function drift(dt) {
+  if (loose.g !== g.m) { loose.g = g.m; loose.length = 0; for (let i = 0; i < LOOSE; i++) loose.push(launchRock({}, true)); }
+  const map = MAPS[g.m], hole = map.sky === 'hole', M = g.bodies.map(b => mass(map, b)), rocks = g.rt.rocks;
+  for (let n = Math.min(6, Math.ceil(dt / .02)), h = dt / n; n--;) for (const o of loose) {
+    for (let i = 0; i < M.length; i++) { const b = g.bodies[i], x = b.x - o.x, y = b.y - o.y, z = b.z - o.z, l = Math.max(b.r * .7, Math.hypot(x, y, z)), k = M[i] / (l * l * l) * h; o.vx += x * k; o.vy += y * k; o.vz += z * k; if (hole && l < b.r * 3.2) { const q = 1 - .05 * h; o.vx *= q; o.vy *= q; o.vz *= q; } }      // close to the black hole orbits decay, so pieces spiral in
+    o.x += o.vx * h; o.y += o.vy * h; o.z += o.vz * h;
+  }
+  for (const o of loose) {
+    o.hot = Math.max(0, o.hot - dt * .4); o.age = Math.min(1, o.age + dt * .7); if (Math.hypot(o.x, o.y, o.z) > 14) { launchRock(o); continue; }
+    let gone = false; for (const b of g.bodies) { const x = o.x - b.x, y = o.y - b.y, z = o.z - b.z, l = Math.hypot(x, y, z) || 1, v = Math.hypot(o.vx, o.vy, o.vz); if (l < b.r * 1.5 && v > .9) o.hot = Math.max(o.hot, Math.min(1, (b.r * 1.5 - l) / (b.r * .4))); if (l > b.r * 1.01) continue;
+      gone = true; hits.planet++; if (hole) { flash(o, .3 + o.s * 5, .2); break; }
+      const big = o.s > .07, nx = x / l, ny = y / l, nz = z / l; burst(o, big ? 22 : 8, big ? 1.6 : .9, rgb.fire, big ? .8 : .5, .07, nx * 1.1, ny * 1.1, nz * 1.1); flash(o, .5 + o.s * 9, big ? .3 : .18); spray(o, big ? 7 : 2, nx, ny, nz, big ? 1.5 : 1, o.s * .7);
+      if (big) { boom(o, o.s * 5, .9, map.sky === 'giant' ? 0 : 2); ring3(o, o.s * 6, .5, '#ffb070'); fx('boomS', o, .5, .7); } break; }
+    if (gone) { launchRock(o); continue; }
+    for (const q of rocks) { if (q.gone) continue; const x = o.x - q.x, y = o.y - q.y, z = o.z - q.z; if (Math.abs(x) > 1.3 || Math.abs(y) > 1.3 || Math.abs(z) > 1.3) continue; const l = Math.hypot(x, y, z) || 1, k = .1 * q.r / Math.max(.3, l * l) * dt / l; o.vx -= x * k; o.vy -= y * k; o.vz -= z * k;      // the big asteroids pull a little, too
+      if (l > q.r * .92 + o.s) continue; const nx = x / l, ny = y / l, nz = z / l, into = o.vx * nx + o.vy * ny + o.vz * nz; o.x = q.x + nx * (q.r * .92 + o.s); o.y = q.y + ny * (q.r * .92 + o.s); o.z = q.z + nz * (q.r * .92 + o.s); if (into >= 0) continue;
+      o.vx -= nx * into * 1.55; o.vy -= ny * into * 1.55; o.vz -= nz * into * 1.55; o.w += 1; if (into < -.25) { hits.rock++; burst(o, 5, .5, rgb.smoke, .8, .1, nx * .4, ny * .4, nz * .4); spray(o, o.s > .06 ? 4 : 2, nx, ny, nz, .7, o.s * .6 + .012); if (into < -.5) flash(o, .35, .08); } }
+  }
+  for (let i = 0; i < loose.length; i++) { const a = loose[i]; for (let j = i + 1; j < loose.length; j++) {      // pieces that meet bounce, and small ones break when they meet fast
+    const b = loose[j], x = b.x - a.x; if (x > .3 || x < -.3) continue; const y = b.y - a.y, z = b.z - a.z, near = (a.s + b.s) * 1.15 + .035, l2 = x * x + y * y + z * z; if (l2 > near * near) continue;
+    const l = Math.sqrt(l2) || .001, nx = x / l, ny = y / l, nz = z / l, v = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny + (b.vz - a.vz) * nz; if (v >= 0) continue; hits.pair++;
+    const ma = a.s ** 3, mb = b.s ** 3, f = -1.5 * v / (ma + mb); a.vx -= nx * f * mb; a.vy -= ny * f * mb; a.vz -= nz * f * mb; b.vx += nx * f * ma; b.vy += ny * f * ma; b.vz += nz * f * ma; a.w += 2; b.w += 2;
+    if (v > -.3) continue; const at3 = { x: a.x + x * .5, y: a.y + y * .5, z: a.z + z * .5 }, small = a.s < b.s ? a : b; flash(at3, .4 + (a.s + b.s) * 2, .12); burst(at3, 10, 1.4, rgb.gold, .4, .05); a.hot = b.hot = Math.max(a.hot, .8);
+    if (v < -.6) { spray(at3, 6, nx, ny, nz, 1, small.s * .7 + .012); launchRock(small); }
+  } }
+}
+const Q3 = new T.Quaternion(), X3 = V(1, 0, 0);
 function drawDebris() {
-  loose.forEach((o, i) => { dummy.position.set(o.x, o.y, o.z); dummy.rotation.set(clock * .7 + o.w, o.w * 2 + clock * .5, 0); dummy.scale.set(o.s, o.s * .75, o.s * .9); dummy.updateMatrix(); debris.setMatrixAt(i, dummy.matrix); if (!calm && !paused && (o.hot > .25 ? R() < .3 : R() < .012)) emit(o.x, o.y, o.z, 0, 0, 0, ...(o.hot > .25 ? rgb.ember.map(v => v * .5) : [.16, .15, .14]), 1.2, .07); });
-  debris.count = loose.length; debris.instanceMatrix.needsUpdate = true;
+  const hole = MAPS[g.m].sky === 'hole', b0 = g.bodies[0];
+  loose.forEach((o, i) => {
+    dummy.position.set(o.x, o.y, o.z); const k = o.age * o.s, near = hole ? Math.max(0, 1 - (dist(o, b0) / b0.r - 1) / 1.1) : 0;
+    if (near > 0) { dummy.quaternion.copy(Q3.setFromUnitVectors(X3, dir.set(o.vx, o.vy, o.vz).normalize())); dummy.scale.set(k * (1 + near * 5), k * (1 - near * .6), k * (1 - near * .6)); }      // tides stretch what comes too close to the black hole
+    else { dummy.rotation.set(clock * .7 + o.w, o.w * 2 + clock * .5, 0); dummy.scale.set(k, k * .75, k * .9); }
+    dummy.updateMatrix(); debris.setMatrixAt(i, dummy.matrix); debris.setColorAt(i, tint.setRGB(1 + o.hot * 2.4, 1 + o.hot * .7, 1 + o.hot * .1));
+    if (!calm && !paused && (o.hot > .25 ? R() < .5 : R() < .012)) emit(o.x, o.y, o.z, o.vx * .15, o.vy * .15, o.vz * .15, ...(o.hot > .25 ? rgb.ember.map(v => v * .6 * (.4 + o.hot)) : [.16, .15, .14]), o.hot > .25 ? .9 : 1.2, .05 + o.s * .5);
+  });
+  dummy.rotation.set(0, 0, 0); debris.count = loose.length; debris.instanceMatrix.needsUpdate = debris.instanceColor.needsUpdate = true;
 }
 
 // ---------- Sound ----------
@@ -415,7 +448,7 @@ const flash = (o, r, life) => { if (!calm) bits.push({ k: 'flash', x: o.x, y: o.
 function shatter(e, n, v, size, c) { if (calm) return; for (let i = 0; i < n; i++) { const u = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - u * u), s = v * (.3 + R()), life = .9 + R() * 1.2; bits.push({ k: 'chip', x: e.x, y: e.y, z: e.z, vx: q * Math.cos(a) * s + (e.dx || 0), vy: u * s + (e.dy || 0), vz: q * Math.sin(a) * s + (e.dz || 0), r: size * (.3 + R() * R()), c, life, t: life }); } }
 function events() {
   for (const e of g.ev) {
-    learn.see(e); choices.see(e);
+    learn.see(e); choices.see(e); guest.see(e);
     if (e.e === 'fire') { if (e.t && e.k !== 'bay') { const t = e.t, o = { x: t.x + t.ax * .45, y: t.y + t.ay * .45, z: t.z + t.az * .45 }; flash(o, e.k === 'missile' ? .9 : .55, .09); burst(o, 3, 1.5, e.k === 'cryo' ? rgb.ice : rgb.fire, .2, .07, t.ax * 2, t.ay * 2, t.az * 2); } fx({ blaster: 'blaster', missile: 'missile', bay: 'zap', cryo: 'cryo', sling: 'lay' }[e.k] || 'zap', e.t || e, e.k === 'sling' ? 2 : 1, e.k === 'sling' ? .7 : 1); }
     if (e.e === 'strafe') { const l = dist(e.t, e), o = { x: e.t.x + (R() - .5) * .5, y: e.t.y + .2 + R() * .4, z: e.t.z + (R() - .5) * .5 }; bits.push({ k: 'bolt', x: e.x, y: e.y, z: e.z, vx: (o.x - e.x) / l * 15, vy: (o.y - e.y) / l * 15, vz: (o.z - e.z) / l * 15, life: l / 15, t: l / 15, free: true, end: o }); fx('zap', e, .8, .75); continue; }
     if (e.e === 'pulse') { flash(e, 1.3, .16); burst(e, 26, 3.4, [2.1, 1.1, 3.4], .4, .09); warp(e, e.r * 1.5, .5, .02); shove(e, e.r, 1); fx('pulse', e); }
@@ -452,11 +485,11 @@ function events() {
 }
 
 // ---------- Saving: the state between waves ----------
-const pack = () => ({ q: g.q, oi: g.oi || 0, m: g.m, coins: g.coins, lives: g.lives, wave: g.wave, won: g.won, l: g.L, sold: g.sold || 0, gone: g.rt.rocks.flatMap((r, i) => r.gone ? [i] : []), made: g.rt.rocks.flatMap((r, i) => r.made ? [[i, r.x, r.y, r.z]] : []), towers: g.towers.map(t => [t.k, t.rock, t.l, t.aim, t.spent, t.earned || 0, t.sp || 0]) });
+const pack = () => ({ q: g.q, oi: g.oi || 0, m: g.m, coins: g.coins, lives: g.lives, wave: g.wave, won: g.won, l: g.L, near: g.guest?.near, asked: g.asked, sold: g.sold || 0, gone: g.rt.rocks.flatMap((r, i) => r.gone ? [i] : []), made: g.rt.rocks.flatMap((r, i) => r.made ? [[i, r.x, r.y, r.z]] : []), towers: g.towers.map(t => [t.k, t.rock, t.l, t.aim, t.spent, t.earned || 0, t.sp || 0]) });
 function keep(now) { if (mode === 'play' && (now || !busy(g)) && !g.over) store3(pack()); }
 function store3(s) { if (g.q === undefined) store.set('save', saved = s); else store.set(mine('tsave'), savedTale = s); }   // story and free play each keep their own save
 function load(s) {
-  begin(s.m, s.q); Object.assign(g, { oi: s.oi || 0, coins: s.coins, lives: s.lives, wave: s.wave, won: s.won, L: s.l, sold: s.sold || 0 });
+  begin(s.m, s.q); Object.assign(g, { oi: s.oi || 0, coins: s.coins, lives: s.lives, wave: s.wave, won: s.won, L: s.l, asked: s.asked || {}, sold: s.sold || 0 }); if (g.guest && s.near >= 0) g.guest.near = s.near;
   for (const [i, x, y, z] of s.made || []) g.rt.rocks[i] = { x, y, z, r: PAD.r, turn: 0, look: 0, made: true }; for (const i of s.gone || []) if (g.rt.rocks[i]) g.rt.rocks[i].gone = true; setRocks();
   g.towers = s.towers.filter(t => g.rt.rocks[t[1]]).map(([k, i, l, aim, spent, earned, sp]) => makeSeat(g, k, i, { l, aim, spent, earned, sp })); stockMines(g); store3(s); say(`Welcome back. Wave ${s.wave + 1} is next.`);
 }
@@ -476,8 +509,8 @@ function begin(m, q) {
   if (q === undefined) store.set('map', m); deal(); show(); setField(); hintT = 0; $('hint').textContent = HINT;
 }
 const allowed = k => g.q === undefined || STORY_TOOLS[g.q].includes(k);
-function deal() { const n = KINDS.filter(k => { const ok = allowed(k); $('c-' + k).hidden = !ok; $('c-' + k).classList.toggle('fresh', g.q !== undefined && g.q > 0 && STORY[g.q].fresh.includes(k)); return ok; }).length; $('cards').style.setProperty('--n', n + 1); $('cards').style.setProperty('--h', n > 7 ? Math.ceil((n + 1) / 2) : n + 1); $('cards').style.setProperty('--p', n > 10 ? 7 : n > 8 ? 6 : Math.min(5, n + 2)); }   // the story hands out towers mission by mission
-function mission(q) { quest = q; store.set(mine('tsave'), savedTale = null); begin(STORY[q].m, q); eye.d = fit.d; fetchLines(STORY[q].intro).then(() => fetchLines(ORDERS[q].map(n => [n[1], n[3]]), Object.values(STORY[q].radio), STORY[q].outro)); fetchFilm(`after-${q + 1}`); playOpener(`before-${q + 1}`, () => playScene(STORY[q].intro, () => { const s = STORY[q].fresh.map(k => TOWERS[k].name); say(q ? `Mission ${q + 1}: ${STORY[q].name}.${s.length ? ` New: ${s.join(' and ')}.` : ''}` : HINT); hintT = 9; })); }
+function deal() { const n = KINDS.filter(k => { const ok = allowed(k); $('c-' + k).hidden = !ok; $('c-' + k).classList.toggle('fresh', g.q !== undefined && g.q > 0 && STORY[g.q].fresh.includes(k)); return ok; }).length; $('cards').style.setProperty('--n', n + 1); $('cards').style.setProperty('--h', n > 7 ? Math.ceil((n + 1) / 2) : n + 1); $('cards').style.setProperty('--p', n > 10 ? 7 : n > 8 ? 6 : Math.min(5, n + 2)); guest.cards(); }   // the story hands out towers mission by mission
+function mission(q) { quest = q; store.set(mine('tsave'), savedTale = null); begin(STORY[q].m, q); eye.d = fit.d; fetchLines(STORY[q].intro).then(() => fetchLines(ORDERS[q].map(n => [n[1], n[3]]), Object.values(STORY[q].radio), guest.outro(STORY[q].outro), ...guest.lines(q))); fetchFilm(`after-${q + 1}`); playOpener(`before-${q + 1}`, () => playScene(STORY[q].intro, () => { const s = STORY[q].fresh.map(k => TOWERS[k].name); say(q ? `Mission ${q + 1}: ${STORY[q].name}.${s.length ? ` New: ${s.join(' and ')}.` : ''}` : HINT); hintT = 9; })); }
 function menu() {
   const story_ = tab === 'story', lore = tab === 'lore'; if (story_) mapId = STORY[quest].m; else mapId = store.get('map', 0); if (!MAPS[mapId]) mapId = 0; hush();
   action(false);   mode = 'menu'; sel = holding = null; layStop(); site = -1; following = false; paused = false; speed = 1; bits = []; $('end').hidden = true; Object.assign(view, { az: 0, tilt: 0, zoom: 1 });
@@ -497,13 +530,13 @@ function finish(win) {
   action(false); hush(); const q = g.q, tale3 = STORY[q];
   if (tale3 && win && !tale.done && !g.told) {            // the closing scene plays first, then the score
     g.told = true; progress.done = Math.max(progress.done, q + 1); progress.stars[q] = Math.max(progress.stars[q] || 0, starsFor(g.lives)); store.set(mine('tale'), progress); store.set(mine('tsave'), savedTale = null);
-    return playScene(tale3.outro, () => playFilm(q === STORY.length - 1 ? `ending-${store.get(mine('fate'), 0)}` : `after-${q + 1}`, () => finish(true)));
+    return playScene(guest.outro(tale3.outro), () => playFilm(q === STORY.length - 1 ? `ending-${store.get(mine('fate'), 0)}` : `after-${q + 1}`, () => finish(true)));
   }
   if (tale3) {
     const fresh3 = win && LORE.some((l, i) => l[0] === q + 1 && !loreRead().includes(i)) ? loreFrom(q + 1) : '';
     if (!win) store.set(mine('tsave'), savedTale = null); holding = null; unpick(); const n = starsFor(g.lives), last = q === STORY.length - 1;
     put('endt', win ? (last ? 'The end' : 'Mission complete') : 'Station lost'); put('ends', win ? '★'.repeat(n) + '☆'.repeat(3 - n) : ''); $('ends').hidden = !win; $('ends').setAttribute('aria-label', `${n} of 3 stars`);
-    put('endp', win ? `${tale3.name} finished with ${g.lives} of 20 cells left.${n < 3 ? ' Keep 18 cells for three stars.' : ''}${last ? ' Thank you for playing.' : ''}${fresh3 ? ` New in the archive: ${fresh3}.` : ''}` : `You reached wave ${g.wave} of ${g.total} in ${tale3.name}. Try another mix of towers.`);
+    put('endp', win ? `${tale3.name} finished with ${g.lives} of 20 cells left.${n < 3 ? ' Keep 18 cells for three stars.' : ''}${last ? ' Thank you for playing.' : ''}${guest.result()}${fresh3 ? ` New in the archive: ${fresh3}.` : ''}` : `You reached wave ${g.wave} of ${g.total} in ${tale3.name}. Try another mix of towers.`);
     put('again', win ? 'Replay' : 'Try again'); $('again').classList.toggle('go', !win || last); put('more', 'Next mission'); $('more').classList.add('go'); $('more').hidden = !win || last; put('tomenu', 'Missions'); $('end').hidden = false; (win && !last ? $('more') : $('again')).focus(); return;
   }
   $('ends').hidden = true; put('again', 'Play again'); $('again').classList.add('go'); put('more', 'Keep going'); $('more').classList.remove('go'); put('tomenu', 'Change system');
@@ -598,7 +631,7 @@ for (const n of [1, 2]) $('sp' + n).onclick = () => { if (!isTower(sel) || !spec
 $('sell').onclick = () => { if (isPad(sel)) return padSell(sel.pad); if (!isTower(sel)) return; sell(g, sel); unpick(); keep(); };
 $('aim').onclick = () => { if (isTower(sel)) { sel.aim = (sel.aim + 1) % 4; sel.tgt = null; keep(); } };
 $('follow').onclick = () => { if (!sel) return; following = !following; view.zoom = 1; show(); };
-$('next').onclick = ev => { if (mode !== 'play' || !$('end').hidden || learn.hold(ev)) return; const e = earlyBonus(g); keep(true); if (callWave(g)) { paused = false; fx('braam', null, g.wave % 5 ? .5 : 1, g.wave % 5 ? 1.12 : .9); cue(g.wave === g.total ? 'lastwave' : 'wave'); say(e ? `Early call. ${e} bonus credits.` : `Wave ${g.wave} is coming.`); } };
+$('next').onclick = ev => { if (mode !== 'play' || !$('end').hidden || learn.hold(ev) || guest.hold(ev)) return; const e = earlyBonus(g); keep(true); if (callWave(g)) { paused = false; fx('braam', null, g.wave % 5 ? .5 : 1, g.wave % 5 ? 1.12 : .9); cue(g.wave === g.total ? 'lastwave' : 'wave'); say(e ? `Early call. ${e} bonus credits.` : `Wave ${g.wave} is coming.`); } };
 $('pause').onclick = () => { if (mode === 'play') paused = !paused; };
 const speeds = [...document.querySelectorAll('[data-s]')]; for (const b of speeds) b.onclick = () => { speed = +b.dataset.s; paused = false; };
 $('auto').onclick = () => { auto = !auto; rest = 0; store.set('auto', auto); say(auto ? (g.wave ? 'Auto skip is on. The next wave starts as soon as this one has launched.' : 'Auto skip is on. Start wave 1 when you are ready.') : 'Auto skip is off.'); };
@@ -623,7 +656,7 @@ const put = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent
 let rowsWas = '';
 let padShown = null, padInfo = [];
 function labels() {
-  $('home').hidden = mode !== 'play' || film3.on || !moved() || (onPhone() && !!sel); orderCard(); if (mode !== 'play') return;
+  $('home').hidden = mode !== 'play' || film3.on || !moved() || (onPhone() && !!sel); orderCard(); guest.hud(); if (mode !== 'play') return;
   put('place', g.q !== undefined ? `${g.q + 1}. ${STORY[g.q].name}` : MAPS[g.m].name); put('lives', g.lives + ''); put('coins', g.coins + ''); put('wave', g.wave + (g.won ? '' : ' / ' + g.total));
   put('pause', paused ? 'Play' : 'Pause'); for (const b of speeds) b.setAttribute('aria-pressed', +b.dataset.s === speed); $('auto').setAttribute('aria-pressed', auto); put('line', lineOn ? 'Path on' : 'Path off'); put('sound', mute ? 'Sound off' : 'Sound on');
   for (const k of KINDS) { const b = $('c-' + k); b.classList.toggle('on', holding === k); b.classList.toggle('poor', g.coins < costOf(g, k)); }
@@ -639,6 +672,7 @@ function labels() {
     put('pname', TOWERS[sel.k].name); if (sel.k === 'boost') { const q = n => `+${pc(n)}`; rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Damage', to(q(s.boost), v && q(v.boost))], ['Cooldown', to('−' + pc(s.boost), v && '−' + pc(v.boost))], ['Range', to(q(s.boost), v && q(v.boost))], ['Towers helped', g.towers.filter(t => helps(sel, t, t.k)).length]]; } else if (sel.k === 'repair') rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Repair drones', to(s.squad, v && v.squad)], ['Core cell every', to(r(TOWERS.repair.mend / s.squad / (s.weld || 1)) + ' s', v && r(TOWERS.repair.mend / v.squad / (v.weld || 1)) + ' s')], ['Reach', 'whole map']]; else if (sel.k === 'mine') { const b = TOWERS.mine; rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Credits a load', to(loadPay(sel), u && loadPay(sel, sel.l + 1))], ['Most a wave', to(loadPay(sel) * b.loads, u && loadPay(sel, sel.l + 1) * b.loads)], ['Loads left', (busy(g) && sel.loads) || 0], ['Earned so far', sel.earned || 0]]; } else if (sel.k === 'ram') rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Ship hull', to(r(s.dmg), r(v.dmg))], ['Ship every', to((1 / s.rate).toFixed(1) + ' s', v && (1 / v.rate).toFixed(1) + ' s')], ['Ships flying', g.rams.length], ['Reach', 'whole path']]; else if (sel.k === 'layer') rows = [['Level', to(sel.l + 1, sel.l + 2)], ['Damage', to(r(s.dmg), r(v.dmg))], ['Mines out', `${g.mines.filter(m => m.home === sel).length} of ${s.mines}`], ['New mine every', to((1 / s.rate).toFixed(1) + ' s', v && (1 / v.rate).toFixed(1) + ' s')], ['Range', to(s.range.toFixed(1), v && v.range.toFixed(1))]]; else rows = [['Level', to(sel.l + 1, sel.l + 2)], sel.k === 'laser' ? ['Burn a second', to(r(s.dmg), r(v.dmg))] : ['Damage', to(r(s.dmg), r(v.dmg))], sel.k === 'laser' ? ['Heat', r(sel.heat * 100) + '%'] : sel.k === 'sling' || sel.k === 'pulse' ? ['Cooldown', to((1 / s.rate).toFixed(2) + ' s', v && (1 / v.rate).toFixed(2) + ' s')] : ['Shots a second', to(s.rate.toFixed(1), v && v.rate.toFixed(1))], ['Range', to(s.range.toFixed(1), v && v.range.toFixed(1))]];
     if (sel.frozen > 0) rows.splice(1, 0, ['Frozen for', sel.frozen.toFixed(1) + ' s']); if (s.squad && sel.k !== 'repair') rows.push(['Units', to(s.squad, v && v.squad)]); if (s.push) rows.push(['Hits', 'all in range']); if (s.thru) rows.push(['Goes through', `${s.thru} enemies`]); if (s.slow) rows.push(['Slows by', to(r(s.slow * 100) + '%', r(v.slow * 100) + '%')]); if (TOWERS[sel.k].splash) rows.push(['Blast size', to(s.splash.toFixed(1), v && v.splash.toFixed(1))]);
     if (by) rows.push(['Boosted by', pc(stats('boost', by.l, by.sp).boost)]);
+    if (g.guest) rows.push(['Noise', NOISE[sel.k] ? `${NOISE[sel.k]} while it fires` : 'silent']);
     rows.push(['Special', sel.sp ? SPECIALS[sel.k][sel.sp - 1].name : sel.l < 2 ? 'at level 3' : 'choose one']);
     const sc = specialCost(sel); $('specials').hidden = !sc; if (sc) SPECIALS[sel.k].forEach((q, i) => { const b = $('sp' + (i + 1)); b.disabled = g.coins < sc; put('sn' + (i + 1), `${q.name}, ${sc}`); put('st' + (i + 1), q.tip); });
     put('up', u ? `Upgrade for ${u}` : 'Fully upgraded'); $('up').disabled = !u || g.coins < u; put('aim', `Aim: ${AIMS[sel.aim]}`); put('sell', `Sell for ${sellFor(sel)}`);
@@ -653,7 +687,7 @@ function tick(dt) {
   if (filmOn) return;
   if (tale.on) { sceneTick(dt); clock += dt; for (const b of bits) b.t -= dt; bits = bits.filter(b => b.t > 0); return; }
   if (paused) return;
-  if (mode === 'play') { if (!radioWaits()) radioTick(dt); orders(); if (g.q !== undefined && g.wave !== g.heard) { if (g.heard !== undefined || g.wave) radio(STORY[g.q].radio[g.wave]); g.heard = g.wave; } }
+  if (mode === 'play') { if (!radioWaits()) radioTick(dt); orders(); if (g.q !== undefined && g.wave !== g.heard) { if (g.heard !== undefined || g.wave) { radio(STORY[g.q].radio[g.wave]); guest.radio(g.wave); } g.heard = g.wave; } }
   shake = Math.max(0, shake - dt * 2.5); const quick = mode === 'play' ? speed : 1; acc += dt * film3.pace * (film3.pace < 1 ? Math.min(quick, 1 + film3.pace * (quick - 1)) : quick); dt *= film3.pace; clock += dt;
   while (acc >= 1 / 60) { step(g, 1 / 60); acc -= 1 / 60; }
   events(); for (let i = later.length; i--;) if ((later[i][0] -= dt) <= 0) later.splice(i, 1)[0][1]();

@@ -17,7 +17,7 @@ function checkPack(p, id) {                              // what is wrong with a
   for (const [k, c] of Object.entries(p.cast || {})) if (!name(k) || !text(c.name) || !/^#[0-9a-f]{6}$/i.test(c.hue) || !(c.idles || []).every(name)) no(`cast ${k}: needs a name, a hue like #ffb03a, and idles that are clip names`);
   const line = (l, at) => {
     if (!list(l) || !cast[l[0]] || !text(l[1])) return no(`${at}: "${l?.[1]}" needs a known speaker and words`);
-    if (l[2] && !['station', 'world', 'gate', 'tower'].includes(l[2])) no(`${at}: unknown camera ${l[2]}`); if (l[3] && (!FOES[l[3][0]] || !(l[3][1] > 0))) no(`${at}: unknown enemy ${l[3]}`);
+    if (l[2] && !['station', 'world', 'gate', 'tower', 'guest'].includes(l[2])) no(`${at}: unknown camera ${l[2]}`); if (l[3] && (!FOES[l[3][0]] || !(l[3][1] > 0))) no(`${at}: unknown enemy ${l[3]}`);
     if (l[4]) { if (!list(l[4]) || l[4].length < 2 || l[4].length > 3) return no(`${at}: a choice has two or three buttons`); for (const [s, then] of l[4]) { if (!text(s) || !list(then)) no(`${at}: a choice needs a label and lines`); else then.forEach(x => line(x, `${at}, "${s}"`)); } }
   };
   if (p.missions && (!list(p.missions) || !p.missions.length)) no('missions is not a list with missions');
@@ -26,6 +26,8 @@ function checkPack(p, id) {                              // what is wrong with a
     if (!list(m.waves) || !m.waves.length || !m.waves.every(w => list(w) && w.length && w.every(([k, n, s]) => FOES[k] && n > 0 && s > 0))) no(`${at}: a wave needs [enemy, how many, seconds] with known enemies`);
     for (const k of m.fresh || []) if (!TOWERS[k]) no(`${at}: unknown tower ${k}`);
     (m.intro || []).forEach(l => line(l, `${at} intro`)); (m.outro || []).forEach(l => line(l, `${at} outro`)); Object.values(m.radio || {}).forEach(l => line(l, `${at} radio`));
+    if (m.guest) { const q = m.guest; if (!text(q.name) || !(q.limit >= 0) || !(q.need > 0)) no(`${at}: guest needs a name, limit (noise it can bear) and need (quiet seconds)`); [q.scared, ...(q.close || []), ...(q.away || [])].forEach(l => l && line(l, `${at} guest`)); }
+    (m.asks || []).forEach(a => { const w = `${at} question after wave ${a.after}`; if (!(a.after > 0) || a.after >= m.waves.length || !name(a.set)) no(`${w}: needs after (not the last wave) and set (a name for the answer)`); [...(a.before || []), a.line].forEach(l => line(l, w)); if (!list(a.options) || a.options.length < 2 || a.options.length > 3 || !a.options.every(o => text(o.label) && name(o.value) && list(o.then))) no(`${w}: needs two or three options with label, value and then`); else a.options.forEach(o => [...o.then, ...Object.values(o.radio || {})].forEach(l => line(l, w))); });
     (m.orders || []).forEach(o => { if (!(o[0] > 0) || !cast[o[1]] || !TOWERS[o[2]] || !text(o[3])) no(`${at}: an order needs [wave, who, tower, words]`); else if (!thanks(o[1])) no(`${at}: ${o[1]} cannot ask for a tower without `+'`thanks`'+` in cast (three lines: built on the marked spot, built elsewhere, upgraded)`); });
   });
   (p.missions || []).forEach((m, i) => (m.lessons || []).forEach(l => {   // a decision in front of a wave, see learn.js

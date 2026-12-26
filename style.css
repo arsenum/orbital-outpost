@@ -133,3 +133,4 @@ button[aria-pressed=true]{background:var(--on);color:#fff}
 @media(min-width:1181px) and (max-width:1400px){.card b{font-size:13.5px}}
 @media(max-height:500px) and (min-width:540px){.phone .card b{letter-spacing:-.035em}}
 @media(max-width:380px){.phone .card b{font-size:11px;letter-spacing:-.03em}}
+@media(min-width:781px) and (min-height:501px){#hint{bottom:calc(var(--dock,116px) + 10px)}}
