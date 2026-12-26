@@ -20,13 +20,13 @@ function voice(who, text, call, written) {         // every line is spoken by it
 function hushVoice() { if (tale.video) for (const c of [talkers.scene, talkers.battle]) c.cut(); tale.heard = tale.video = null; talkers.battle.note(); }
 async function fetchLines(...lists) { for (const [who, text] of lists.flat()) { const id = lineId(who, text); if (LINES.has(id)) await CrewCall.fetch(clipUrl('line-' + id)); } }   // a mission's videos load ahead, one by one
 const secs = () => talkers.scene.length;
-function playScene(lines, done, { pick = null, end = '' } = {}) {
+function playScene(lines, done, { pick = null, end = '', told = false } = {}) {
   if (!lines?.length) return done();
-  action(false); Object.assign(tale, { on: true, lines, i: 0, done, pick, end, was: '' }); hush(); g.foes = []; g.shots = [];
+  action(false); Object.assign(tale, { on: true, lines, i: 0, done, pick, end, told, was: '' }); hush(); g.foes = []; g.shots = [];
   document.body.classList.add('film', 'scene'); film3.on = true; film3.slow = 0; film3.who = null; film3.acts.length = 0; holding = null; cur = -1; unpick(); $('scene').hidden = false; fetchLines(lines); cut(); $('snext').focus({ preventScroll: true });
 }
 function cut() {                         // one line: who speaks, what they say, and a camera move if the subject changes
-  const [who, text, at3, show3, ask] = tale.lines[tale.i], c = CAST[who]; tale.t = 0; tale.gap = 0; voice(who, text, talkers.scene); tale.cps = 0;
+  const [who, text, at3, show3, ask] = tale.lines[tale.i], c = CAST[who]; tale.t = 0; tale.gap = 0; voice(who, text, talkers.scene); tale.cps = 0; if (tale.told) tale.gap = 3 + text.length * .03;
   $('scene').style.setProperty('--hue', c.hue); put('sname', c.name); put('srole', c.role); $('stext').textContent = ''; $('sfull').textContent = `${c.name}: ${text}`;
   $('snext').hidden = !!ask; $('sskip').hidden = !!ask; $('sask').hidden = !ask; if (ask) for (let i = 0; i < 3; i++) { $('sa' + (i + 1)).hidden = !ask[i]; if (ask[i]) put('sa' + (i + 1), ask[i][0]); }
   put('snext', tale.i === tale.lines.length - 1 ? (tale.end || (g.won ? 'Finish' : 'Begin')) : 'Next');
