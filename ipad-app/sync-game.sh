@@ -30,3 +30,9 @@ installed['packs'] = [p for p in installed['packs'] if p['id'] != pack['id']] + 
 json.dump(installed, open(index, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
 PY
 done
+# Files that are newer than the game's last release. Delete the folder when a release has them.
+if [ -f ahead/version ]; then
+  for file in ahead/*.*; do cp "$file" assets/game/; done
+  version=$(cat ahead/version)
+  sed "s/\(id=\"ver\">\)[^<]*/\1$version/" "$from/index.html" > assets/game/index.html
+fi
