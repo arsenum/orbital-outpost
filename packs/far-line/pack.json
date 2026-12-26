@@ -666,8 +666,7 @@
    "coins": 520,
    "hp": 2,
    "fresh": [
-    "bay"
-   ],
+    "bay", "boost"],
    "waves": [
     [
      [

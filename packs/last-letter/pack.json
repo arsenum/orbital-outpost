@@ -166,8 +166,7 @@
    "hp": 2.4,
    "fresh": [
     "missile",
-    "laser"
-   ],
+    "laser", "boost"],
    "waves": [
     [
      [
