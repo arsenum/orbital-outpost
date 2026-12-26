@@ -29,7 +29,7 @@
       version: document.getElementById('ver')?.textContent, minutes: Math.round(performance.now() / 6e4),
       graphics: read('onGPU') ? 'WebGPU' : 'WebGL', lost: localStorage.getItem('orbit-gfxlost'),
       fps: Math.round(frames / 60), longestGapMs: Math.round(longest), quality: read('quality'),
-      videoDecoder: 'VideoDecoder' in window, faceRetries: read('Decoded.retries'), faceProblem: read('Decoded.why'), speech: 'webkitSpeechRecognition' in window, said,
+      videoDecoder: 'VideoDecoder' in window, faceRetries: read('Decoded.retries'), faceProblem: read('Decoded.why'), clipTrouble: read('CrewCall.trouble'), speech: 'webkitSpeechRecognition' in window, said,
     });
     frames = longest = 0;
   }, 6e4);
