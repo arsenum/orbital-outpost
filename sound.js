@@ -1,4 +1,4 @@
-// The mixer: layered film-style samples (sounds.js) placed in the scene, a deep-space bed, a laser hum and room for voices.
+// The mixer: layered film-style samples (sounds.js) placed in the scene, with room for voices. No sound loops except the music (Arsen: "the pulsing sound that stays on should be removed all together").
 const MIX = { takes: {}, busy: {}, last: {}, on: 0 };
 const LOUD = { boomS: .34, boomM: .6, boomL: 1, blaster: .13, zap: .07, missile: .32, pulse: .5, flyby: .3, cryo: .2, ice: .4, freeze: .55, hit: 1, place: .5, upgrade: .5, launch: .42, lay: .22, dig: .16, mend: .34, spark: .1, braam: .75, clear: .42, win: .8, lose: .85 };
 // Shots never stop in a battle, so they stay in the background: a quiet, dull channel of their own, fewer at a time, and quieter still the longer the firing goes on (Arsen: "the sound of the fire is distracting").
@@ -6,13 +6,12 @@ const ARMS = .5, SHOTS = new Set(['blaster', 'zap', 'spark', 'missile', 'cryo', 
 const GAP = { blaster: .2, zap: .26, spark: .3, boomS: .14, boomM: .12, missile: .3, pulse: .15, cryo: .12, ice: .1, dig: .3, lay: .12, flyby: 1.1, launch: .2 }, MOST = { blaster: 2, zap: 2, boomS: 3, boomM: 3, boomL: 2, spark: 1, flyby: 3 };
 function openMix() {                                    // sounds share a compressor, so a big blast pushes the rest down as on a film mix
   if (MIX.out || !ac) return; const c = ac.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 5; c.attack.value = .004; c.release.value = .28; c.knee.value = 12;
-  MIX.out = ac.createGain(); MIX.fx = ac.createGain(); MIX.bed = ac.createGain(); MIX.hum = ac.createGain(); MIX.hum.gain.value = MIX.bed.gain.value = MIX.out.gain.value = 0;
+  MIX.out = ac.createGain(); MIX.fx = ac.createGain(); MIX.out.gain.value = 0;
   MIX.arms = ac.createGain(); const soft = ac.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 2600; soft.Q.value = .3; MIX.arms.gain.value = ARMS; MIX.arms.connect(soft).connect(MIX.fx);
-  MIX.fx.connect(c); MIX.bed.connect(c); MIX.hum.connect(MIX.arms || MIX.fx); c.connect(MIX.out); MIX.out.connect(ac.destination);
+  MIX.fx.connect(c); c.connect(MIX.out); MIX.out.connect(ac.destination);
   for (const k in SOUNDS) MIX.takes[k] = SOUNDS[k].map(() => null);
-  (async () => { for (const k in SOUNDS) for (let i = 0; i < SOUNDS[k].length; i++) { try { MIX.takes[k][i] = await ac.decodeAudioData(Uint8Array.from(atob(SOUNDS[k][i]), c => c.charCodeAt(0)).buffer); } catch (e) { console.warn('sound ' + k, e); } SOUNDS[k][i] = null; if (k === 'space') loopOn(k, MIX.bed); if (k === 'beam') loopOn(k, MIX.hum); } MIX.ready = true; })();
+  (async () => { for (const k in SOUNDS) for (let i = 0; i < SOUNDS[k].length; i++) { try { MIX.takes[k][i] = await ac.decodeAudioData(Uint8Array.from(atob(SOUNDS[k][i]), c => c.charCodeAt(0)).buffer); } catch (e) { console.warn('sound ' + k, e); } SOUNDS[k][i] = null; } MIX.ready = true; })();
 }
-function loopOn(k, to) { const b = MIX.takes[k][0]; if (!b) return; const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = .03; s.loopEnd = b.duration - .06; s.connect(to); s.start(); }
 // Plays one take. With a place in the scene it is panned, and gets quieter and duller with distance.
 function fx(k, o, vol = 1, rate = 1) {
   if (mute || mode !== 'play' || !MIX.fx || ac.state !== 'running') return; const n = ac.currentTime, all = MIX.takes[k]?.filter(Boolean); if (!all?.length) return;
@@ -27,8 +26,7 @@ function fx(k, o, vol = 1, rate = 1) {
 const slide = (p, to, t = .15) => p.setTargetAtTime(to, ac.currentTime, t);
 function mixTick(dt) {                                  // called every frame
   scoreTick(dt); if (!MIX.out) return; tired = Math.max(0, tired - dt * 1.6); const play = mode === 'play' && !filmOn && !document.hidden, talk = play && (!!tale.heard || !!window.clipOn), still = paused || tale.on;
-  slide(MIX.out.gain, mute || !play ? 0 : .9, .08); slide(MIX.fx.gain, talk ? .42 : 1, talk ? .06 : .35); slide(MIX.bed.gain, play ? (talk ? .16 : .26) : 0, .5);
-  let beams = 0; if (play && !still) for (const t of g.towers) if (t.k === 'laser' && t.tgt && t.tgt.hp > 0) beams++; slide(MIX.hum.gain, beams ? .035 + .018 * Math.min(3, beams) : 0, .05);
+  slide(MIX.out.gain, mute || !play ? 0 : .9, .08); slide(MIX.fx.gain, talk ? .42 : 1, talk ? .06 : .35);
   if (!play || still) return; MIX.on -= dt;             // ships roar by when they come near the camera
   if (MIX.on < 0) { MIX.on = 1.6 + Math.random() * 2.6; let b = null, m = 1e9; for (const f of g.foes) if (!FOES[f.k].rock) { const d = cam.position.distanceTo(probe.set(f.x, f.y, f.z)); if (d < m) { m = d; b = f; } } if (b) fx('flyby', b, film3.on ? 1.3 : .7, b.k === 'boss' ? .5 : b.k === 'tank' || b.k === 'carrier' ? .72 : 1); }
 }
@@ -37,4 +35,10 @@ const SCORE = typeof Audio === 'undefined' ? [] : ['calm', 'battle'].map(n => Ob
 function scoreTick(dt) {
   const play = mode === 'play' && !filmOn && !mute && !document.hidden && !!ac, hot3 = play && !tale.on && busy(g) && !g.over, talk = !!tale.heard || !!window.clipOn;
   SCORE.forEach((a, i) => { const to = play && (i === 1) === hot3 ? (i ? .3 : .26) * (talk ? .45 : 1) * (paused ? .5 : 1) : 0, v = a.volume + (to - a.volume) * Math.min(1, dt * (talk ? 5 : 1.4)); a.volume = v < .004 ? 0 : v; if (to && a.paused) a.play().catch(() => {}); else if (!to && a.volume === 0 && !a.paused) a.pause(); });
+}
+// A minimized game makes no sound at all. The mixer above runs with the picture, which stops while the page is hidden, so this is done the moment it is hidden, and undone when it comes back.
+{ const held = new Set(), hold = v => { if (!v.paused && !v.ended) { held.add(v); v.pause(); } }, rooms = () => [document, ...[...document.querySelectorAll('div,section,main,aside')].map(o => o.shadowRoot).filter(Boolean)], media = () => rooms().flatMap(o => [...o.querySelectorAll('video,audio')]);      // the video calls live in shadow roots
+  const late = e => { if (document.hidden) hold(e.target); }, away = () => { rooms().forEach(o => o.addEventListener('play', late, true)); ac?.suspend?.().catch(() => {}); for (const a of SCORE) { a.pause(); a.volume = 0; } media().forEach(hold); };
+  const back = () => { if (document.hidden) return; if (ac && ac.state !== 'closed') ac.resume().catch(() => {}); for (const v of held) if (v.isConnected && v.paused && !v.ended) v.play().catch(() => {}); held.clear(); };
+  document.addEventListener('visibilitychange', () => document.hidden ? away() : back()); addEventListener('pagehide', away); addEventListener('pageshow', back);
 }
