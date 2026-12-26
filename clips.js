@@ -73,7 +73,7 @@ const HOLDS = {
   chat: () => !g.foes.length, win: () => g.won, lose: () => g.over && !g.won,
 };
 const NEEDS = {
-  wave: () => g.towers.length > 0, 'wave-3': () => g.wave > 1, 'wave-4': () => g.wave > 1, 'wave-6': () => g.queue.length + g.foes.length > 9, 'wave-7': () => g.wave > 1, comet: () => has('laser'), 'tam-comet-2': () => false, ice: () => many('ice') > 1, 'ice-2': () => has('laser'), 'ice-3': () => many('ice') > 1,
+  wave: () => g.towers.length > 0, 'wave-3': () => g.wave > 1, 'wave-4': () => g.wave > 1, 'wave-6': () => g.queue.length + g.foes.length > 9, 'wave-7': () => g.wave > 1, comet: () => has('laser'), 'tam-comet-2': () => allowed('laser') && !/slows/.test(MORE['tam-comet'].find(v => v.clip === 'tam-comet-2')?.words), ice: () => many('ice') > 1, 'ice-2': () => has('laser'), 'ice-3': () => many('ice') > 1,
   'carrier-3': () => g.foes.length > 1, corelow: () => g.lives < 3, 'corelow-2': () => g.lives < 3, 'corehit-6': () => busy(g), needlaser: () => has('blaster'), 'needlaser-2': () => has('blaster'), 'goodmix-2': () => has('cryo') && has('laser') && has('missile'),
   firstbuild: () => { const t = g.towers[0]; return TOWERS[t.k].range > 0 && g.rt.rocks.filter((_, i) => i !== t.rock && reach(g, t.k, i) > reach(g, t.k, t.rock)).length < g.rt.rocks.length / 3; }, 'firstbuild-2': () => TOWERS[g.towers[0].k].range > 0,
   'goodmine-5': () => g.total - g.wave > 4, 'chat-8': () => { for (let n = g.wave + 1; n <= Math.min(g.total, g.wave + 6); n++) if (waveList(n, g.q).some(w => w[0] === 'comet')) return true; return false; },
