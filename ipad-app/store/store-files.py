@@ -22,6 +22,10 @@ if policy.exists():
     shutil.copy(policy, game / "privacy.html")
 else:
     print("WARNING: privacy.html is not next to this script, so the app has no privacy policy", file=sys.stderr)
+first = game / "sim.js"      # the first game script: the store build has no voice questions, so the game must find no speech recognition
+mute = "window.SpeechRecognition = window.webkitSpeechRecognition = undefined;\n"
+if not first.read_text().startswith(mute):
+    first.write_text(mute + first.read_text())
 style = game / "style.css"
 hide = "\n#ver{display:none}\n"
 if hide not in style.read_text():

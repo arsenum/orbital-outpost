@@ -25,6 +25,9 @@ put CFBundleIconName -string AppIcon
 put CFBundleSupportedPlatforms -json '["iPhoneOS"]'     # this is also the value for iPad
 put ITSAppUsesNonExemptEncryption -bool NO
 
+# No voice questions in the store build: store-files.py turns speech recognition off in the game.
+for key in NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription; do plutil -remove "$key" "$info" >/dev/null 2>&1 || true; done
+
 # Which Xcode and SDK built it. App Store Connect reads these.
 sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
 sdkbuild="$(xcrun --sdk iphoneos --show-sdk-build-version)"
