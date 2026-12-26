@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "claudia",
- "version": 2,
+ "version": 3,
  "title": "Claudia",
  "cast": {
   "claudia": {
@@ -299,6 +299,11 @@
     "words": "A plan for when the plan goes wrong. That is the best kind of plan, Captain."
    },
    {
+    "clip": "goodsave-3",
+    "who": "claudia",
+    "words": "You had some left in the bank. Of course you did."
+   },
+   {
     "clip": "goodsave-4",
     "who": "claudia",
     "words": "I would have spent that credit by now. I am glad it was yours."
@@ -317,6 +322,11 @@
     "clip": "goodsave-7",
     "who": "claudia",
     "words": "Everybody saves when it is easy. You did it when you wanted to spend. I am in awe."
+   },
+   {
+    "clip": "goodsave-8",
+    "who": "claudia",
+    "words": "Surprises are only terrible when you are broke. You were not broke."
    }
   ],
   "goodrepair": [
@@ -334,6 +344,157 @@
     "clip": "goodrepair-3",
     "who": "claudia",
     "words": "Repairs. Somebody had to think of it."
+   },
+   {
+    "clip": "goodrepair-4",
+    "who": "claudia",
+    "words": "Pip is dancing. You cannot see it, but Pip is dancing. That was kind, and clever."
+   },
+   {
+    "clip": "goodrepair-5",
+    "who": "claudia",
+    "words": "Ice wins by making us wait. You have just refused to wait."
+   },
+   {
+    "clip": "goodrepair-6",
+    "who": "claudia",
+    "words": "Take care of your things, and they will take care of you."
+   },
+   {
+    "clip": "goodrepair-7",
+    "who": "claudia",
+    "words": "You are looking after us before we ask. I am a computer, and that moves me."
+   },
+   {
+    "clip": "goodrepair-8",
+    "who": "claudia",
+    "words": "Broken towers win nothing. Good thinking."
+   }
+  ],
+  "goodguard": [
+   {
+    "clip": "goodguard",
+    "who": "claudia",
+    "words": "You guarded the back door as well. Something always tries the back door. Good thinking."
+   },
+   {
+    "clip": "goodguard-2",
+    "who": "claudia",
+    "words": "That last tower saved us. You planned for a mistake before there was one."
+   },
+   {
+    "clip": "goodguard-3",
+    "who": "claudia",
+    "words": "Something slipped past, and met you. How unlucky for it."
+   },
+   {
+    "clip": "goodguard-4",
+    "who": "claudia",
+    "words": "I closed my eyes! I do not even need eyes! And that tower caught it!"
+   },
+   {
+    "clip": "goodguard-5",
+    "who": "claudia",
+    "words": "Hoping is not a plan. You hoped, and you also built a tower."
+   },
+   {
+    "clip": "goodguard-6",
+    "who": "claudia",
+    "words": "One more second, and we would have lost a cell. You had already thought of that."
+   },
+   {
+    "clip": "goodguard-7",
+    "who": "claudia",
+    "words": "One of them got all the way to our door. Nobody answered. Lovely."
+   },
+   {
+    "clip": "goodguard-8",
+    "who": "claudia",
+    "words": "Back door closed. Very good."
+   }
+  ],
+  "goodchange": [
+   {
+    "clip": "goodchange",
+    "who": "claudia",
+    "words": "That did not work, so you changed it. That is the smartest thing I have seen all day."
+   },
+   {
+    "clip": "goodchange-2",
+    "who": "claudia",
+    "words": "You learned from the last wave. It took me a year to learn how to do that."
+   },
+   {
+    "clip": "goodchange-3",
+    "who": "claudia",
+    "words": "Different this time. Better this time. Go on."
+   },
+   {
+    "clip": "goodchange-4",
+    "who": "claudia",
+    "words": "You changed one thing and watched what happened. Scientists do that."
+   },
+   {
+    "clip": "goodchange-5",
+    "who": "claudia",
+    "words": "Last time hurt, and you blamed nobody. You fixed it. I like working with you."
+   },
+   {
+    "clip": "goodchange-6",
+    "who": "claudia",
+    "words": "From trouble to not one scratch! That was not luck, that was learning!"
+   },
+   {
+    "clip": "goodchange-7",
+    "who": "claudia",
+    "words": "I was worried one wave ago. I am not worried now. Look what you did."
+   },
+   {
+    "clip": "goodchange-8",
+    "who": "claudia",
+    "words": "Some people repeat a mistake louder. You tried a better idea."
+   }
+  ],
+  "goodown": [
+   {
+    "clip": "goodown",
+    "who": "claudia",
+    "words": "I advised against that. I was wrong, and you were right. Please tell nobody. Actually, tell everybody."
+   },
+   {
+    "clip": "goodown-2",
+    "who": "claudia",
+    "words": "You had a better reason than I did. I like that far more than being right."
+   },
+   {
+    "clip": "goodown-3",
+    "who": "claudia",
+    "words": "Not my plan. It worked. I am adjusting my opinion slightly."
+   },
+   {
+    "clip": "goodown-4",
+    "who": "claudia",
+    "words": "You ignored me, politely, and it went very well. Interesting."
+   },
+   {
+    "clip": "goodown-5",
+    "who": "claudia",
+    "words": "Wait. Why did that work? No, do not tell me. Let me enjoy it first."
+   },
+   {
+    "clip": "goodown-6",
+    "who": "claudia",
+    "words": "You did it your way, and nothing got through! I am so happy to be wrong!"
+   },
+   {
+    "clip": "goodown-7",
+    "who": "claudia",
+    "words": "I am used to being right, Captain. It gets lonely. Thank you for that."
+   },
+   {
+    "clip": "goodown-8",
+    "who": "claudia",
+    "words": "I had a whole speech about why you should listen to me. I have deleted it."
    }
   ],
   "goodclean": [
@@ -381,6 +542,127 @@
     "clip": "goodclean-9",
     "who": "claudia",
     "words": "Do you know why that worked? Think about it. The answer is something you did."
+   }
+  ],
+  "goodwait": [
+   {
+    "clip": "goodwait",
+    "who": "claudia",
+    "words": "I watched you walk past three cheaper things. You knew what you wanted."
+   },
+   {
+    "clip": "goodwait-2",
+    "who": "claudia",
+    "words": "You waited for the right one. Waiting is the hardest thing I have ever studied."
+   },
+   {
+    "clip": "goodwait-3",
+    "who": "claudia",
+    "words": "Worth the wait. Yes."
+   },
+   {
+    "clip": "goodwait-4",
+    "who": "claudia",
+    "words": "You wanted it one wave ago, and you said not yet. That is real strength."
+   },
+   {
+    "clip": "goodwait-5",
+    "who": "claudia",
+    "words": "Finally! I have been cheering for that one in silence since the last wave!"
+   },
+   {
+    "clip": "goodwait-6",
+    "who": "claudia",
+    "words": "Marsh asked why you were not spending. I told him to watch. Thank you."
+   },
+   {
+    "clip": "goodwait-7",
+    "who": "claudia",
+    "words": "Small things now, or one great thing later. You asked the question. Most people do not."
+   },
+   {
+    "clip": "goodwait-8",
+    "who": "claudia",
+    "words": "Saved, then spent. In that order. Excellent."
+   }
+  ],
+  "goodmix": [
+   {
+    "clip": "goodmix",
+    "who": "claudia",
+    "words": "Four kinds of tower, and each one covers what the others miss. That is a team."
+   },
+   {
+    "clip": "goodmix-2",
+    "who": "claudia",
+    "words": "One slows, one burns, one bursts. Nobody has an answer to all of that."
+   },
+   {
+    "clip": "goodmix-3",
+    "who": "claudia",
+    "words": "Four different tools. Now nothing can surprise only one of them."
+   },
+   {
+    "clip": "goodmix-4",
+    "who": "claudia",
+    "words": "Everybody different, everybody needed. You have built my favorite kind of crew."
+   },
+   {
+    "clip": "goodmix-5",
+    "who": "claudia",
+    "words": "Look at them all! They have to be clever in four ways at once, and they are not!"
+   },
+   {
+    "clip": "goodmix-6",
+    "who": "claudia",
+    "words": "If I were the enemy, I would find you very annoying. That is a compliment."
+   },
+   {
+    "clip": "goodmix-7",
+    "who": "claudia",
+    "words": "Being good at one thing is fine. Being ready for anything is better."
+   }
+  ],
+  "goodretry": [
+   {
+    "clip": "goodretry",
+    "who": "claudia",
+    "words": "That is the wave that beat you. Was. You came back, and it lost."
+   },
+   {
+    "clip": "goodretry-2",
+    "who": "claudia",
+    "words": "You could have stopped after last time. You did not. That is the whole secret."
+   },
+   {
+    "clip": "goodretry-3",
+    "who": "claudia",
+    "words": "You did it! That is the one! I saved your place, and you came back for it!"
+   },
+   {
+    "clip": "goodretry-4",
+    "who": "claudia",
+    "words": "There. That one owed you."
+   },
+   {
+    "clip": "goodretry-5",
+    "who": "claudia",
+    "words": "Last time it won. I notice that it is not laughing now."
+   },
+   {
+    "clip": "goodretry-6",
+    "who": "claudia",
+    "words": "I keep a list of people who tried again. It is the best list I have."
+   },
+   {
+    "clip": "goodretry-7",
+    "who": "claudia",
+    "words": "You are exactly one try smarter than before. I measured it."
+   },
+   {
+    "clip": "goodretry-8",
+    "who": "claudia",
+    "words": "Now you know that wave better than I do. Teach me sometime."
    }
   ]
  }
