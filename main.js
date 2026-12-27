@@ -36,11 +36,13 @@ function burst(o, n, v, col, life, size, dx = 0, dy = 0, dz = 0) {   // an uneve
 // ---------- The battlefield ----------
 const field = new T.Group(); scene.add(field);
 const rockGeo = [1, 2, 3].map(bigRock), rockMesh = rockGeo.map(q => inst(q, 24, stone)), belt = new T.Group(); scene.add(belt);
+// Each ring goes round at its own speed (turns per second times 2 pi), the inner ones fastest: inner stones, outer stones, ice, and the far rocks.
+const DRIFT = [.011, .0065, .009, .0018];
 { // a thin drifting belt of small rocks around the battle, and far larger ones in the distance
-  const N = lite ? 220 : 420, geo = bake([rock(1, 77, undefined, undefined, undefined, lite ? 2 : tablet ? 3 : 5)]), a = new T.InstancedMesh(geo, stone, N); let s = 5; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < N; i++) { const far = i > N * .714, w = rnd() * TAU, r = far ? 34 + rnd() * 50 : 10.5 + rnd() * 8, k = far ? .15 + rnd() ** 4 * 1.5 : .02 + rnd() ** 5 * .16; dummy.position.set(Math.cos(w) * r, (rnd() + rnd() - 1) * (far ? 9 : 1.6), Math.sin(w) * r); dummy.rotation.set(rnd() * 9, rnd() * 9, 0); dummy.scale.set(k, k * (.6 + rnd() * .4), k * (.7 + rnd() * .5)); dummy.updateMatrix(); a.setMatrixAt(i, dummy.matrix); }
-  a.frustumCulled = false; belt.add(a);
-  const c = new T.InstancedMesh(bake(iceRock(1, 41, 9, lite ? 2 : 5)), frost, lite ? 40 : 70); for (let i = 0; i < c.count; i++) { const w = rnd() * TAU, r = 10.5 + rnd() * 9, k = .03 + rnd() ** 4 * .16; dummy.position.set(Math.cos(w) * r, (rnd() + rnd() - 1) * 1.8, Math.sin(w) * r); dummy.rotation.set(rnd() * 9, rnd() * 9, 0); dummy.scale.setScalar(k); dummy.updateMatrix(); c.setMatrixAt(i, dummy.matrix); } c.frustumCulled = false; belt.add(c);
+  const N = lite ? 220 : 420, geo = bake([rock(1, 77, undefined, undefined, undefined, lite ? 2 : tablet ? 3 : 5)]), rings = [0, 1, 3].map(k => Object.assign(new T.InstancedMesh(geo, stone, N), { count: 0, frustumCulled: false, userData: { v: DRIFT[k] } })); let s = 5; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < N; i++) { const far = i > N * .714, w = rnd() * TAU, r = far ? 34 + rnd() * 50 : 10.5 + rnd() * 8, k = far ? .15 + rnd() ** 4 * 1.5 : .02 + rnd() ** 5 * .16; dummy.position.set(Math.cos(w) * r, (rnd() + rnd() - 1) * (far ? 9 : 1.6), Math.sin(w) * r); dummy.rotation.set(rnd() * 9, rnd() * 9, 0); dummy.scale.set(k, k * (.6 + rnd() * .4), k * (.7 + rnd() * .5)); dummy.updateMatrix(); const a = rings[far ? 2 : r < 13.8 ? 0 : 1]; a.setMatrixAt(a.count++, dummy.matrix); }
+  belt.add(...rings);
+  const c = new T.InstancedMesh(bake(iceRock(1, 41, 9, lite ? 2 : 5)), frost, lite ? 40 : 70); for (let i = 0; i < c.count; i++) { const w = rnd() * TAU, r = 10.5 + rnd() * 9, k = .03 + rnd() ** 4 * .16; dummy.position.set(Math.cos(w) * r, (rnd() + rnd() - 1) * 1.8, Math.sin(w) * r); dummy.rotation.set(rnd() * 9, rnd() * 9, 0); dummy.scale.setScalar(k); dummy.updateMatrix(); c.setMatrixAt(i, dummy.matrix); } c.frustumCulled = false; c.userData.v = DRIFT[2]; belt.add(c);
 }
 const lineMat = shader('line', { transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { time: { value: 0 }, col: { value: new T.Color() }, len: { value: 1 }, spot: { value: new T.Vector4() }, pw: { value: 1 } },
   vertexShader: 'varying vec2 vUv; varying vec3 w; void main(){vUv=uv;w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
@@ -67,9 +69,13 @@ const stems = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial
 const pads = inst(new T.RingGeometry(.3, .345, 40).rotateX(-Math.PI / 2), 24 + PAD.most, new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending }), false); pads.receiveShadow = false; pads.setColorAt(0, tint);
 let path = null, shades = new T.Group(); scene.add(shades);
 const decks = inst(bake(DECK), PAD.most);
+// The asteroids that towers stand on turn slowly where they are, each at its own pace and not all the same way. Nothing on them moves: towers stay upright and in place. Made platforms stay still.
+let turning = [];
+const lie = (r, i) => { const v = (.028 + (i * .618 % 1) * .045) * (i % 3 ? 1 : -1); dummy.position.set(r.x, r.y, r.z); dummy.rotation.set(0, r.turn + (calm ? 0 : clock * v), 0); dummy.scale.setScalar(r.r); dummy.updateMatrix(); };
+function turnRocks() { if (calm) return; for (const [q, k, r, i] of turning) { lie(r, i); q.setMatrixAt(k, dummy.matrix); } for (const q of rockMesh) q.instanceMatrix.needsUpdate = true; }
 function setRocks() {                    // the asteroids and platforms that are there now
-  const n = [0, 0, 0], drop = [], m = MAPS[g.m]; let c = 0;
-  g.rt.rocks.forEach(r => { if (r.gone || r.off) return; dummy.position.set(r.x, r.y, r.z); dummy.rotation.set(0, r.turn, 0); dummy.scale.setScalar(r.r); dummy.updateMatrix(); r.made ? decks.setMatrixAt(c++, dummy.matrix) : rockMesh[r.look].setMatrixAt(n[r.look]++, dummy.matrix); if (!m.bodies.some(b => Math.hypot(b.x - r.x, b.z - r.z) < b.r)) drop.push(r.x, r.y, r.z, r.x, 0, r.z); });
+  const n = [0, 0, 0], drop = [], m = MAPS[g.m]; let c = 0; turning = [];
+  g.rt.rocks.forEach((r, i) => { if (r.gone || r.off) return; if (r.made) { dummy.position.set(r.x, r.y, r.z); dummy.rotation.set(0, r.turn, 0); dummy.scale.setScalar(r.r); dummy.updateMatrix(); decks.setMatrixAt(c++, dummy.matrix); } else { lie(r, i); turning.push([rockMesh[r.look], n[r.look], r, i]); rockMesh[r.look].setMatrixAt(n[r.look]++, dummy.matrix); } if (!m.bodies.some(b => Math.hypot(b.x - r.x, b.z - r.z) < b.r)) drop.push(r.x, r.y, r.z, r.x, 0, r.z); });
   rockMesh.forEach((q, i) => { q.count = n[i]; q.instanceMatrix.needsUpdate = true; });
   stems.geometry.dispose(); stems.geometry = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(drop, 3));
   decks.count = c; decks.instanceMatrix.needsUpdate = true;
@@ -144,8 +150,8 @@ const beltWas = belt.children.map(q => q.instanceMatrix.array.slice());
 function openView(R, d) {
   const f = film3, eyes = [0, .5, 1].map(k => { const a = f.az0 + f.sway * GLIDE * k; return [f.x + Math.sin(a) * Math.cos(f.p) * d, f.y + Math.sin(f.p) * d, f.z + Math.cos(a) * Math.cos(f.p) * d]; });
   const blocks = (x, y, z, r) => Math.hypot(x - f.x, y - f.y, z - f.z) > .1 && eyes.some(c => { const X = x - c[0], Y = y - c[1], Z = z - c[2], l = Math.hypot(X, Y, Z); if (l < r + .5) return true; if (l > d + R) return false; const a = Math.acos(Math.max(-1, Math.min(1, (X * (f.x - c[0]) + Y * (f.y - c[1]) + Z * (f.z - c[2])) / l / d))) - Math.asin(Math.min(1, r / l)); return a < Math.asin(Math.min(1, R / d)) || (l < d * .55 && a < .45); });
-  for (const r of g.rt.rocks) r.off = blocks(r.x, r.y, r.z, r.r * 1.25); setRocks(); shade(R < 1.6 ? f : null); const c = Math.cos(belt.rotation.y), s = Math.sin(belt.rotation.y);
-  belt.children.forEach((q, n) => { const m = q.instanceMatrix.array; m.set(beltWas[n]); for (let i = 0; i < q.count; i++) { const o = i * 16, x = m[o + 12], z = m[o + 14]; if (blocks(x * c + z * s, m[o + 13], z * c - x * s, Math.hypot(m[o], m[o + 1], m[o + 2]) * 1.3)) m.fill(0, o, o + 12); } q.instanceMatrix.needsUpdate = true; });
+  for (const r of g.rt.rocks) r.off = blocks(r.x, r.y, r.z, r.r * 1.25); setRocks(); shade(R < 1.6 ? f : null);
+  belt.children.forEach((q, n) => { const m = q.instanceMatrix.array, c = Math.cos(q.rotation.y), s = Math.sin(q.rotation.y); m.set(beltWas[n]); for (let i = 0; i < q.count; i++) { const o = i * 16, x = m[o + 12], z = m[o + 14]; if (blocks(x * c + z * s, m[o + 13], z * c - x * s, Math.hypot(m[o], m[o + 1], m[o + 2]) * 1.3)) m.fill(0, o, o + 12); } q.instanceMatrix.needsUpdate = true; });
 }
 // Shadows for a close-up: the same map covers only the subject, so that every plate throws a sharp one.
 function shade(p) {
@@ -296,7 +302,7 @@ let odd = 0;
 function draw(dt) { if (thrift || tablet) { sun.shadow.autoUpdate = false; if (odd++ % 2 === 0) sun.shadow.needsUpdate = true; }      // on a phone or tablet the shadows are drawn for every second picture
   shoot(dt); const h = innerHeight, unitPx = h / (2 * Math.tan(cam.fov * Math.PI / 360)), near = p => unitPx / Math.max(.5, cam.position.distanceTo(p)), run = paused ? 0 : Math.min(dt, .05) * film3.pace, m0 = MAPS[g.m];
   tx.clearRect(0, 0, innerWidth, h); tags.style.opacity = 1 - film3.k; grid.visible = stems.visible = film3.k < .5 && m0.sky !== 'hole'; path.visible = !film3.on && (lineOn || !!holding || !!laying); lineMat.uniforms.pw.value = (holding || laying ? .7 : .24) * (1 - film3.k * .75); dotMat.uniforms.time.value = clock; dotMat.uniforms.px.value = cv.height / (2 * Math.tan(cam.fov * Math.PI / 360)); lineMat.uniforms.time.value = calm ? 0 : clock; lineMat.uniforms.spot.value.w = 0;
-  OUTPOST.draw(g.lives, cam.position.distanceTo(station.position)); belt.rotation.y = clock * .004;
+  OUTPOST.draw(g.lives, cam.position.distanceTo(station.position)); for (const q of belt.children) q.rotation.y = clock * q.userData.v; turnRocks();
   for (const [o, v, d] of spin) if (o.tick) o.tick(); else { o.rotation.y = clock * v; if (d) o.material.uniforms.drift.value = -clock * d; }
 
   for (const [t, o] of props) if (!g.towers.includes(t) || o.l !== t.l) { scene.remove(o); props.delete(t); }
