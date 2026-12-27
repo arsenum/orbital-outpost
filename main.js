@@ -826,6 +826,10 @@ function frame(n) {
 }
 const hot = window.claude?.hot; hot?.snapshot(() => mode === 'play' && !g.over ? { orbit: tale.on || filmOn || busy(g) ? (g.q === undefined ? saved : savedTale) : pack(), speed } : {});
 addEventListener('resize', () => { show(); resize(); });
+// The page stays at one size on a tablet or phone. Their browsers may ignore the limits in the viewport tag, so a pinch is also turned down here; the battle reads its own pinch from the pointers.
+if (navigator.maxTouchPoints > 1) { const stay = e => e.preventDefault(); for (const k of ['gesturestart', 'gesturechange']) document.addEventListener(k, stay, { passive: false }); document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false }); }
+// The browser's own bars come and go, and a turned tablet reports its size late: the picture is fitted again, and a page that slid is put back.
+{ let again = 0; const fit_ = () => { clearTimeout(again); again = setTimeout(() => { if (scrollX || scrollY) scrollTo(0, 0); show(); resize(); }, 250); }; visualViewport?.addEventListener('resize', fit_); addEventListener('orientationchange', fit_); }
 new ResizeObserver(() => { const b = $('bar').getBoundingClientRect(); if (b.height) document.body.style.setProperty('--bar', b.bottom + 'px'); }).observe($('bar'));   // what hangs below the top bar follows its height
 function boot(d) { d?.orbit && MAPS[d.orbit.m] ? (load(d.orbit), speed = d.speed || 1) : menu(); eye.d = fit.d * 1.7; eye.look.copy(fit.look); requestAnimationFrame(n => { last = n; frame(n); }); }
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
