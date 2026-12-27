@@ -9,9 +9,16 @@
 #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
 pub enum Problem {
     Cancelled,
-    /// The iPad has no passcode, so it can't check who is there.
-    NoPasscode,
     Failed(String),
+}
+
+#[derive(Debug, PartialEq)]
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+pub enum Entry {
+    Checked,
+    /// The iPad has no passcode, and without one Apple offers no Touch ID or Face ID either. Anyone
+    /// can open such an iPad, so the profiles are open too.
+    NoPasscode,
 }
 
 fn failed(why: impl ToString) -> Problem {
@@ -22,15 +29,17 @@ pub fn available() -> bool {
     cfg!(target_os = "ios") || stand_in()
 }
 
-/// For trying the screens on a computer: `ORBITAL_OWNER=1` stands in for the iPad's check.
+/// For trying the screens on a computer: `ORBITAL_OWNER=1` stands in for the iPad's check,
+/// and `ORBITAL_OWNER=open` for an iPad without a passcode.
 fn stand_in() -> bool {
     cfg!(not(target_os = "ios")) && std::env::var_os("ORBITAL_OWNER").is_some()
 }
 
 /// Asks for Touch ID, Face ID or the passcode.
-pub async fn sign_in() -> Result<(), Problem> {
+pub async fn sign_in() -> Result<Entry, Problem> {
     if stand_in() {
-        return Ok(());
+        let open = std::env::var("ORBITAL_OWNER").is_ok_and(|v| v == "open");
+        return Ok(if open { Entry::NoPasscode } else { Entry::Checked });
     }
     let (send, receive) = tokio::sync::oneshot::channel();
     // The keychain waits for the finger or the face, so it must not hold up the screen.
@@ -40,7 +49,10 @@ pub async fn sign_in() -> Result<(), Problem> {
     receive.await.map_err(failed)?
 }
 
-fn check() -> Result<(), Problem> {
+fn check() -> Result<Entry, Problem> {
+    if !keychain::has_passcode()? {
+        return Ok(Entry::NoPasscode);
+    }
     if keychain::read()?.is_none() {
         let mut number = [0; 16];
         getrandom::fill(&mut number).map_err(failed)?;
@@ -48,7 +60,7 @@ fn check() -> Result<(), Problem> {
         // Read it back, so that the first sign-in asks as well.
         keychain::read()?.ok_or_else(|| failed("the new number is missing"))?;
     }
-    Ok(())
+    Ok(Entry::Checked)
 }
 
 #[cfg(target_os = "ios")]
@@ -94,14 +106,28 @@ mod keychain {
         item
     }
 
+    pub fn has_passcode() -> Result<bool, Problem> {
+        const PASSCODE_NOT_SET: isize = -5; // LAErrorPasscodeNotSet
+        // SAFETY: the types match Apple's declarations. The error is null or an object that the call hands out unowned.
+        unsafe {
+            let context: Retained<AnyObject> = msg_send![class!(LAContext), new];
+            let mut error: *mut NSError = ptr::null_mut();
+            let can: Bool = msg_send![&*context, canEvaluatePolicy: OWNER_POLICY, error: &mut error];
+            if can.as_bool() {
+                return Ok(true);
+            }
+            match Retained::retain(error) {
+                Some(e) if e.code() == PASSCODE_NOT_SET => Ok(false),
+                Some(e) => Err(failed(format!("check {}", e.code()))),
+                None => Err(failed("check refused")),
+            }
+        }
+    }
+
     pub fn read() -> Result<Option<Vec<u8>>, Problem> {
         // SAFETY: the types match Apple's declarations, and SecItemCopyMatching returns an owned NSData.
         unsafe {
             let context: Retained<AnyObject> = msg_send![class!(LAContext), new];
-            let can: Bool = msg_send![&*context, canEvaluatePolicy: OWNER_POLICY, error: ptr::null_mut::<*mut NSError>()];
-            if !can.as_bool() {
-                return Err(Problem::NoPasscode);
-            }
             let _: () = msg_send![&*context, setLocalizedReason: &*NSString::from_str("Sign in to choose your profile.")];
             let query = item();
             query.insert(kSecReturnData, &NSNumber::new_bool(true));
@@ -138,6 +164,10 @@ mod keychain {
 #[cfg(not(target_os = "ios"))]
 mod keychain {
     use super::{failed, Problem};
+
+    pub fn has_passcode() -> Result<bool, Problem> {
+        Ok(true)
+    }
 
     pub fn read() -> Result<Option<Vec<u8>>, Problem> {
         Err(failed("the sign-in runs on the iPad only"))

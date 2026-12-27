@@ -27,11 +27,12 @@ On such an iPad the app also writes `Documents/health.txt` once a minute: graphi
 Each time it opens, the app asks for Touch ID, Face ID or the iPad's passcode (`src/owner.rs`) and then who is
 playing (`src/profiles.rs`). Each profile keeps its own progress (`assets/slots.js`). The first one takes over the
 progress that is already on the iPad. Nothing leaves the iPad, and the signature needs nothing new.
+An iPad without a passcode has no Touch ID or Face ID, so there the profiles open without a check.
 
 iPadOS doesn't tell the app whose finger or face it was, so everyone who can unlock the iPad sees all profiles.
 
 Try the screens on a computer: build with `--features desktop` and start with `ORBITAL_OWNER=1`,
-which stands in for the iPad's check.
+which stands in for the iPad's check, or `ORBITAL_OWNER=open` for an iPad without a passcode.
 
 ## Videos hosted by Apple (App Store build only)
 

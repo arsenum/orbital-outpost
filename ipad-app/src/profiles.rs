@@ -4,7 +4,7 @@
 //! Everything stays on this iPad. The list is a small file here; a profile's progress is in the web
 //! view's storage, where `shell.js` keeps it apart by the profile's `slot`. The empty slot is the
 //! progress from before there were profiles, and the first profile made here takes it over.
-use crate::owner::{self, Problem};
+use crate::owner::{self, Entry, Problem};
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::{fs, io, path::PathBuf, time::Duration};
@@ -177,7 +177,10 @@ pub fn Profiles(player: Signal<Option<Player>>) -> Element {
         busy.set(true);
         note.set(String::new());
         match owner::sign_in().await {
-            Ok(()) => {
+            Ok(entry) => {
+                if entry == Entry::NoPasscode {
+                    note.set("This iPad has no passcode, so anyone can open these profiles. To lock them with Touch ID or Face ID, set a passcode in Settings.".into());
+                }
                 signed_in.set(true);
                 // Someone who played without signing in chooses a profile first.
                 player.set(None);
@@ -185,10 +188,9 @@ pub fn Profiles(player: Signal<Option<Player>>) -> Element {
                 screen.set(if new { Screen::Edit(None) } else { Screen::Home });
             }
             Err(Problem::Cancelled) => note.set("You aren't signed in yet.".into()),
-            Err(Problem::NoPasscode) => note.set("This iPad has no passcode. Set one in Settings to sign in.".into()),
             Err(Problem::Failed(why)) => {
                 println!("GAME sign-in failed: {why}");
-                note.set("The sign-in didn't work. Please try again.".into());
+                note.set(format!("The sign-in didn't work ({why}). Please try again."));
             }
         }
         busy.set(false);
