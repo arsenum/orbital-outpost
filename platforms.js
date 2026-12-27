@@ -26,14 +26,14 @@ function layNudge(dx, dy) {                              // arrow keys
 }
 function layBuild() {
   if (!laying?.p || laying.why) { say(laying?.why || 'Pick a place near the flight path.'); return; }
-  const i = layPad(g, laying.p); if (i < 0) return; const r = g.rt.rocks[i]; layStop(); setRocks(); fx('place', r); burst(r, 40, 2, rgb.blue, .7, .08); ring3(r, 1.4, .5); keep(); say('The platform is in place. Pick a tower, then tap the platform.');
+  const i = layPad(g, laying.p); if (i < 0) return; team.did('pad', laying.p.x, laying.p.y, laying.p.z); const r = g.rt.rocks[i]; layStop(); setRocks(); fx('place', r); burst(r, 40, 2, rgb.blue, .7, .08); ring3(r, 1.4, .5); keep(); say('The platform is in place. Pick a tower, then tap the platform.');
 }
 function layTap(x, y, touch) {                           // a mouse shows the platform before the click; a finger places it first, and a second tap there builds it
   const was = laying.p && tag(laying.p.x, laying.p.y + .4, laying.p.z); if (touch && was && Math.hypot(was[0] - x, was[1] - y) < 48) return layBuild();
   layMove(x, y); if (!touch) return layBuild(); say(laying.why || 'Tap it again to build it here, or tap somewhere else.'); hintT = 9;
 }
 function padSell(i) {
-  const r = g.rt.rocks[i], pay = sellPad(g, i); if (!pay) return; unpick(); setRocks(); fx('boomS', r, .6, 1, 'pad-sold'); burst(r, 50, 1.6, r.made ? rgb.blue : rgb.ember, .9, .09); bits.push({ k: 'text', x: r.x, y: r.y + .6, z: r.z, s: '+' + pay, life: 1.4, t: 1.4 }); keep(); say(`Sold for ${pay} credits.`);
+  const r = g.rt.rocks[i], pay = sellPad(g, i); if (!pay) return; team.did('unpad', i); unpick(); setRocks(); fx('boomS', r, .6, 1, 'pad-sold'); burst(r, 50, 1.6, r.made ? rgb.blue : rgb.ember, .9, .09); bits.push({ k: 'text', x: r.x, y: r.y + .6, z: r.z, s: '+' + pay, life: 1.4, t: 1.4 }); keep(); say(`Sold for ${pay} credits.`);
 }
 const padRows = i => { const r = g.rt.rocks[i]; return [['Blaster covers', padAt(r) + '% of the path'], ['Sells for', padSale(g, i) + ' credits']]; };
 let layGhost = null;
