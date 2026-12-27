@@ -2,7 +2,7 @@
 let g, mode = 'menu', mapId = store.get('map', 0), sel = null, holding = null, cur = -1, keyCursor = false, paused = false, speed = 1, mute = store.get('mute', false), auto = store.get('auto', false), rest = 0, autoUp = store.get('autoup', false), upRest = 0;
 let bits = [], shake = 0, tall = false, following = false, saved = store.get('save', null), tab = store.get('tab', 'story'), quest = 0, best = store.get('best', {});
 if (!MAPS[mapId]) mapId = 0;
-if (saved && !MAPS[saved.m]) saved = null; if (!STORY.length) tab = 'free'; quest = Math.max(0, Math.min(progress.done, STORY.length - 1));
+if (saved && !MAPS[saved.m]) saved = null; if (!STORY.length && tab !== 'team') tab = 'free'; quest = Math.max(0, Math.min(progress.done, STORY.length - 1));
 const V = (x, y, z) => new T.Vector3(x, y, z), up3 = V(0, 1, 0), fwd = V(1, 0, 0), dir = V(), from = V(), probe = V(), tint = new T.Color(), dummy = new T.Object3D(), base = new T.Matrix4(), limb = new T.Matrix4();
 sun.position.copy(starlight).multiplyScalar(24);
 const CAP = 160;
@@ -124,7 +124,7 @@ const moved = () => view.az || view.tilt || view.zoom !== 1 || following;
 const film3 = { on: false, k: 0, acts: [], who: null, x: 0, y: 0, z: 0, held: 0, az: .5, d: 6, pace: 1, slow: 0, deep: 0, rest: 0, back: 0, sway: 0, p: .32, az0: 0, went: 0 };
 function note(e, w) { film3.acts.push({ x: e.x, y: e.y, z: e.z, w }); if (film3.acts.length > 90) film3.acts.shift(); }
 function slowdown(e, len, pace) {        // time slows and the camera commits to this one explosion
-  if (!film3.on || calm || film3.rest > 0) return; film3.slow = len; film3.deep = pace; film3.rest = len + 5; film3.who = null; film3.x = e.x; film3.y = e.y; film3.z = e.z; film3.d = pace < .25 ? 6 : 4.6; film3.held = -len; frameUp();
+  if (!film3.on || calm || film3.rest > 0 || team.on) return; film3.slow = len; film3.deep = pace; film3.rest = len + 5; film3.who = null; film3.x = e.x; film3.y = e.y; film3.z = e.z; film3.d = pace < .25 ? 6 : 4.6; film3.held = -len; frameUp();
 }
 const loud = p => { let s = 0; for (const a of film3.acts) { const d2 = (a.x - p.x) ** 2 + (a.y - p.y) ** 2 + (a.z - p.z) ** 2; if (d2 < 16) s += a.w * Math.exp(-d2 / 4); } return s; };
 function frameUp() {                     // picks a side where no rock or planet blocks the view, planet in the background if possible
@@ -447,7 +447,7 @@ function draw(dt) { if (thrift || tablet) { sun.shadow.autoUpdate = false; if (o
     halo2.visible = true; halo2.position.set(r.x, perch(r) + .05, r.z);
   }
   if (isPad(sel) && free(g, sel.pad)) { const q = g.rt.rocks[sel.pad]; halo2.visible = true; halo2.position.set(q.x, perch(q) + .05, q.z); } drawPads();
-  orderMark();
+  orderMark(); team.draw(near);
   if (mode === 'play' && !holding && !tale.on && g.fleet?.list.length && film3.k < .5) {      // where the next wave waits: a label on it, or an arrow at the edge of the screen that points there
     const l = g.fleet.list, c = k => l.reduce((n, q) => n + q.f[k], 0) / l.length, p = [c('x'), c('y'), c('z')], text = `Wave ${g.fleet.n}${g.eta > 0 && !busy(g) ? `, here in ${Math.ceil(g.eta)} s` : ''}`; let [x, y, ok] = tag(...p); const W = innerWidth, H = innerHeight, top = H * .3, low = H * .6;
     if (ok && x > 10 && x < W - 150 && y > top - 40 && y < low + 40) label(...p, text, 10);
@@ -572,7 +572,7 @@ function events() {
 
 // ---------- Saving: the state between waves ----------
 const pack = () => ({ q: g.q, oi: g.oi || 0, m: g.m, coins: g.coins, lives: g.lives, wave: g.wave, won: g.won, l: g.L, near: g.guest?.near, asked: g.asked, sold: g.sold || 0, mine: g.turned.map(u => [u.k, Math.ceil(u.hp), Math.ceil(u.max), u.fury]), gone: g.rt.rocks.flatMap((r, i) => r.gone ? [i] : []), made: g.rt.rocks.flatMap((r, i) => r.made ? [[i, r.x, r.y, r.z]] : []), towers: g.towers.map(t => [t.k, t.rock, t.l, t.aim, t.spent, t.earned || 0, t.sp || 0, ...(t.k === 'layer' ? [g.mines.filter(o => o.home === t).length] : [])]) });
-function keep(now) { if (mode === 'play' && (now || !busy(g)) && !g.over) store3(pack()); }
+function keep(now) { if (team.on) return; if (mode === 'play' && (now || !busy(g)) && !g.over) store3(pack()); }
 function store3(s) { if (g.q === undefined) store.set('save', saved = s); else store.set(mine('tsave'), savedTale = s); }   // story and free play each keep their own save
 function load(s) {
   begin(s.m, s.q); Object.assign(g, { oi: s.oi || 0, coins: s.coins, lives: s.lives, wave: s.wave, won: s.won, L: s.l, asked: s.asked || {}, sold: s.sold || 0 }); if (g.guest && s.near >= 0) g.guest.near = s.near;
@@ -587,7 +587,7 @@ const isTower = o => o && o.rock !== undefined, isBase = o => !!o && o.base === 
 let rocketKnown = store.get('rocket', false);
 { const warm = mesh(bake([part(new T.BoxGeometry(.002, .002, .002), '#fff')]), rimed); warm.frustumCulled = false; scene.add(warm); setTimeout(() => scene.remove(warm), 8000); }      // builds the frost shader early, so the first frozen tower doesn't stall the picture
 function aimMark(f) { const [x, y, ok] = tag(f.x, f.y, f.z); if (!ok) return; const q = 13 + FOES[f.k].r * 14; tx.strokeStyle = '#ff8436'; tx.lineWidth = 2; tx.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { tx.moveTo(x + a * q, y + b * (q - 7)); tx.lineTo(x + a * q, y + b * q); tx.lineTo(x + a * (q - 7), y + b * q); } tx.stroke(); }      // brackets around the enemy a rocket will hit
-function fire() { const no = rocketStop(g); if (no) return say(no + '.'); launchRocket(g); if (!rocketKnown) store.set('rocket', rocketKnown = true); say(`Rocket launched for one core cell. ${g.lives} left.`); keep(); }
+function fire() { const no = rocketStop(g); if (no) return say(no + '.'); launchRocket(g); team.did('rocket'); if (!rocketKnown) store.set('rocket', rocketKnown = true); say(`Rocket launched for one core cell. ${g.lives} left.`); keep(); }
 function show() {
   const play = mode === 'play', phone = onPhone(); $('menu').hidden = play; $('bar').hidden = !play; $('props').hidden = !play || !sel; $('dock').hidden = !play || (phone && !!sel); $('hint').hidden = !play || (phone && !!sel);
   if (sel) $('props').classList.toggle('left', !phone && tag(sel.x, sel.y, sel.z)[0] > innerWidth - 330);
@@ -603,6 +603,7 @@ function deal() { const n = KINDS.filter(k => { const ok = allowed(k); $('c-' + 
 vault.quiet = () => mode !== 'play' || tale.on || !g || !g.wave;      // videos are fetched ahead only on the menu, on the briefing and before the first wave
 function mission(q) { quest = q; store.set(mine('tsave'), savedTale = null); begin(STORY[q].m, q); eye.d = fit.d; vault.ahead(filesFor(q)); fetchLines(STORY[q].intro).then(() => fetchLines(ORDERS[q].map(n => [n[1], n[3]]), Object.values(STORY[q].radio), guest.outro(STORY[q].outro), ...guest.lines(q))); fetchFilm(`after-${q + 1}`); playOpener(`before-${q + 1}`, () => playScene(STORY[q].intro, () => { const s = STORY[q].fresh.map(k => TOWERS[k].name); say(q ? `Mission ${q + 1}: ${STORY[q].name}.${s.length ? ` New: ${s.join(' and ')}.` : ''}` : HINT); hintT = 9; })); }
 function menu() {
+  team.leave(); if (tab === 'team' && !team.offered) tab = 'free';
   const story_ = tab === 'story', lore = tab === 'lore'; if (story_) mapId = STORY[quest].m; else mapId = store.get('map', 0); if (!MAPS[mapId]) mapId = 0; hush();
   vault.ahead(filesFor(story_ ? quest : undefined));
   action(false);   mode = 'menu'; sel = holding = null; layStop(); site = -1; following = false; paused = false; speed = 1; bits = []; $('end').hidden = true; Object.assign(view, { az: 0, tilt: 0, zoom: 1 });
@@ -610,10 +611,10 @@ function menu() {
   for (const k of ['missile', 'blaster', 'cryo', 'laser', 'sling', 'pulse', 'ram', 'bay', 'layer']) { let b = -1, n = -1; g.rt.rocks.forEach((_, i) => { if (free(g, i)) { const r = reach(g, k, i); if (r > n) { n = r; b = i; } } }); place(g, k, b); }   // a battle runs behind the menu
   g.wave = 7; callWave(g); for (let i = 0; i < 700; i++) step(g, 1 / 60); g.ev.length = 0;
   MAPS.forEach((_, i) => $('map' + i).setAttribute('aria-pressed', i === mapId));
-  $('tabs').hidden = $('tabl').hidden = !STORY.length; $('tabs').setAttribute('aria-pressed', story_); $('tabf').setAttribute('aria-pressed', !story_ && !lore); $('tabl').setAttribute('aria-pressed', lore); $('shelf').hidden = $('reels').hidden = !lore; $('start').hidden = lore; shelf(); $('maps').hidden = story_ || lore; $('quests').hidden = !story_; $('stories').hidden = STORIES.length < 2 || !(story_ || lore); for (const b of $('stories').children) b.setAttribute('aria-pressed', b.dataset.id === story.id);
-  put('blurb', lore ? 'Records from the outpost. Finish missions to open more.' : story_ ? story.about : 'Protect the station for 20 waves on any map, with every tower.');
+  $('tabs').hidden = $('tabl').hidden = !STORY.length; $('tabs').setAttribute('aria-pressed', story_); $('tabf').setAttribute('aria-pressed', !story_ && !lore && tab !== 'team'); team.menu(); $('tabl').setAttribute('aria-pressed', lore); $('shelf').hidden = $('reels').hidden = !lore; $('start').hidden = lore; shelf(); $('maps').hidden = story_ || lore; $('quests').hidden = !story_; $('stories').hidden = STORIES.length < 2 || !(story_ || lore); for (const b of $('stories').children) b.setAttribute('aria-pressed', b.dataset.id === story.id);
+  put('blurb', lore ? 'Records from the outpost. Finish missions to open more.' : tab === 'team' ? 'Up to four players defend one station together. You share the credits and the core.' : story_ ? story.about : 'Protect the station for 20 waves on any map, with every tower.');
   STORY.forEach((q, i) => { const b = $('q' + i), n = progress.stars[i] || 0; b.disabled = i > progress.done; b.setAttribute('aria-pressed', i === quest); put('qs' + i, i > progress.done ? 'Locked' : n ? '★'.repeat(n) + '☆'.repeat(3 - n) : 'New'); });
-  put('start', story_ ? `Play mission ${quest + 1}` : 'Launch'); const s = story_ ? savedTale : saved;
+  put('start', story_ ? `Play mission ${quest + 1}` : tab === 'team' ? 'Start a battle together' : 'Launch'); const s = story_ ? savedTale : tab === 'team' ? null : saved;
   $('resume').hidden = !s || lore; if (s) $('resume').textContent = `Resume ${story_ ? STORY[s.q].name : MAPS[s.m].name}, wave ${s.wave + 1}`;
   learn.menu(); show(); setField();
 }
@@ -632,19 +633,19 @@ function finish(win) {
     put('again', win ? 'Replay' : 'Try again'); $('again').classList.toggle('go', !win || last); put('more', 'Next mission'); $('more').classList.add('go'); $('more').hidden = !win || last; put('tomenu', 'Missions'); $('end').hidden = false; (win && !last ? $('more') : $('again')).focus(); return;
   }
   $('ends').hidden = true; put('again', 'Play again'); $('again').classList.add('go'); put('more', 'Keep going'); $('more').classList.remove('go'); put('tomenu', 'Change system');
-  if (!win) { saved = null; store.set('save', null); }
+  if (!win && !team.on) { saved = null; store.set('save', null); }
   holding = null; unpick();
   $('endt').textContent = win ? 'The station held' : 'Station lost';
   $('endp').textContent = win ? `All ${WAVES} waves beaten with ${g.lives} of 20 cells left.` : `You reached wave ${g.wave}. Your best at ${MAPS[g.m].name} is ${best[g.m] ? 'wave ' + best[g.m] + ' cleared' : 'still to come'}.`;
   $('more').hidden = !win; $('end').hidden = false; $('again').focus();
 }
-$('again').onclick = () => { if (g.q !== undefined) { const q = g.q; begin(g.m, q); return; } saved = null; store.set('save', null); begin(g.m); };
+$('again').onclick = () => { if (g.q !== undefined) { const q = g.q; begin(g.m, q); return; } if (team.on) return team.again(); saved = null; store.set('save', null); begin(g.m); };
 $('more').onclick = () => { if (g.q !== undefined) return mission(g.q + 1); $('end').hidden = true; say('Endless mode. The attackers keep getting tougher.'); };
 $('tomenu').onclick = () => { if (g.q !== undefined) quest = Math.min(g.won ? g.q + 1 : g.q, STORY.length - 1, progress.done); menu(); }; $('tomenu2').onclick = () => { keep(); menu(); };
 if (store.where === 'memory') $('ver').textContent += '. Saved games could not be opened, please reload';
 $('gfx').textContent = onGPU ? 'Graphics: WebGPU' : navigator.gpu ? 'Graphics: WebGL' : 'Graphics: WebGL (no WebGPU here)'; $('gfx').disabled = !navigator.gpu; $('gfx').onclick = () => { const b = $('gfx'); if (!b.dataset.sure) { const was = b.textContent; b.dataset.sure = 1; b.textContent = `Tap again to switch to ${onGPU ? 'WebGL, the simpler graphics' : 'WebGPU'}`; setTimeout(() => { delete b.dataset.sure; b.textContent = was; }, 4000); return; } store.set('gfx', onGPU ? 'webgl' : 'webgpu'); window.name = onGPU ? 'orbit-webgl' : ''; store.flush().finally(() => location.reload()); };
-$('start').onclick = () => tab === 'story' ? mission(quest) : begin(mapId); $('resume').onclick = () => load(tab === 'story' ? savedTale : saved);
-for (const [id, t] of [['tabs', 'story'], ['tabf', 'free'], ['tabl', 'lore']]) $(id).onclick = () => { tab = t; store.set('tab', t); menu(); };
+$('own').onclick = () => team.host(mapId); $('start').onclick = () => tab === 'team' ? team.go(mapId) : tab === 'story' ? mission(quest) : begin(mapId); $('resume').onclick = () => load(tab === 'story' ? savedTale : saved);
+for (const [id, t] of [['tabs', 'story'], ['tabf', 'free'], ['tabt', 'team'], ['tabl', 'lore']]) $(id).onclick = () => { tab = t; store.set('tab', t); menu(); };
 function fillStory() {                   // the mission list and the archive of the chosen story
   $('quests').replaceChildren(...STORY.map((q, i) => { const m = MAPS[q.m], b = document.createElement('button'), dot = document.createElement('i'), t = document.createElement('b'), note = document.createElement('small'); b.className = 'quest'; b.id = 'q' + i; b.title = m.name; dot.style.background = m.sky === 'hole' ? '#000' : `radial-gradient(circle at 30% 28%,${m.orb},#05070b 95%)`; if (m.sky === 'hole') dot.style.boxShadow = '0 0 0 2px #ffb45a inset'; t.textContent = `${i + 1}. ${q.name}`; note.id = 'qs' + i; b.append(dot, t, note); b.onclick = () => { quest = i; menu(); }; return b; }));
   fillShelf();
@@ -684,7 +685,7 @@ function take(k) {
 function drop() { holding = null; cur = -1; }
 function build(i, again) {
   if (!free(g, i)) { say('That asteroid is taken.'); return; }
-  const t = place(g, holding, i); if (!t) return;
+  const t = place(g, holding, i); if (!t) return; team.did('build', KINDS.indexOf(holding), i);
   fx('place', t); if (g.towers.length === 1) cue('firstbuild'); burst({ x: t.x, y: t.y - .4, z: t.z }, 30, 1.8, rgb.blue, .6, .08); keep(); if (!again || g.coins < TOWERS[holding].cost) drop();
 }
 const fingers = new Map(); let turned = false, gap = 0;
@@ -725,26 +726,27 @@ $('close').onclick = unpick; $('action').onclick = () => action(true); $('strate
 // Auto upgrade: spends spare credits, one level at a time. It never touches the credits for a tower the crew asks for, keeps 100 for a new tower while there is room for one, and leaves the special powers to the player.
 const worth = t => { const b = TOWERS[t.k], late3 = g.total ? g.wave / g.total : 0; return (b.dmg || t.k === 'pulse' || t.k === 'forge' || t.k === 'mind' || t.k === 'cryo' ? .4 + reach(g, t.k, t.rock) * .12 : t.k === 'boost' ? .5 + .4 * g.towers.filter(o => o !== t && helps(t, o, o.k)).length : t.k === 'mine' ? 1.6 * (1 - late3) : .7) / upCost(t); };
 function autoUpgrade(dt) {
-  if (!autoUp || mode !== 'play' || g.over || holding || laying || (upRest -= dt) > 0) return; upRest = .8; const o = g.order, asked = o && (o.up ? g.towers.find(t => t.rock === o.spot && upCost(t)) : null);
+  if (!autoUp || g.remote || mode !== 'play' || g.over || holding || laying || (upRest -= dt) > 0) return; upRest = .8; const o = g.order, asked = o && (o.up ? g.towers.find(t => t.rock === o.spot && upCost(t)) : null);
   if (asked) { if (g.coins >= upCost(asked)) levelUp(asked, true); return; }
   const spare = g.coins - (o ? TOWERS[o.k].cost : g.rt.rocks.some((_, i) => free(g, i)) ? 100 : 0), best3 = g.towers.filter(t => upCost(t) && upCost(t) <= spare).sort((a, b) => worth(b) - worth(a))[0]; if (best3) levelUp(best3, true);
 }
 $('autoup').onclick = () => { autoUp = !autoUp; upRest = .8; store.set('autoup', autoUp); say(autoUp ? 'Auto upgrade is on. Spare credits go into your towers. You still choose the special powers.' : 'Auto upgrade is off.'); };
-function levelUp(t, self) { const was = makes(t.l); if (upgrade(g, t)) { if (t.k === 'forge' && makes(t.l) !== was) say(`The forge makes ${SENDS[makes(t.l)].name[1]} now.`); fx('upgrade', t, self ? .5 : 1); burst(t, 40, 2, rgb.gold, .7, .08); keep(); return true; } if (upCost(t)) say(`This upgrade needs ${upCost(t) - g.coins} more credits.`); return false; }
+function levelUp(t, self) { const was = makes(t.l); if (upgrade(g, t)) { team.did('up', t.rock, t.l); if (t.k === 'forge' && makes(t.l) !== was) say(`The forge makes ${SENDS[makes(t.l)].name[1]} now.`); fx('upgrade', t, self ? .5 : 1); burst(t, 40, 2, rgb.gold, .7, .08); keep(); return true; } if (upCost(t)) say(`This upgrade needs ${upCost(t) - g.coins} more credits.`); return false; }
 $('up').onclick = () => { if (isBase(sel)) fire(); else if (isPad(sel)) { const i = sel.pad; unpick(); site = i; say('Pick the tower to build here.'); } else if (isTower(sel)) levelUp(sel); };
-for (const n of [1, 2]) $('sp' + n).onclick = () => { if (!isTower(sel) || !special(g, sel, n)) return; const q = SPECIALS[sel.k][n - 1]; say(`${TOWERS[sel.k].name}: ${q.name}. ${q.tip}.`); fx('upgrade', sel, 1.2, .8, 'special'); burst(sel, 60, 2.4, rgb.blue, .8, .09); keep(); show(); };
-$('sell').onclick = () => { if (isPad(sel)) return padSell(sel.pad); if (!isTower(sel)) return; sell(g, sel); unpick(); keep(); };
-$('aim').onclick = () => { if (isBase(sel)) { g.hunt = g.hunt === 'nearest' ? 'strongest' : 'nearest'; } else if (isTower(sel)) { sel.aim = (sel.aim + 1) % 4; sel.tgt = null; keep(); } };
+for (const n of [1, 2]) $('sp' + n).onclick = () => { if (!isTower(sel) || !special(g, sel, n)) return; team.did('power', sel.rock, n); const q = SPECIALS[sel.k][n - 1]; say(`${TOWERS[sel.k].name}: ${q.name}. ${q.tip}.`); fx('upgrade', sel, 1.2, .8, 'special'); burst(sel, 60, 2.4, rgb.blue, .8, .09); keep(); show(); };
+$('sell').onclick = () => { if (isPad(sel)) return padSell(sel.pad); if (!isTower(sel) || !team.maySell(sel)) return; team.did('sell', sel.rock); sell(g, sel); unpick(); keep(); };
+$('aim').onclick = () => { if (isBase(sel)) { g.hunt = g.hunt === 'nearest' ? 'strongest' : 'nearest'; team.did('hunt', g.hunt === 'nearest' ? 1 : 0); } else if (isTower(sel)) { sel.aim = (sel.aim + 1) % 4; sel.tgt = null; team.did('aim', sel.rock, sel.aim); keep(); } };
 $('follow').onclick = () => { if (!sel) return; following = !following; view.zoom = 1; show(); };
-$('next').onclick = ev => { if (mode !== 'play' || !$('end').hidden || learn.hold(ev) || guest.hold(ev)) return; const e = earlyBonus(g); keep(true); if (callWave(g)) { paused = false; fx('braam', null, g.wave % 5 ? .5 : 1, g.wave % 5 ? 1.12 : .9, 'horn'); cue(g.wave === g.total ? 'lastwave' : 'wave'); say(e ? `Early call. ${e} bonus credits.` : `Wave ${g.wave} is coming.`); } };
-$('pause').onclick = () => { if (mode === 'play') paused = !paused; };
-const speeds = [...document.querySelectorAll('[data-s]')]; for (const b of speeds) b.onclick = () => { speed = +b.dataset.s; paused = false; };
+$('next').onclick = ev => { if (mode !== 'play' || !$('end').hidden || learn.hold(ev) || guest.hold(ev)) return; const e = earlyBonus(g); keep(true); if (callWave(g)) { paused = false; team.did('wave', g.wave); horn(); say(e ? `Early call. ${e} bonus credits.` : `Wave ${g.wave} is coming.`); } };
+const horn = () => { fx('braam', null, g.wave % 5 ? .5 : 1, g.wave % 5 ? 1.12 : .9, 'horn'); cue(g.wave === g.total ? 'lastwave' : 'wave'); };
+$('pause').onclick = () => { if (mode === 'play') { paused = !paused; team.did('pace', speed, paused ? 1 : 0); } };
+const speeds = [...document.querySelectorAll('[data-s]')]; for (const b of speeds) b.onclick = () => { speed = +b.dataset.s; paused = false; team.did('pace', speed, 0); };
 $('auto').onclick = () => { auto = !auto; rest = 0; store.set('auto', auto); say(auto ? (g.wave ? 'Auto skip is on. The next wave starts as soon as this one has launched.' : 'Auto skip is on. Start wave 1 when you are ready.') : 'Auto skip is off.'); };
 $('order').onclick = orderTap;
 $('sound').onclick = () => { mute = !mute; if (mute) hushVoice(); store.set('mute', mute); };
 addEventListener('keydown', e => {
   if (tale.on) { if (e.key === 'Escape') skip(); else if ((e.key === ' ' || e.key === 'ArrowRight') && !e.target.closest?.('button')) forward(); return; }
-  if (mode !== 'play' || e.ctrlKey || e.metaKey || e.altKey || !$('end').hidden) return;
+  if (mode !== 'play' || e.target.closest?.('input') || e.ctrlKey || e.metaKey || e.altKey || !$('end').hidden) return;
   const k = e.key.toLowerCase(), go = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
   if (go && laying && document.activeElement === cv) { e.preventDefault(); layNudge(...go); }
   else if (go && document.activeElement === cv) {      // hop to the next asteroid in that direction on screen
@@ -754,7 +756,7 @@ addEventListener('keydown', e => {
   else if (KINDS.filter(allowed)[k - 1]) take(KINDS.filter(allowed)[k - 1]);
   else if (k === 'c') action(!film3.on);
   else if (k === 'escape') { if (film3.on) return action(false); layStop(); drop(); unpick(); }
-  else if (k === 'n') $('next').click(); else if (k === 'p') $('pause').click(); else if (k === 'f') speed = { 1: 2, 2: 3, 3: 5 }[speed] || 1; else if (k === 'a') $('auto').click();
+  else if (k === 'n') $('next').click(); else if (k === 'p') $('pause').click(); else if (k === 'f') { speed = { 1: 2, 2: 3, 3: 5 }[speed] || 1; team.did('pace', speed, paused ? 1 : 0); } else if (k === 'a') $('auto').click();
   else if (k === 'u') $('up').click(); else if (k === 's') $('sell').click();
 });
 const put = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent = s; };
@@ -796,19 +798,19 @@ function gather(dt) {
   if (mode !== 'play' || g.over) { g.fleet = null; approach(g); return; } approach(g); const more = g.won || g.wave < g.total;
   if (!more || g.queue.length) { g.fleet = null; g.eta = null; return; }
   if (g.fleet?.n !== g.wave + 1) { g.fleet = muster(g, g.wave + 1); g.eta = g.wave ? ARRIVE : null; }
-  if (g.eta > 0 && !busy(g) && $('end').hidden) { g.eta -= dt; if (g.eta <= 0) { g.eta = null; $('next').click(); if (g.queue.length) return; } }      // a question from the crew can still hold the wave back; then it waits for the player
+  if (g.eta > 0 && !busy(g) && $('end').hidden && !g.remote) { g.eta -= dt; if (g.eta <= 0) { g.eta = null; $('next').click(); if (g.queue.length) return; } }      // a question from the crew can still hold the wave back; then it waits for the player
   g.fleet.away += ((g.eta ?? ARRIVE) / ARRIVE - g.fleet.away) * Math.min(1, dt); approach(g, g.fleet);
 }
 function tick(dt) {
   if (hintT > 0 && (hintT -= dt) <= 0 && mode === 'play') $('hint').textContent = g.wave < 3 ? HINT : '';
   if (filmOn) return;
   if (tale.on) { sceneTick(dt); clock += dt; for (const b of bits) b.t -= dt; bits = bits.filter(b => b.t > 0); return; }
-  if (paused) return;
+  if (paused || team.waiting) return;
   if (mode === 'play') { if (!radioWaits()) radioTick(dt); orders(); if (g.q !== undefined && g.wave !== g.heard) { if (g.heard !== undefined || g.wave) { radio(STORY[g.q].radio[g.wave]); guest.radio(g.wave); } g.heard = g.wave; } }
-  shake = Math.max(0, shake - dt * 2.5); const quick = mode === 'play' ? speed : 1; acc += dt * film3.pace * (film3.pace < 1 ? Math.min(quick, 1 + film3.pace * (quick - 1)) : quick); dt *= film3.pace; clock += dt;
+  shake = Math.max(0, shake - dt * 2.5); const quick = mode === 'play' ? speed : 1; acc += dt * film3.pace * (film3.pace < 1 ? Math.min(quick, 1 + film3.pace * (quick - 1)) : quick) * team.pace; dt *= film3.pace; clock += dt;
   while (acc >= 1 / 60) { step(g, 1 / 60); acc -= 1 / 60; }
   autoUpgrade(dt); gather(dt * speed); events(); for (let i = later.length; i--;) if ((later[i][0] -= dt) <= 0) later.splice(i, 1)[0][1]();
-  if (mode === 'play' && auto && g.wave && !g.over && !g.queue.length && (g.won || g.wave < g.total) && $('end').hidden) { if ((rest += dt * speed) > 1.5) { rest = 0; $('next').click(); } } else rest = 0;   // auto skip: calls the next wave once the last one has fully launched
+  if (mode === 'play' && auto && !g.remote && g.wave && !g.over && !g.queue.length && (g.won || g.wave < g.total) && $('end').hidden) { if ((rest += dt * speed) > 1.5) { rest = 0; $('next').click(); } } else rest = 0;   // auto skip: calls the next wave once the last one has fully launched
   if (mode === 'menu') { g.lives = 20; if (!busy(g)) { g.wave = 7; callWave(g); } }
   for (const b of bits) {
     b.t -= dt; if (b.vx === undefined) continue; if (!b.free) { const a = pull(g, b); b.vx += a.x * dt; b.vy += a.y * dt; b.vz += a.z * dt; if (g.bodies.some(o => dist(o, b) < o.r)) { b.t = 0; if (b.r > .05) burst(b, 4, .6, rgb.ember, .5, .08); } } b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
@@ -820,7 +822,7 @@ function tick(dt) {
 let thrift = lite;      // thrift: shadows for every second picture
 let slow = 0, seen = 0, drawn = 0, late = 0, calm3 = 0, again = 0;                   // drops resolution, then shadow detail, then the film look, on slow devices
 function frame(n) {
-  const dt = Math.min(.1, (n - last) / 1000); last = n; tick(dt); clipTick(dt); mixTick(dt); if (!filmOn) { labels(); draw(dt); } if (++drawn === 120) window.gfxOK = true; if (drawn > 40 && drawn < 400 && drawn % 25 === 0) worlds.prepare(); requestAnimationFrame(frame);
+  const dt = Math.min(.1, (n - last) / 1000); last = n; team.tick(dt); tick(dt); clipTick(dt); mixTick(dt); if (!filmOn) { labels(); draw(dt); } if (++drawn === 120) window.gfxOK = true; if (drawn > 40 && drawn < 400 && drawn % 25 === 0) worlds.prepare(); requestAnimationFrame(frame);
   if (dt < .1) slow += dt; if (++seen < 90) return;
   const floor = innerWidth * innerHeight < 6e5 ? 1.5 : 1;      // never below this: a phone that saves power draws 30 frames a second whatever the resolution, and a coarse picture only looks broken
   const ms = slow / seen; late = ms > (tablet && (!thrift || gl.getPixelRatio() > 1.26) ? .0222 : .04) ? late + 1 : 0;      // a tablet reacts below 45 pictures a second, first with steps that hardly show
@@ -830,7 +832,7 @@ function frame(n) {
   if (late > 1) { late = 0; if (lite && belt.visible) belt.visible = false; else if (tablet && !thrift) { thrift = true; belt.children.forEach(q => { q.count = q.count >> 1; }); } else if (tablet && gl.getPixelRatio() > 1.26) { quality = 1.25; resize(); } else if (quality > floor) { quality = Math.max(floor, quality - .5); resize(); } else if (onGPU) {} else if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } else bloom = false; }
   slow = seen = 0;
 }
-const hot = window.claude?.hot; hot?.snapshot(() => mode === 'play' && !g.over ? { orbit: tale.on || filmOn || busy(g) ? (g.q === undefined ? saved : savedTale) : pack(), speed } : {});
+const hot = window.claude?.hot; hot?.snapshot(() => mode === 'play' && !g.over && !team.on ? { orbit: tale.on || filmOn || busy(g) ? (g.q === undefined ? saved : savedTale) : pack(), speed } : {});
 addEventListener('resize', () => { show(); resize(); });
 // The page stays at one size on a tablet or phone. Their browsers may ignore the limits in the viewport tag, so a pinch is also turned down here; the battle reads its own pinch from the pointers.
 if (navigator.maxTouchPoints > 1) { const stay = e => e.preventDefault(); for (const k of ['gesturestart', 'gesturechange']) document.addEventListener(k, stay, { passive: false }); document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false }); }
