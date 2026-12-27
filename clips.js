@@ -82,7 +82,7 @@ const NEEDS = {
   'chat-7': () => g.towers.length > 3, 'chat-9': () => g.lives > 11, 'chat-20': () => ['chat-11', 'chat-19'].every(knows),
 };
 // A pack asks for a state of the battle with `needs`: 'tower:<kind>' or 'tower:<kind>:<level>' (such a tower stands), or one of these words. An unknown word is never true.
-const STATES = { turned: () => g.towers.some(t => t.won), rocket: () => g.spent > 0, frozen: () => g.towers.some(t => t.frozen > 0), iced: () => g.iced > 0 };
+const STATES = { turned: () => g.towers.some(t => t.won), rocket: () => g.spent > 0, frozen: () => g.towers.some(t => t.frozen > 0), iced: () => g.iced > 0, gold: () => g.gilt > 0 };
 const holdsNow = n => { const [what, kind, level] = n.split(':'); return what === 'tower' ? g.towers.some(t => t.k === kind && t.l + 1 >= (+level || 1)) : !!STATES[what]?.(); };
 const fits = v => (!v.needs || holdsNow(v.needs)) && parts(v).every(p => onCall(p.who) && fitsCall(p.who, p.words || '')) && (!v.then || speed < 3) && (!v.mission || (g.q !== undefined && story.id === v.mission[0] && g.q === v.mission[1] - 1)) && (v.with || []).every(onCall) && (v.after || []).every(knows) && (!NEEDS[v.clip] || NEEDS[v.clip]()) && (!/towers are/i.test(v.words) || g.towers.length > 0) && (!parts(v).some(p => /mothership/i.test(p.words)) || g.q === undefined || story.id === HOME);
 const ready = v => unheard(v) && fits(v), holds = id => !HOLDS[id] || HOLDS[id]();

@@ -809,7 +809,7 @@ function tick(dt) {
   bits = bits.filter(b => b.t > 0);
 }
 let thrift = lite;      // thrift: shadows for every second picture
-let slow = 0, seen = 0, drawn = 0, late = 0;                   // drops resolution, then shadow detail, then the film look, on slow devices
+let slow = 0, seen = 0, drawn = 0, late = 0, calm3 = 0, again = 0;                   // drops resolution, then shadow detail, then the film look, on slow devices
 function frame(n) {
   const dt = Math.min(.1, (n - last) / 1000); last = n; tick(dt); clipTick(dt); mixTick(dt); if (!filmOn) { labels(); draw(dt); } if (++drawn === 120) window.gfxOK = true; if (drawn > 40 && drawn < 400 && drawn % 25 === 0) worlds.prepare(); requestAnimationFrame(frame);
   if (dt < .1) slow += dt; if (++seen < 90) return;
@@ -817,6 +817,7 @@ function frame(n) {
   const ms = slow / seen; late = ms > (tablet && (!thrift || gl.getPixelRatio() > 1.26) ? .0222 : .04) ? late + 1 : 0;      // a tablet reacts below 45 pictures a second, first with steps that hardly show
   window.sceneNote = `${mode}${tale.on ? ', scene' : ''}, ${g.towers.length} towers${g.towers.length ? ` (${KINDS.map(k => [g.towers.filter(t => t.k === k).length, k]).filter(q => q[0]).map(q => q.join(' ')).join(', ')})` : ''}, zoom ${view.zoom.toFixed(2)}, ${g.foes.length} foes, ${g.sent.length + g.turned.length} sent, ${g.units.length} drones, ${g.mines.length} mines, ${g.towers.filter(t => t.frozen > 0).length} frozen (${g.iced || 0} so far), ${g.rockets.length} rockets, ${bits.length} bits, ${speed}x`;
   if (lite) $('perf').textContent = `${onGPU ? 'WebGPU' : 'WebGL'}, ${Math.round(seen / Math.max(.001, slow))} frames a second, detail ${+gl.getPixelRatio().toFixed(2)}${belt.visible ? '' : ', fewer rocks'}`;
+  calm3 = tablet && quality === 1.25 && ms < .019 ? calm3 + 1 : 0; if (calm3 > 20 && again < 2) { calm3 = 0; again++; quality = 2; resize(); }      // a tablet that has been smooth for half a minute gets the sharp picture back, twice at most
   if (late > 1) { late = 0; if (lite && belt.visible) belt.visible = false; else if (tablet && !thrift) { thrift = true; belt.children.forEach(q => { q.count = q.count >> 1; }); } else if (tablet && gl.getPixelRatio() > 1.26) { quality = 1.25; resize(); } else if (quality > floor) { quality = Math.max(floor, quality - .5); resize(); } else if (onGPU) {} else if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } else bloom = false; }
   slow = seen = 0;
 }

@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "crew-talk-app",
- "version": 7,
+ "version": 8,
  "title": "More crew talk",
  "about": "More of the crew answering each other, only in the iPad app.",
  "comments": {
@@ -14299,6 +14299,173 @@
       "clip": "scene-bo-6b",
       "who": "claudia",
       "words": "It works. I feel faster already."
+     }
+    ]
+   },
+   {
+    "clip": "scene-gd-1a",
+    "who": "tam",
+    "words": "That ship was solid gold, boss.",
+    "with": [
+     "claudia",
+     "marsh",
+     "tam"
+    ],
+    "needs": "gold",
+    "then": [
+     {
+      "clip": "scene-gd-1b",
+      "who": "marsh",
+      "words": "Who builds a warship out of gold?"
+     },
+     {
+      "clip": "scene-gd-1c",
+      "who": "claudia",
+      "words": "Somebody who has never met us."
+     }
+    ]
+   },
+   {
+    "clip": "scene-gd-2a",
+    "who": "claudia",
+    "words": "A golden ship is a very shiny mistake.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "gold",
+    "then": [
+     {
+      "clip": "scene-gd-2b",
+      "who": "marsh",
+      "words": "I had a car like that."
+     }
+    ]
+   },
+   {
+    "clip": "scene-gd-3a",
+    "who": "pip",
+    "words": "Can Pip be made of gold too?",
+    "with": [
+     "pip",
+     "tam"
+    ],
+    "needs": "gold",
+    "then": [
+     {
+      "clip": "scene-gd-3b",
+      "who": "tam",
+      "words": "You'd be too heavy to float, buddy."
+     },
+     {
+      "clip": "scene-gd-3c",
+      "who": "pip",
+      "words": "Then just one gold button!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-gd-4a",
+    "who": "claudia",
+    "words": "That gold was made when dead stars collided.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "gold",
+    "then": [
+     {
+      "clip": "scene-gd-4b",
+      "who": "marsh",
+      "words": "And we'll spend it on towers."
+     }
+    ]
+   },
+   {
+    "clip": "scene-gd-5a",
+    "who": "marsh",
+    "words": "All that money for a single ship.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "needs": "gold",
+    "then": [
+     {
+      "clip": "scene-gd-5b",
+      "who": "tam",
+      "words": "That's more than you pay me, boss."
+     },
+     {
+      "clip": "scene-gd-5c",
+      "who": "marsh",
+      "words": "It complained less, too."
+     }
+    ]
+   },
+   {
+    "clip": "scene-gd-6a",
+    "who": "tam",
+    "words": "I saved a tiny piece of that gold.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "needs": "gold",
+    "then": [
+     {
+      "clip": "scene-gd-6b",
+      "who": "marsh",
+      "words": "What did you do with it?"
+     },
+     {
+      "clip": "scene-gd-6c",
+      "who": "tam",
+      "words": "It's my new tooth, boss."
+     }
+    ]
+   },
+   {
+    "clip": "scene-gd-7a",
+    "who": "pip",
+    "words": "The shiny ship made Pip sad.",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "needs": "gold",
+    "then": [
+     {
+      "clip": "scene-gd-7b",
+      "who": "claudia",
+      "words": "Why did it make you sad?"
+     },
+     {
+      "clip": "scene-gd-7c",
+      "who": "pip",
+      "words": "Nobody got to wear it!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-gd-8a",
+    "who": "claudia",
+    "words": "Would you chase gold and let the others through?",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "gold",
+    "then": [
+     {
+      "clip": "scene-gd-8b",
+      "who": "marsh",
+      "words": "Not with people behind me."
+     },
+     {
+      "clip": "scene-gd-8c",
+      "who": "claudia",
+      "words": "That is why you are the commander."
      }
     ]
    }

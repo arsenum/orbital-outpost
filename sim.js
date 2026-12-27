@@ -266,7 +266,7 @@ function hurt(g, f, dmg, pierce) {
   if (f.hp > 0) return;
   if (b.split) for (let i = 0; i < b.split[1]; i++) g.born.push(spawn(g, b.split[0], FOES[b.split[0]].hp * f.max / b.hp, f.d + (i - 1) * .45, f));
   if (b.crew) b.crew.forEach((k, i) => g.born.push(spawn(g, k, FOES[k].hp * f.max / b.hp, f.d + (i - 1.5) * .4, f)));
-  const pay = payOf(f); g.coins += pay; g.ev.push({ e: 'pop', x: f.x, y: f.y, z: f.z, dx: f.dx, dy: f.dy, dz: f.dz, d: f.d, k: f.k, pay, gold: f.gold });
+  const pay = payOf(f); if (f.gold) g.gilt = (g.gilt || 0) + 1; g.coins += pay; g.ev.push({ e: 'pop', x: f.x, y: f.y, z: f.z, dx: f.dx, dy: f.dy, dz: f.dz, d: f.d, k: f.k, pay, gold: f.gold });
 }
 // The brainwasher: holds one enemy in its beam for a moment, and that enemy changes sides for good, motherships too. It hunts the others and rams them until its hull is used up,
 // and between waves it circles where the next wave comes in. A mothership takes longer to turn. When its hull is gone, its crew gets away in four ships and stays on our side.
@@ -397,11 +397,12 @@ function launchRocket(g) {
   const u = { f: rocketTarget(g), d: g.len, v: .5, x: p.x, y: p.y + .5, z: p.z, ax: (q.x - p.x) / l, ay: .7, az: (q.z - p.z) / l, off: { x: 0, y: .5, z: 0 }, w: Math.random() * 6 };
   g.rockets.push(u); g.ev.push({ e: 'heavy', x: u.x, y: u.y, z: u.z }); return u;
 }
+function comeHome(g, u) { u.done = true; g.spent--; g.lives = Math.min(20, g.lives + 1); const p = at(g, g.len); g.ev.push({ e: 'mend', x: p.x, y: p.y, z: p.z }); }
 function flyRockets(g, dt) {
   for (const u of g.rockets) {
     u.v = Math.min(HEAVY.speed, u.v + dt * 3.4); if (!u.f || u.f.hp <= 0 || u.f.ours) { u.f = rocketTarget(g, u.lock ? Infinity : u.d + .3); if (u.lock) { const p = at(g, u.d); u.off = { x: u.x - p.x, y: u.y - p.y, z: u.z - p.z }; u.lock = false; } }
     const f = u.f, was = { x: u.x, y: u.y, z: u.z };
-    if (!f && (u.d < .8 || (!g.foes.length && !g.born.length && !g.queue.length))) { u.done = true; g.spent--; g.lives = Math.min(20, g.lives + 1); const p = at(g, g.len); g.ev.push({ e: 'mend', x: p.x, y: p.y, z: p.z }); continue; }      // nobody left to hit: the cell comes back
+    if (!f && (u.d < .8 || (!g.foes.length && !g.born.length && !g.queue.length))) { comeHome(g, u); continue; }      // nobody left to hit: the cell comes back
     if (f && !u.lock && (dist(f, u) < 2.4 || f.d > u.d + .3)) u.lock = true;
     if (u.lock) {
       const l = dist(f, u) || 1, k = Math.min(1, dt * 7), go = Math.min(l, u.v * dt); u.ax += ((f.x - u.x) / l - u.ax) * k; u.ay += ((f.y - u.y) / l - u.ay) * k; u.az += ((f.z - u.z) / l - u.az) * k;
@@ -564,6 +565,7 @@ function step(g, dt) {
   if (g.born.length) { g.foes.push(...g.born); g.born = []; }
   if (g.guest) listen(g, dt);
   if (g.lives <= 0) { g.over = true; g.ev.push({ e: 'lose' }); return; }
+  if (!busy(g) && g.rockets.length) { g.rockets.forEach(u => comeHome(g, u)); g.rockets = []; }      // before the wave is counted, so the stars, the end text and the saved game have the cells of rockets that found nobody
   if (!busy(g) && g.owed) { g.coins += g.owed; g.ev.push({ e: 'clear', pay: g.owed }); g.owed = 0; if (g.wave >= g.total && !g.won) { g.won = true; g.ev.push({ e: 'win' }); } }
 }
 function reach(g, k, i) {                // how much of the path a tower on asteroid i can hit
