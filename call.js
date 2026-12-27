@@ -31,20 +31,21 @@ const CrewCall = (() => {
   function tidy() {                                        // lets go of the clips used longest ago, but never of one that a video still holds
     for (const [url, p] of reels) { if (reels.size < KEEP) return; if (performance.now() - p.at < 90e3 || (p.users = p.users.filter(r => r.deref()?.src === p.src)).length) continue; reels.delete(url); p.then(u => u.startsWith('blob:') && URL.revokeObjectURL(u)); }
   }
+  const fetched = url => typeof vault !== 'undefined' ? vault.bytes(url) : fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });      // vault.js keeps what was fetched once
   const rolls = new Map();                                 // "file.mp4#start-size" is one clip out of a file that holds many, see tools/release.js. The last few such files are kept
   async function cut(url) {
     const [file, part] = url.split('#'), [from, size] = part.split('-').map(Number); let p = rolls.get(file);
-    if (!p) { p = fetch(file).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); rolls.set(file, p); p.catch(() => rolls.delete(file)); if (rolls.size > 2) rolls.delete(rolls.keys().next().value); }
+    if (!p) { p = fetched(file); rolls.set(file, p); p.catch(() => rolls.delete(file)); if (rolls.size > 2) rolls.delete(rolls.keys().next().value); }
     return (await p).slice(from, from + size);
   }
   const loops = new Map(), bytes = url => {                // the waiting loops stay in memory: they are small, and they come back all the time
-    let p = loops.get(url); if (p) return p; p = url.includes('#') ? cut(url) : fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); loops.set(url, p); p.catch(() => loops.delete(url)); return p;
+    let p = loops.get(url); if (p) return p; p = url.includes('#') ? cut(url) : fetched(url); loops.set(url, p); p.catch(() => loops.delete(url)); return p;
   };
   function reel(url) {                                     // the whole clip is fetched first, so it starts at once and plays where a page may not stream video
     if (location.protocol === 'file:') return Promise.resolve(url);
     const old = reels.get(url); if (old) { reels.delete(url); reels.set(url, old); old.at = performance.now(); return old; } tidy();
     const p = (async () => {
-      for (let i = 0; i < 3; i++) try { if (url.includes('#')) return URL.createObjectURL(new Blob([await cut(url)], { type: 'video/mp4' })); const r = await fetch(url); if (!r.ok) throw new Error(r.status); const b = await r.blob(); return URL.createObjectURL(b.type.startsWith('video/') ? b : new Blob([b], { type: 'video/mp4' })); } catch (e) { if (i === 2) report(`${url} did not load (${e.message})`); await wait(400 * (i + 1)); }
+      for (let i = 0; i < 3; i++) try { if (url.includes('#')) return URL.createObjectURL(new Blob([await cut(url)], { type: 'video/mp4' })); return URL.createObjectURL(new Blob([await fetched(url)], { type: 'video/mp4' })); } catch (e) { if (i === 2) report(`${url} did not load (${e.message})`); await wait(400 * (i + 1)); }
       reels.delete(url); return url.includes('#') ? 'data:,' : url;
     })(); p.at = performance.now(); p.users = []; p.then(u => { p.src = u; }); reels.set(url, p); return p;
   }
