@@ -5,7 +5,7 @@ const cams = (() => {
   const LOUD = .02, HOLD = 1200, tiles = new Map(), theirs = new Map(), sent = new Set();
   let link = null, mine = null, muted = false, busy = false, tell = null, seen = '', ears = null, timer = 0;
   function sync(o) {                      // at every picture: o has link, me, tell and all = [{ peer, name, hue, cam }]
-    if (o.link !== link) { link = o.link; link?.onStream((peer, stream) => { theirs.set(peer, stream); seen = ''; }); } tell = o.tell;
+    if (o.link !== link) { link = o.link; theirs.clear(); link?.onStream((peer, stream) => { theirs.set(peer, stream); seen = ''; }); } tell = o.tell;
     if (mine) { for (const p of o.all) if (p.peer !== o.me && !sent.has(p.peer)) { sent.add(p.peer); link.send(mine, p.peer); } for (const id of sent) if (!o.all.some(p => p.peer === id)) { sent.delete(id); link.stop(mine, id); } }
     const key = JSON.stringify([o.all, !!link, !!mine, muted, busy, [...theirs].map(([k, s]) => [k, s.id])]); if (key === seen) return; seen = key;
     const now = o.all.flatMap(p => { const s = p.peer === o.me ? mine : p.cam ? theirs.get(p.peer) : null; return s ? [{ ...p, own: p.peer === o.me, quiet: p.peer === o.me ? muted : p.cam === 2, s }] : []; });
