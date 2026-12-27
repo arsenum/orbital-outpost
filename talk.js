@@ -58,17 +58,20 @@ body.talking #cast{display:none}#task{pointer-events:auto;min-height:44px;paddin
   let mind = null, waking = null, vecs = null;               // the language model and the example questions, loaded when the player first opens the window
   const bytes = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s.trim()); const t = atob(s.trim()), b = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); return b; };
   const unzip = b => b[0] === 31 && b[1] === 139 ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer().then(a => new Uint8Array(a)) : b;      // tools/release.js of the game packs the model to save room
+  const known = new Set();                 // examples of questions nobody can answer, which a pack in this copy of the game does answer ("how do birds fly")
   async function ownVectors() {            // a pack with many questions brings their numbers along (`vectors`: a file like examples.txt, in the order of its `asks`), because reading thousands of questions here would take minutes
     let at = 0; for (const p of PACKS) { const n = (p.asks || []).reduce((n, a) => n + (a.asks || []).length, 0), from = at; at += n; if (!p.vectors || !n) continue;
       try { const r = await fetch(`packs/${p.id}/${p.vectors}`); if (!r.ok) throw new Error(r.status); const b = new Int8Array((await unzip(bytes(await r.text()))).buffer); if (b.length !== n * 384) throw new Error(`${b.length / 384} instead of ${n} questions`); for (let i = 0; i < n; i++) { const v = Float32Array.from(b.subarray(i * 384, i * 384 + 384)), l = Math.hypot(...v) || 1; EXTRA[from + i][2] = v.map(x => x / l); } }
       catch (e) { console.warn(`Ask the crew: no answers from ${p.id}, ${e.message}`); for (let i = 0; i < n; i++) EXTRA[from + i][2] = new Float32Array(384); } }
+    known.clear(); const own = EXTRA.filter(x => x[3] && x[2]); if (!own.length) return; let t = performance.now();
+    for (const [i, [id]] of DATA.examples.entries()) { if (id !== 'none') continue; const v = Float32Array.from(vecs.subarray(i * 384, i * 384 + 384)), l = Math.hypot(...v) || 1; if (own.some(x => { let d = 0; for (let k = 0; k < 384; k++) d += v[k] * x[2][k]; return d / l >= .8; })) known.add(i); if (performance.now() - t > 12) { await new Promise(r => setTimeout(r)); t = performance.now(); } }
   }
   const wake = () => waking ||= (t0 => Promise.all(['meaning.txt', 'examples.txt'].map(f => fetch(f).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.text(); }).then(bytes).then(unzip))).then(async ([a, b]) => { const m = Meaning(a.buffer); vecs = new Int8Array(b.buffer); await ownVectors(); for (const x of EXTRA) if (!x[2]) { x[2] = m.read(x[1]); await new Promise(r => setTimeout(r)); } mind = m; console.info(`Ask the crew: model ready in ${Math.round(performance.now() - t0)} ms`); }).catch(e => { waking = null; console.warn('The crew matches words only: ' + e.message); }))(performance.now());
   const plain = s => s.toLowerCase().replace(/['’]/g, '').match(/[a-z0-9]+/g) || [], stem = w => w.length > 4 ? w.replace(/(ing|ers|er|ies|es|ed|s)$/, '') : w.replace(/s$/, '');
   const count = {}; for (const [, q] of DATA.examples) for (const w of new Set(plain(q).map(stem))) count[w] = (count[w] || 0) + 1;
   const bag = s => { const v = {}; let n = 0; for (const w of plain(s).map(stem)) v[w] = Math.log((DATA.examples.length + 1) / ((count[w] || 0) + .5)); for (const k in v) n += v[k] ** 2; for (const k in v) v[k] /= Math.sqrt(n) || 1; return v; };
   function rank(text) {                    // every answer with how well it fits, best first; what is going on in the battle tips the scale a little
-    const s = {}, near = (id, v) => { if (!(s[id] >= v)) s[id] = v; }; if (mind) { const e = mind.read(text); DATA.examples.forEach(([id], i) => { let d = 0, n = 0; for (let k = 0, o = i * 384; k < 384; k++, o++) { d += e[k] * vecs[o]; n += vecs[o] * vecs[o]; } near(id, d / Math.sqrt(n)); }); for (const [id, , v, less = 0] of EXTRA) { let d = 0; for (let k = 0; k < 384; k++) d += e[k] * v[k]; near(id, d - less); } }
+    const s = {}, near = (id, v) => { if (!(s[id] >= v)) s[id] = v; }; if (mind) { const e = mind.read(text); DATA.examples.forEach(([id], i) => { if (known.has(i)) return; let d = 0, n = 0; for (let k = 0, o = i * 384; k < 384; k++, o++) { d += e[k] * vecs[o]; n += vecs[o] * vecs[o]; } near(id, d / Math.sqrt(n)); }); for (const [id, , v, less = 0] of EXTRA) { let d = 0; for (let k = 0; k < 384; k++) d += e[k] * v[k]; near(id, d - less); } }
     else { const v = bag(text); for (const [id, q, , less = 0] of [...DATA.examples, ...EXTRA]) { const u = bag(q); let d = 0; for (const k in v) if (u[k]) d += v[k] * u[k]; near(id, d - less); } }
     if (mode === 'play') { const next = new Set((waveList(g.wave + 1, g.q) || []).concat(waveList(g.wave, g.q) || []).map(w => w[0])); for (const id in s) { const [t, k] = (ANSWERS[id]?.card || '').split(':'); if ((t === 'foe' && next.has(k)) || (t === 'tower' && sel?.k === k)) s[id] += .03; } }
     return Object.entries(s).filter(([id]) => id === 'none' || !(ANSWERS[id]?.card || '').startsWith('tower:') || TOWERS[ANSWERS[id].card.slice(6)]).sort((a, b) => b[1] - a[1]);
@@ -80,7 +83,7 @@ body.talking #cast{display:none}#task{pointer-events:auto;min-height:44px;paddin
     return [null, text];
   }
   function understand(text) {
-    const t = plain(text).join(' '); if (!t) return ['unheard']; if (TROUBLE.test(t)) return ['grownup']; if (secret(text)) return ['private']; const told = toldOf(text); if (told) return ['told', told];
+    const t = plain(text).join(' '); if (!t) return ['unheard']; if (TROUBLE.test(t)) return ['grownup']; if (secret(text)) return ['private']; const told = toldOf(text); if (told) return ['told', told]; if (/^how (do|does|would|can) (you|i|we|one) (spell|write)\b/.test(t)) return ['nofit'];
     const list = rank(text), low = mind ? .55 : .42, [id, s] = list.find(([k, v]) => k !== 'grownup' || v >= .62) || ['none', 0]; return [id === 'none' || s < low || (id === 'whale' && !(mode === 'play' && g.guest)) ? 'nofit' : id, list, s];
   }
 
