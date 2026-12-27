@@ -237,12 +237,14 @@ function sell(g, t) { g.coins += sellFor(t); g.towers.splice(g.towers.indexOf(t)
 const earlyBonus = g => busy(g) ? 10 + g.wave : 0;
 // A wave gathers far out in space, in line with the start of the flight path. When it is called, each one accelerates and brakes just in time for its turn.
 const TRIP = { scout: 2.3, comet: 2, fighter: 2.1, tank: 3, carrier: 3.6, boss: 4.2, rock: 3.2, ice: 3.2 }, FAR = [30, 52];
+// Now and then an enemy of a wave is made of gold and pays far more. What enemies send out or break into is never gold, so nobody can farm it.
+const GOLD = { chance: .0375, pay: 750 }, payOf = f => f.gold ? GOLD.pay : FOES[f.k].pay;
 const muster = (g, n) => seeded(g, 'wave' + n, () => gatherUp(g, n));
 function gatherUp(g, n) {
   const mul = hullOf(g, n), list = []; let start = 0;
   for (const [k, c, gap] of waveList(n, g.q)) { for (let i = 0; i < c; i++) list.push({ at: Math.max(0, start + (i + (c > 1 ? (dice() - .5) * .8 : 0)) * gap), k }); start += Math.min(c * gap * .6, 7) + .6; }
   list.sort((a, b) => a.at - b.at); const wide = Math.min(7, Math.ceil(Math.sqrt(list.length * 1.6)));
-  list.forEach((q, i) => { q.f = spawn(g, q.k, FOES[q.k].hp * mul, 0); q.f.id = `${n.toString(36)}.${i.toString(36)}`; q.f.nth = i; const w = () => (dice() - .5) * .7, c = i % wide - (wide - 1) / 2, big = q.k === 'boss' || q.k === 'carrier'; q.spot = [(c + w()) * 1.7, (Math.floor(i / wide) % 3 - 1 + w()) * 1.3 + (big ? 1.6 : 0), Math.abs(c) * .9 + Math.floor(i / wide) * 1.9 + w()]; });
+  list.forEach((q, i) => { q.f = spawn(g, q.k, FOES[q.k].hp * mul, 0); q.f.id = `${n.toString(36)}.${i.toString(36)}`; q.f.nth = i; if (dice() < GOLD.chance) q.f.gold = true; const w = () => (dice() - .5) * .7, c = i % wide - (wide - 1) / 2, big = q.k === 'boss' || q.k === 'carrier'; q.spot = [(c + w()) * 1.7, (Math.floor(i / wide) % 3 - 1 + w()) * 1.3 + (big ? 1.6 : 0), Math.abs(c) * .9 + Math.floor(i / wide) * 1.9 + w()]; });
   return { n, list, away: 1 };
 }
 function approach(g, w) {                // moves those who are not in the battle yet: the next wave, or what is still on its way of this one
@@ -275,7 +277,7 @@ function hurt(g, f, dmg, pierce) {
   if (f.hp > 0) return;
   if (b.split) for (let i = 0; i < b.split[1]; i++) g.born.push(named3(spawn(g, b.split[0], FOES[b.split[0]].hp * f.max / b.hp, f.d + (i - 1) * .45, f), f, 's', i));
   if (b.crew) b.crew.forEach((k, i) => g.born.push(named3(spawn(g, k, FOES[k].hp * f.max / b.hp, f.d + (i - 1.5) * .4, f), f, 'c', i)));
-  g.coins += b.pay; g.ev.push({ e: 'pop', x: f.x, y: f.y, z: f.z, dx: f.dx, dy: f.dy, dz: f.dz, d: f.d, k: f.k, pay: b.pay });
+  const pay = payOf(f); if (f.gold) g.gilt = (g.gilt || 0) + 1; g.coins += pay; g.ev.push({ e: 'pop', x: f.x, y: f.y, z: f.z, dx: f.dx, dy: f.dy, dz: f.dz, d: f.d, k: f.k, pay, gold: f.gold });
 }
 // The brainwasher: holds one enemy in its beam for a moment, and that enemy changes sides for good, motherships too. It hunts the others and rams them until its hull is used up,
 // and between waves it circles where the next wave comes in. A mothership takes longer to turn. When its hull is gone, its crew gets away in four ships and stays on our side.
@@ -286,7 +288,7 @@ function enlist(g, f, fury) {
 }
 function sway(g, t, f, s) {
   if (g.remote) return;
-  const pay = FOES[f.k].pay; enlist(g, f, s.fury); g.coins += pay; t.won = (t.won || 0) + 1; g.ev.push({ e: 'sway', k: f.k, x: f.x, y: f.y, z: f.z, pay, t });
+  const pay = payOf(f), gold = f.gold; f.gold = false; enlist(g, f, s.fury); g.coins += pay; t.won = (t.won || 0) + 1; g.ev.push({ e: 'sway', k: f.k, x: f.x, y: f.y, z: f.z, pay, gold, t });
 }
 function obey(g, dt) {                   // everyone who changed sides: hunt what is near, go after what got past, otherwise wait for the next wave
   const fled = []; let last = null; for (const f of g.foes) if (f.hp > 0 && !f.ours && f.d > .8 && (!last || f.d > last.d)) last = f;
@@ -408,11 +410,12 @@ function launchRocket(g) {
   const u = { f: rocketTarget(g), d: g.len, v: .5, x: p.x, y: p.y + .5, z: p.z, ax: (q.x - p.x) / l, ay: .7, az: (q.z - p.z) / l, off: { x: 0, y: .5, z: 0 }, w: Math.random() * 6 };
   g.rockets.push(u); g.ev.push({ e: 'heavy', x: u.x, y: u.y, z: u.z }); return u;
 }
+function comeHome(g, u) { u.done = true; g.spent--; g.lives = Math.min(20, g.lives + 1); const p = at(g, g.len); g.ev.push({ e: 'mend', x: p.x, y: p.y, z: p.z }); }
 function flyRockets(g, dt) {
   for (const u of g.rockets) {
     u.v = Math.min(HEAVY.speed, u.v + dt * 3.4); if (!u.f || u.f.hp <= 0 || u.f.ours) { u.f = rocketTarget(g, u.lock ? Infinity : u.d + .3); if (u.lock) { const p = at(g, u.d); u.off = { x: u.x - p.x, y: u.y - p.y, z: u.z - p.z }; u.lock = false; } }
     const f = u.f, was = { x: u.x, y: u.y, z: u.z };
-    if (!f && (u.d < .8 || (!g.foes.length && !g.born.length && !g.queue.length))) { u.done = true; g.spent--; g.lives = Math.min(20, g.lives + 1); const p = at(g, g.len); g.ev.push({ e: 'mend', x: p.x, y: p.y, z: p.z }); continue; }      // nobody left to hit: the cell comes back
+    if (!f && (u.d < .8 || (!g.foes.length && !g.born.length && !g.queue.length))) { comeHome(g, u); continue; }      // nobody left to hit: the cell comes back
     if (f && !u.lock && (dist(f, u) < 2.4 || f.d > u.d + .3)) u.lock = true;
     if (u.lock) {
       const l = dist(f, u) || 1, k = Math.min(1, dt * 7), go = Math.min(l, u.v * dt); u.ax += ((f.x - u.x) / l - u.ax) * k; u.ay += ((f.y - u.y) / l - u.ay) * k; u.az += ((f.z - u.z) / l - u.az) * k;
@@ -577,6 +580,7 @@ function step(g, dt) {
   if (g.guest) listen(g, dt);
   if (g.remote) return;
   if (g.lives <= 0) { g.over = true; g.ev.push({ e: 'lose' }); return; }
+  if (!busy(g) && g.rockets.length) { g.rockets.forEach(u => comeHome(g, u)); g.rockets = []; }      // before the wave is counted, so the stars, the end text and the saved game have the cells of rockets that found nobody
   if (!busy(g) && g.owed) { g.coins += g.owed; g.cleared = [g.wave, g.owed]; g.ev.push({ e: 'clear', pay: g.owed }); g.owed = 0; if (g.wave >= g.total && !g.won) { g.won = true; g.ev.push({ e: 'win' }); } }
 }
 function reach(g, k, i) {                // how much of the path a tower on asteroid i can hit

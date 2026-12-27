@@ -2,6 +2,7 @@
 // How it works: every player runs the whole battle, and one of them (the lead) decides. Six times a second the lead sends the state of the battle, and the others bring theirs in line with it.
 // What a player does happens on their own screen at once and goes to the lead as a request with a number. The lead carries it out or not, and answers with the last number it has seen.
 // When the lead leaves, puts the game away or loses the connection, the player who has been here longest goes on from where the battle is.
+// A capital letter in front of a ship's name means that it is made of gold.
 // The connection is the `room` capability of a claude.ai page. Anything with the same join(name), presence(patch) and peers() can take its place: put a function that returns it in window.orbitRoom.
 const team = (() => {
   const MOST = 4, EVERY = 1000 / 6, ROOM = 3500, QUIET = 1500, GONE = 4000, COLORS = ['#ff9a4a', '#5cc8ff', '#8be36b', '#e08bff'], FK = Object.keys(FOES), KIND = 'abcdefghijklmnopqrstuvwxyz', b36 = n => Math.max(0, Math.round(n)).toString(36), un36 = s => parseInt(s, 36);
@@ -19,13 +20,13 @@ const team = (() => {
   // ---------- The state of the battle, as short text ----------
   const padText = () => g.rt.rocks.flatMap((r, i) => r.made && !r.gone ? [[i, r.x.toFixed(3), r.y.toFixed(3), r.z.toFixed(3)].join(':')] : r.gone ? [i + ''] : []).join(' ');
   function report(off) {
-    const who = [...new Set(g.towers.map(t => t.by || ''))], foe = (f, i) => `${KIND[FK.indexOf(f.k)]}${f.id}:${b36(f.d * 50)}:${b36(Math.ceil(f.hp))}`;
+    const who = [...new Set(g.towers.map(t => t.by || ''))], foe = f => `${f.gold ? KIND[FK.indexOf(f.k)].toUpperCase() : KIND[FK.indexOf(f.k)]}${f.id}:${b36(f.d * 50)}:${b36(Math.ceil(f.hp))}`;
     const s = { term, round, code, m: g.m, t: +g.t.toFixed(3), at: +(g.calledAt || 0).toFixed(3), w: g.wave, left: g.queue.length, c: Math.floor(g.coins), l: g.lives, eta: g.eta > 0 ? +g.eta.toFixed(1) : null, hunt: g.hunt === 'nearest' ? 1 : 0, sp: speed, ps: paused ? 1 : 0, won: g.won ? 1 : 0, over: g.over ? 1 : 0, owed: g.owed, clr: g.cleared || [0, 0], rk: g.launched || 0, sold: g.sold || 0, pads: padText(), who, off: off ? 1 : 0, acks,
       tw: g.towers.map(t => [KINDS.indexOf(t.k), t.rock, t.l, t.aim, t.sp || 0, who.indexOf(t.by || ''), t.spent, Math.max(0, Math.round((t.frozen || 0) * 10)), t.k === 'layer' ? g.mines.filter(o => o.home === t).length : 0].join('.')).join(' '), my: g.turned.map(foe).join(' '), cut: -1, f: '' };
     let left = ROOM - JSON.stringify(s).length; const list = g.foes.filter(f => f.hp > 0).sort((a, b) => b.d - a.d), out = [];      // in a very big battle the ones farthest from the station are left out, and `cut` says from where on
     for (const f of list) { const q = foe(f); if ((left -= q.length + 1) < 0) { s.cut = +f.d.toFixed(2); break; } out.push(q); } s.f = out.join(' '); return s;
   }
-  const readFoes = (s, most) => String(s || '').split(' ').filter(Boolean).slice(0, most).flatMap(q => { const [a, d, hp] = q.split(':'), k = FK[KIND.indexOf(a[0])], id = a.slice(1), n = un36(id); return k && /^[0-9a-z]+\.[0-9a-z]+$/.test(id) && n >= 0 && un36(d) >= 0 && un36(hp) >= 0 ? [{ k, id, n, d: Math.min(g.len, un36(d) / 50), hp: un36(hp) }] : []; });
+  const readFoes = (s, most) => String(s || '').split(' ').filter(Boolean).slice(0, most).flatMap(q => { const [a, d, hp] = q.split(':'), k = FK[KIND.indexOf(a[0].toLowerCase())], gold = a[0] !== a[0].toLowerCase(), id = a.slice(1), n = un36(id); return k && /^[0-9a-z]+\.[0-9a-z]+$/.test(id) && n >= 0 && un36(d) >= 0 && un36(hp) >= 0 ? [{ k, id, n, gold, d: Math.min(g.len, un36(d) / 50), hp: un36(hp) }] : []; });
 
   // ---------- Following the lead ----------
   function open(s) { begin(s.m); g.remote = true; g.seed = `${code}-${s.round}`; g.t = s.t; round = s.round; eye.d = fit.d; fresh = true; pace = 1; asks = []; tell(room, { asks }); }
@@ -45,18 +46,18 @@ const team = (() => {
     // ships and rocks
     const mine3 = new Map(g.foes.concat(g.born).map(f => [f.id, f])), alive = new Set(), ours = new Map(g.turned.map(u => [u.id, u])), kept = new Set();
     for (const q of readFoes(s.my, ALLIES + 8)) {
-      let u = ours.get(q.id); kept.add(q.id); if (!u) { u = mine3.get(q.id) || stash.get(q.id) || make(q); enlist(g, u, 1); if (!fresh) g.ev.push({ e: 'sway', k: u.k, x: u.x, y: u.y, z: u.z, pay: FOES[u.k].pay }); } u.hp = q.hp; u.max = Math.max(u.max, q.hp);
+      let u = ours.get(q.id); kept.add(q.id); if (!u) { u = mine3.get(q.id) || stash.get(q.id) || make(q); const pay = payOf(u), gold = u.gold; u.gold = false; enlist(g, u, 1); if (!fresh) g.ev.push({ e: 'sway', k: u.k, x: u.x, y: u.y, z: u.z, pay, gold }); } u.hp = q.hp; u.max = Math.max(u.max, q.hp);
     }
     g.turned = g.turned.filter(u => { if (kept.has(u.id)) return true; g.ev.push({ e: 'splat', k: 'mind', boss: u.k === 'boss', icy: FOES[u.k].icy, x: u.x, y: u.y, z: u.z, r: FOES[u.k].r * 1.6 }); return false; });
     for (const q of readFoes(s.f, 600)) {
       alive.add(q.id); let f = mine3.get(q.id); if (f?.ours) continue;
       if (!f) { f = stash.get(q.id); if (f) { f.d = q.d; put3(g, f); } else { const at3 = q.id.search(/[smc]\d+$/), from = at3 > 0 ? mine3.get(q.id.slice(0, at3)) : null; f = make(q, from); if (from && q.id[at3] === 'm') g.ev.push({ e: 'launch', x: from.x, y: from.y, z: from.z }); } g.foes.push(f); }
-      const far = q.d - f.d; f.d += Math.abs(far) > 1.2 ? far : far * .35; f.hp = Math.max(.5, q.hp); f.max = Math.max(f.max, q.hp);
+      const far = q.d - f.d; f.d += Math.abs(far) > 1.2 ? far : far * .35; f.gold = q.gold; f.hp = Math.max(.5, q.hp); f.max = Math.max(f.max, q.hp);
     }
     const total = waveList(Math.max(1, s.w)).reduce((n, q) => n + q[1], 0);
     g.foes = g.foes.filter(f => {
       if (f.ours) return false; if (alive.has(f.id) || f.d < s.cut + .6 && s.cut >= 0 || (un36(f.id) === s.w && f.nth >= total - s.left)) return true;      // the last one: it got here before it did in the lead's game
-      if (!fresh) g.ev.push(f.d > g.len - 1 && s.l < g.lives ? { e: 'bite', k: f.k, x: f.x, y: f.y, z: f.z } : { e: 'pop', x: f.x, y: f.y, z: f.z, dx: f.dx, dy: f.dy, dz: f.dz, d: f.d, k: f.k, pay: FOES[f.k].pay }); f.hp = 0; return false;
+      if (!fresh) g.ev.push(f.d > g.len - 1 && s.l < g.lives ? { e: 'bite', k: f.k, x: f.x, y: f.y, z: f.z } : { e: 'pop', x: f.x, y: f.y, z: f.z, dx: f.dx, dy: f.dy, dz: f.dz, d: f.d, k: f.k, pay: payOf(f), gold: f.gold }); f.hp = 0; return false;
     });
     // asteroids and platforms first, then the towers on them
     if (padText() !== s.pads) {

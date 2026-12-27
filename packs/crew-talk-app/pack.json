@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "crew-talk-app",
- "version": 6,
+ "version": 8,
  "title": "More crew talk",
  "about": "More of the crew answering each other, only in the iPad app.",
  "comments": {
@@ -13374,6 +13374,1098 @@
       "clip": "scene-pd3-71b",
       "who": "claudia",
       "words": "I have never been wrong in public before."
+     }
+    ]
+   },
+   {
+    "clip": "scene-rk-1a",
+    "who": "marsh",
+    "words": "That rocket cost us a piece of our own core.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "rocket",
+    "then": [
+     {
+      "clip": "scene-rk-1b",
+      "who": "claudia",
+      "words": "The bravest things are never free, Commander."
+     }
+    ]
+   },
+   {
+    "clip": "scene-rk-2a",
+    "who": "pip",
+    "words": "Can Pip ride on the next rocket?",
+    "with": [
+     "pip",
+     "tam"
+    ],
+    "needs": "rocket",
+    "then": [
+     {
+      "clip": "scene-rk-2b",
+      "who": "tam",
+      "words": "It only goes one way, buddy."
+     }
+    ]
+   },
+   {
+    "clip": "scene-rk-3a",
+    "who": "claudia",
+    "words": "Nobody was on board. I checked three times.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "rocket",
+    "then": [
+     {
+      "clip": "scene-rk-3b",
+      "who": "marsh",
+      "words": "I know. So did I."
+     }
+    ]
+   },
+   {
+    "clip": "scene-rk-4a",
+    "who": "tam",
+    "words": "I wrote my name on that rocket.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "needs": "rocket",
+    "then": [
+     {
+      "clip": "scene-rk-4b",
+      "who": "marsh",
+      "words": "Who's ever going to read it?"
+     },
+     {
+      "clip": "scene-rk-4c",
+      "who": "tam",
+      "words": "Somebody did, boss. For about a second."
+     }
+    ]
+   },
+   {
+    "clip": "scene-rk-5a",
+    "who": "marsh",
+    "words": "When would you launch one, Claudia?",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "rocket",
+    "then": [
+     {
+      "clip": "scene-rk-5b",
+      "who": "claudia",
+      "words": "When keeping the cell would cost us more than spending it."
+     }
+    ]
+   },
+   {
+    "clip": "scene-rk-6a",
+    "who": "pip",
+    "words": "Pip waved goodbye to the rocket!",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "needs": "rocket",
+    "then": [
+     {
+      "clip": "scene-rk-6b",
+      "who": "claudia",
+      "words": "That was kind. It had a very short career."
+     }
+    ]
+   },
+   {
+    "clip": "scene-rk-7a",
+    "who": "claudia",
+    "words": "People once crashed a spacecraft into an asteroid.",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "needs": "rocket",
+    "then": [
+     {
+      "clip": "scene-rk-7b",
+      "who": "tam",
+      "words": "Did they do that on purpose?"
+     },
+     {
+      "clip": "scene-rk-7c",
+      "who": "claudia",
+      "words": "Yes. It moved, and everybody cheered."
+     }
+    ]
+   },
+   {
+    "clip": "scene-rm-1a",
+    "who": "tam",
+    "words": "I took the windows out of the rockets.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "needs": "tower:ram",
+    "then": [
+     {
+      "clip": "scene-rm-1b",
+      "who": "marsh",
+      "words": "What did they need windows for?"
+     },
+     {
+      "clip": "scene-rm-1c",
+      "who": "tam",
+      "words": "That's what I said, boss."
+     }
+    ]
+   },
+   {
+    "clip": "scene-rm-2a",
+    "who": "pip",
+    "words": "Do the rockets come home for dinner?",
+    "with": [
+     "pip",
+     "tam"
+    ],
+    "needs": "tower:ram",
+    "then": [
+     {
+      "clip": "scene-rm-2b",
+      "who": "tam",
+      "words": "They're eating out tonight, buddy."
+     }
+    ]
+   },
+   {
+    "clip": "scene-rm-3a",
+    "who": "claudia",
+    "words": "Our rockets fly against the traffic, all the way.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "tower:ram",
+    "then": [
+     {
+      "clip": "scene-rm-3b",
+      "who": "marsh",
+      "words": "So does every good idea."
+     }
+    ]
+   },
+   {
+    "clip": "scene-rm-4a",
+    "who": "marsh",
+    "words": "What's inside one of those rockets?",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "needs": "tower:ram",
+    "then": [
+     {
+      "clip": "scene-rm-4b",
+      "who": "tam",
+      "words": "More rocket, boss."
+     }
+    ]
+   },
+   {
+    "clip": "scene-rm-5a",
+    "who": "claudia",
+    "words": "Tam gives every rocket a number now.",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "needs": "tower:ram",
+    "then": [
+     {
+      "clip": "scene-rm-5b",
+      "who": "tam",
+      "words": "Names made it too hard."
+     }
+    ]
+   },
+   {
+    "clip": "scene-rm-6a",
+    "who": "pip",
+    "words": "Pip is counting down for the rocket!",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "needs": "tower:ram",
+    "then": [
+     {
+      "clip": "scene-rm-6b",
+      "who": "claudia",
+      "words": "You started at nine thousand, Pip."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fr-1a",
+    "who": "pip",
+    "words": "Pip drew a heart in the frost!",
+    "with": [
+     "marsh",
+     "pip"
+    ],
+    "needs": "iced",
+    "then": [
+     {
+      "clip": "scene-fr-1b",
+      "who": "marsh",
+      "words": "Isn't that my tower, Pip?"
+     },
+     {
+      "clip": "scene-fr-1c",
+      "who": "pip",
+      "words": "Now it has a cold heart!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-fr-2a",
+    "who": "tam",
+    "words": "You could see every bolt under that ice.",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "needs": "iced",
+    "then": [
+     {
+      "clip": "scene-fr-2b",
+      "who": "claudia",
+      "words": "It was beautiful. I am sorry, but it was."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fr-3a",
+    "who": "marsh",
+    "words": "Does the ice hurt the tower, Tam?",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "needs": "iced",
+    "then": [
+     {
+      "clip": "scene-fr-3b",
+      "who": "tam",
+      "words": "Only its pride, boss."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fr-4a",
+    "who": "claudia",
+    "words": "Frost likes to grow with six sides.",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "needs": "iced",
+    "then": [
+     {
+      "clip": "scene-fr-4b",
+      "who": "pip",
+      "words": "Pip only has one side! It goes all the way around!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-fr-5a",
+    "who": "tam",
+    "words": "I told that tower to wear a scarf.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "needs": "iced",
+    "then": [
+     {
+      "clip": "scene-fr-5b",
+      "who": "marsh",
+      "words": "And what did it say?"
+     },
+     {
+      "clip": "scene-fr-5c",
+      "who": "tam",
+      "words": "It gave me the cold shoulder."
+     }
+    ]
+   },
+   {
+    "clip": "scene-fr-6a",
+    "who": "claudia",
+    "words": "Cold does not come in. Heat goes out.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "iced",
+    "then": [
+     {
+      "clip": "scene-fr-6b",
+      "who": "marsh",
+      "words": "Then somebody shut the door."
+     }
+    ]
+   },
+   {
+    "clip": "scene-sw-1a",
+    "who": "pip",
+    "words": "The shock wave tickles Pip's feet!",
+    "with": [
+     "pip",
+     "tam"
+    ],
+    "needs": "tower:pulse",
+    "then": [
+     {
+      "clip": "scene-sw-1b",
+      "who": "tam",
+      "words": "But you float, buddy."
+     },
+     {
+      "clip": "scene-sw-1c",
+      "who": "pip",
+      "words": "It tickles where they would be!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-sw-2a",
+    "who": "marsh",
+    "words": "Does it have to hit everybody at once?",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "tower:pulse",
+    "then": [
+     {
+      "clip": "scene-sw-2b",
+      "who": "claudia",
+      "words": "It has never liked waiting in line."
+     }
+    ]
+   },
+   {
+    "clip": "scene-sw-3a",
+    "who": "claudia",
+    "words": "That shock wave is a no, in every direction.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "tower:pulse",
+    "then": [
+     {
+      "clip": "scene-sw-3b",
+      "who": "marsh",
+      "words": "My mother had one of those."
+     }
+    ]
+   },
+   {
+    "clip": "scene-sw-4a",
+    "who": "tam",
+    "words": "My tools jump every time it fires.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "needs": "tower:pulse",
+    "then": [
+     {
+      "clip": "scene-sw-4b",
+      "who": "marsh",
+      "words": "Then put them away, kid."
+     }
+    ]
+   },
+   {
+    "clip": "scene-sw-5a",
+    "who": "pip",
+    "words": "Pip made a shock wave too!",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "needs": "tower:pulse",
+    "then": [
+     {
+      "clip": "scene-sw-5b",
+      "who": "claudia",
+      "words": "That was a hiccup, Pip."
+     }
+    ]
+   },
+   {
+    "clip": "scene-sw-6a",
+    "who": "marsh",
+    "words": "It pushed them right back up the road.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "tower:pulse",
+    "then": [
+     {
+      "clip": "scene-sw-6b",
+      "who": "claudia",
+      "words": "Sometimes a little distance is all you need."
+     }
+    ]
+   },
+   {
+    "clip": "scene-sl-1a",
+    "who": "marsh",
+    "words": "So we're throwing rocks now?",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "tower:sling",
+    "then": [
+     {
+      "clip": "scene-sl-1b",
+      "who": "claudia",
+      "words": "It is the oldest idea we have, Commander."
+     }
+    ]
+   },
+   {
+    "clip": "scene-sl-2a",
+    "who": "claudia",
+    "words": "Gravity bends every rock we throw.",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "needs": "tower:sling",
+    "then": [
+     {
+      "clip": "scene-sl-2b",
+      "who": "tam",
+      "words": "Then how do you aim?"
+     },
+     {
+      "clip": "scene-sl-2c",
+      "who": "claudia",
+      "words": "Slightly wrong, on purpose."
+     }
+    ]
+   },
+   {
+    "clip": "scene-sl-3a",
+    "who": "pip",
+    "words": "Do the rocks like being thrown?",
+    "with": [
+     "pip",
+     "tam"
+    ],
+    "needs": "tower:sling",
+    "then": [
+     {
+      "clip": "scene-sl-3b",
+      "who": "tam",
+      "words": "Nobody's ever sent one back, buddy."
+     }
+    ]
+   },
+   {
+    "clip": "scene-sl-4a",
+    "who": "tam",
+    "words": "I can throw farther than that machine.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "needs": "tower:sling",
+    "then": [
+     {
+      "clip": "scene-sl-4b",
+      "who": "marsh",
+      "words": "With which arm, kid?"
+     },
+     {
+      "clip": "scene-sl-4c",
+      "who": "tam",
+      "words": "The one you're not looking at."
+     }
+    ]
+   },
+   {
+    "clip": "scene-sl-5a",
+    "who": "claudia",
+    "words": "One rock can go straight through several ships.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "tower:sling",
+    "then": [
+     {
+      "clip": "scene-sl-5b",
+      "who": "marsh",
+      "words": "I've had meetings like that."
+     }
+    ]
+   },
+   {
+    "clip": "scene-sl-6a",
+    "who": "pip",
+    "words": "Pip wrote a note on that rock!",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "needs": "tower:sling",
+    "then": [
+     {
+      "clip": "scene-sl-6b",
+      "who": "claudia",
+      "words": "Who is the note for?"
+     },
+     {
+      "clip": "scene-sl-6c",
+      "who": "pip",
+      "words": "For whoever it lands on!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-cf-1a",
+    "who": "marsh",
+    "words": "Are we allowed to make our own asteroids?",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "tower:forge",
+    "then": [
+     {
+      "clip": "scene-cf-1b",
+      "who": "claudia",
+      "words": "Nobody ever wrote a rule against it."
+     }
+    ]
+   },
+   {
+    "clip": "scene-cf-2a",
+    "who": "tam",
+    "words": "What do you need to build a moon?",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "needs": "tower:forge",
+    "then": [
+     {
+      "clip": "scene-cf-2b",
+      "who": "claudia",
+      "words": "Rock, gravity, and a very long afternoon."
+     }
+    ]
+   },
+   {
+    "clip": "scene-cf-3a",
+    "who": "pip",
+    "words": "Can the forge make another Pip?",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "needs": "tower:forge",
+    "then": [
+     {
+      "clip": "scene-cf-3b",
+      "who": "claudia",
+      "words": "The universe is not ready for two."
+     }
+    ]
+   },
+   {
+    "clip": "scene-cf-4a",
+    "who": "claudia",
+    "words": "That forge is making black holes now.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "tower:forge:9",
+    "then": [
+     {
+      "clip": "scene-cf-4b",
+      "who": "marsh",
+      "words": "Does it come with a lid?"
+     }
+    ]
+   },
+   {
+    "clip": "scene-cf-5a",
+    "who": "pip",
+    "words": "The forge made a moon!",
+    "with": [
+     "pip",
+     "tam"
+    ],
+    "needs": "tower:forge:5",
+    "then": [
+     {
+      "clip": "scene-cf-5b",
+      "who": "tam",
+      "words": "Don't get attached, buddy."
+     },
+     {
+      "clip": "scene-cf-5c",
+      "who": "pip",
+      "words": "Pip already gave it a hat!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-cf-6a",
+    "who": "claudia",
+    "words": "Every planet began with a collision.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "tower:forge",
+    "then": [
+     {
+      "clip": "scene-cf-6b",
+      "who": "marsh",
+      "words": "So did most of my friendships."
+     }
+    ]
+   },
+   {
+    "clip": "scene-cf-7a",
+    "who": "tam",
+    "words": "I asked the forge for a snack.",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "needs": "tower:forge",
+    "then": [
+     {
+      "clip": "scene-cf-7b",
+      "who": "claudia",
+      "words": "And what did it give you?"
+     },
+     {
+      "clip": "scene-cf-7c",
+      "who": "tam",
+      "words": "A very small asteroid."
+     }
+    ]
+   },
+   {
+    "clip": "scene-bw-1a",
+    "who": "marsh",
+    "words": "Do they know that they've switched sides?",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "tower:mind",
+    "then": [
+     {
+      "clip": "scene-bw-1b",
+      "who": "claudia",
+      "words": "They think it was their own idea."
+     }
+    ]
+   },
+   {
+    "clip": "scene-bw-2a",
+    "who": "claudia",
+    "words": "I do not enjoy changing minds by force.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "tower:mind",
+    "then": [
+     {
+      "clip": "scene-bw-2b",
+      "who": "marsh",
+      "words": "Then why do we do it?"
+     },
+     {
+      "clip": "scene-bw-2c",
+      "who": "claudia",
+      "words": "Because I enjoy explosions even less."
+     }
+    ]
+   },
+   {
+    "clip": "scene-bw-3a",
+    "who": "pip",
+    "words": "Is Pip's brain washed?",
+    "with": [
+     "pip",
+     "tam"
+    ],
+    "needs": "tower:mind",
+    "then": [
+     {
+      "clip": "scene-bw-3b",
+      "who": "tam",
+      "words": "It could use a rinse, buddy."
+     }
+    ]
+   },
+   {
+    "clip": "scene-bw-4a",
+    "who": "tam",
+    "words": "Do we have to feed the ones we turn?",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "needs": "tower:mind",
+    "then": [
+     {
+      "clip": "scene-bw-4b",
+      "who": "marsh",
+      "words": "You go and ask them, kid."
+     }
+    ]
+   },
+   {
+    "clip": "scene-bw-5a",
+    "who": "claudia",
+    "words": "How would you know if somebody changed your mind?",
+    "with": [
+     "claudia",
+     "tam"
+    ],
+    "needs": "tower:mind",
+    "then": [
+     {
+      "clip": "scene-bw-5b",
+      "who": "tam",
+      "words": "I guess I'd agree with them."
+     }
+    ]
+   },
+   {
+    "clip": "scene-bw-6a",
+    "who": "pip",
+    "words": "Pip made friends with a bad ship!",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "needs": "turned",
+    "then": [
+     {
+      "clip": "scene-bw-6b",
+      "who": "claudia",
+      "words": "That is how bad ships become good ones."
+     }
+    ]
+   },
+   {
+    "clip": "scene-bo-1a",
+    "who": "claudia",
+    "words": "That booster has never fired a single shot.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "tower:boost",
+    "then": [
+     {
+      "clip": "scene-bo-1b",
+      "who": "marsh",
+      "words": "Neither has a good cook."
+     }
+    ]
+   },
+   {
+    "clip": "scene-bo-2a",
+    "who": "pip",
+    "words": "Can Pip sit next to the booster?",
+    "with": [
+     "pip",
+     "tam"
+    ],
+    "needs": "tower:boost",
+    "then": [
+     {
+      "clip": "scene-bo-2b",
+      "who": "tam",
+      "words": "Why, are you feeling slow?"
+     },
+     {
+      "clip": "scene-bo-2c",
+      "who": "pip",
+      "words": "Pip wants to be tall!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-bo-3a",
+    "who": "marsh",
+    "words": "What does it tell the other towers?",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "tower:boost",
+    "then": [
+     {
+      "clip": "scene-bo-3b",
+      "who": "claudia",
+      "words": "That somebody believes in them."
+     }
+    ]
+   },
+   {
+    "clip": "scene-bo-4a",
+    "who": "tam",
+    "words": "I stood by the booster and fixed three pumps.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "needs": "tower:boost",
+    "then": [
+     {
+      "clip": "scene-bo-4b",
+      "who": "marsh",
+      "words": "How many were broken?"
+     },
+     {
+      "clip": "scene-bo-4c",
+      "who": "tam",
+      "words": "Just the one, boss."
+     }
+    ]
+   },
+   {
+    "clip": "scene-bo-5a",
+    "who": "claudia",
+    "words": "It makes everyone near it better.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "tower:boost",
+    "then": [
+     {
+      "clip": "scene-bo-5b",
+      "who": "marsh",
+      "words": "Are you talking about me?"
+     },
+     {
+      "clip": "scene-bo-5c",
+      "who": "claudia",
+      "words": "I was talking about Pip."
+     }
+    ]
+   },
+   {
+    "clip": "scene-bo-6a",
+    "who": "pip",
+    "words": "Pip is a booster too! Go, go, go!",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "needs": "tower:boost",
+    "then": [
+     {
+      "clip": "scene-bo-6b",
+      "who": "claudia",
+      "words": "It works. I feel faster already."
+     }
+    ]
+   },
+   {
+    "clip": "scene-gd-1a",
+    "who": "tam",
+    "words": "That ship was solid gold, boss.",
+    "with": [
+     "claudia",
+     "marsh",
+     "tam"
+    ],
+    "needs": "gold",
+    "then": [
+     {
+      "clip": "scene-gd-1b",
+      "who": "marsh",
+      "words": "Who builds a warship out of gold?"
+     },
+     {
+      "clip": "scene-gd-1c",
+      "who": "claudia",
+      "words": "Somebody who has never met us."
+     }
+    ]
+   },
+   {
+    "clip": "scene-gd-2a",
+    "who": "claudia",
+    "words": "A golden ship is a very shiny mistake.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "gold",
+    "then": [
+     {
+      "clip": "scene-gd-2b",
+      "who": "marsh",
+      "words": "I had a car like that."
+     }
+    ]
+   },
+   {
+    "clip": "scene-gd-3a",
+    "who": "pip",
+    "words": "Can Pip be made of gold too?",
+    "with": [
+     "pip",
+     "tam"
+    ],
+    "needs": "gold",
+    "then": [
+     {
+      "clip": "scene-gd-3b",
+      "who": "tam",
+      "words": "You'd be too heavy to float, buddy."
+     },
+     {
+      "clip": "scene-gd-3c",
+      "who": "pip",
+      "words": "Then just one gold button!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-gd-4a",
+    "who": "claudia",
+    "words": "That gold was made when dead stars collided.",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "gold",
+    "then": [
+     {
+      "clip": "scene-gd-4b",
+      "who": "marsh",
+      "words": "And we'll spend it on towers."
+     }
+    ]
+   },
+   {
+    "clip": "scene-gd-5a",
+    "who": "marsh",
+    "words": "All that money for a single ship.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "needs": "gold",
+    "then": [
+     {
+      "clip": "scene-gd-5b",
+      "who": "tam",
+      "words": "That's more than you pay me, boss."
+     },
+     {
+      "clip": "scene-gd-5c",
+      "who": "marsh",
+      "words": "It complained less, too."
+     }
+    ]
+   },
+   {
+    "clip": "scene-gd-6a",
+    "who": "tam",
+    "words": "I saved a tiny piece of that gold.",
+    "with": [
+     "marsh",
+     "tam"
+    ],
+    "needs": "gold",
+    "then": [
+     {
+      "clip": "scene-gd-6b",
+      "who": "marsh",
+      "words": "What did you do with it?"
+     },
+     {
+      "clip": "scene-gd-6c",
+      "who": "tam",
+      "words": "It's my new tooth, boss."
+     }
+    ]
+   },
+   {
+    "clip": "scene-gd-7a",
+    "who": "pip",
+    "words": "The shiny ship made Pip sad.",
+    "with": [
+     "claudia",
+     "pip"
+    ],
+    "needs": "gold",
+    "then": [
+     {
+      "clip": "scene-gd-7b",
+      "who": "claudia",
+      "words": "Why did it make you sad?"
+     },
+     {
+      "clip": "scene-gd-7c",
+      "who": "pip",
+      "words": "Nobody got to wear it!"
+     }
+    ]
+   },
+   {
+    "clip": "scene-gd-8a",
+    "who": "claudia",
+    "words": "Would you chase gold and let the others through?",
+    "with": [
+     "claudia",
+     "marsh"
+    ],
+    "needs": "gold",
+    "then": [
+     {
+      "clip": "scene-gd-8b",
+      "who": "marsh",
+      "words": "Not with people behind me."
+     },
+     {
+      "clip": "scene-gd-8c",
+      "who": "claudia",
+      "words": "That is why you are the commander."
      }
     ]
    }
