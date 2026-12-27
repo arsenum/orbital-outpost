@@ -126,13 +126,15 @@ fn gas(a:f32,r:f32,t:f32)->f32{let s=a-t*2.6/pow(r,1.5);return fbm(vec3f(cos(s)*
     let r = clamp(size * (.55 + .45 * f) * px / a.w * .5, .7, 60.); let s = along * c.x * (r + l * .5) + vec2f(-along.y, along.x) * c.y * r - along * l * .5;
     return vec4f(a.xy + s / res * 2. * a.w, a.z, a.w); }`);
   const tint = wgslFn(`fn dotTint(p:vec4f, q:vec4f, c:vec4f) -> vec3f { let f = clamp(p.w / q.w, 0., 1.); return mix(c.rgb, vec3f(1., .9, .75) * max(c.r, max(c.g, c.b)), pow(f, 6.) * .8) * f * f; }`);
-  const pa = P.toAttribute(), qa = Q.toAttribute(), ca = C.toAttribute(), d1 = L.uv().sub(.5).length().mul(2).oneMinus().max(0);
+  const tip = uniform(0, 'uint'), mine = tip.add(N - 1).sub(instanceIndex).mod(N), live = [P, Q, C].map(b => L.storage(b.value, 'vec4', N).toReadOnly().element(mine));      // the newest spark comes first, so only as many are drawn as can still be alight
+  const pa = live[0], qa = live[1], ca = live[2], d1 = L.uv().sub(.5).length().mul(2).oneMinus().max(0);
   const sparks = cards(N, place({ p: pa, q: qa, size: ca.w, c: L.positionGeometry.xy, m: eyeM, res, px }), vec4(varying(tint({ p: pa, q: qa, c: ca })).mul(d1.mul(d1).mul(.6).add(d1.pow(6).mul(2))), 1), 5);
   // a disc of fine dust circling the main body, faster the closer it is
-  const DUST = few ? 3000 : tablet ? 16000 : N / 4, hub = uniform(new THREE.Vector4()), glow = uniform(new THREE.Color());
+  const DUST = few ? 3000 : tablet ? 9000 : N / 4, hub = uniform(new THREE.Vector4()), glow = uniform(new THREE.Color());
   const h = n => L.hash(instanceIndex.add(n * 7919)), rad = h(1).pow(1.4).mul(9).add(hub.w), ang = h(2).mul(6.28318).add(time.mul(1.5).div(rad.pow(1.5))), at = vec4(hub.xyz.add(vec3(ang.cos().mul(rad), h(3).add(h(4)).sub(1).mul(rad.mul(.045)), ang.sin().mul(rad))), 1), dc = eyeM.mul(at);
   const disc = cards(DUST, vec4(dc.xy.add(L.positionGeometry.xy.mul(h(5).pow(6).mul(2.2).add(1)).div(res).mul(dc.w)), dc.zw), vec4(varying(glow.mul(h(6).pow(4).mul(.4).add(.03)).mul(rad.sub(hub.w).mul(1.2).min(1))).mul(d1.mul(2).min(1)), 1), 3);
-  let n = 0, start = 0; const A = [nP, nQ, nC].map(b => b.value.array);
+  let n = 0, start = 0, age = 0, longest = 0, lit3 = 0; const waves = [];      // waves: how many sparks came with each picture, and when the last of them goes out
+  const A = [nP, nQ, nC].map(b => b.value.array);
   return {
     shader: (name, p) => build(name, CODE[name], p, [NOISE, RAYLIB]),
     cook: (body, i) => build('cook' + i, `let vUv=suv;let d=dirOf(vUv);var c=vec3f(0.);${G(body)} return vec4f(c,1.);`, { depthTest: false, depthWrite: false }, [NOISE], { suv: 1 }),
@@ -166,12 +168,13 @@ fn gas(a:f32,r:f32,t:f32)->f32{let s=a-t*2.6/pow(r,1.5);return fbm(vec3f(cos(s)*
     },
     depth() { const m = new THREE.NodeMaterial(); m.fragmentNode = vec4(vec3(L.positionView.z.negate().div(100)), 1); return m; },
     stars, objects: [sparks, disc], COPIES,
-    emit(x, y, z, vx, vy, vz, r, g2, b, life, size) { if (n >= SPAWN) return; const i = n++ * 4; A[0].set([x, y, z, 0], i); A[1].set([vx, vy, vz, life], i); A[2].set([r, g2, b, size], i); },
+    emit(x, y, z, vx, vy, vz, r, g2, b, life, size) { if (n >= SPAWN) return; if (life > longest) longest = life; const i = n++ * 4; A[0].set([x, y, z, 0], i); A[1].set([vx, vy, vz, life], i); A[2].set([r, g2, b, size], i); },
     system(m) { m.bodies.forEach((b, i) => pulls[i].value.set(b.x, b.y, b.z, m.sky === 'hole' ? 9 : b.r * 1.1)); if (m.bodies.length < 2) pulls[1].value.set(0, 0, 0, 0); const b = m.bodies[0]; hub.value.set(b.x, b.y, b.z, m.sky === 'giant' ? 3.2 : m.sky === 'hole' ? 3 : b.r + .5); glow.value.set(m.neon).lerp(new THREE.Color('#ffffff'), .45); },
     run(step, clock2, scale) {
       res.value.set(cv.width, cv.height); px.value = scale; time.value = clock2; dt.value = step; salt.value = Math.random() * 1000;
-      if (n) { for (const b of [nP, nQ, nC]) b.value.needsUpdate = true; head.value = start; count.value = n; gl.compute(spawn); start = (start + n * COPIES) % N; n = 0; }
-      if (step > 0) gl.compute(move);
+      if (n) { for (const b of [nP, nQ, nC]) b.value.needsUpdate = true; head.value = start; count.value = n; gl.compute(spawn); start = (start + n * COPIES) % N; waves.push([n * COPIES, age + longest * 1.62]); lit3 += n * COPIES; n = longest = 0; }
+      age += step; while (waves.length && waves[0][1] < age) lit3 -= waves.shift()[0]; tip.value = start; sparks.count = Math.min(N, lit3); sparks.visible = lit3 > 0;
+      if (step > 0 && lit3) gl.compute(move);
     },
   };
 })();

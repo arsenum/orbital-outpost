@@ -290,7 +290,7 @@ function pose(m, u, x, y, z, run, sway = 0) {
 const X1 = V(), Y1 = V(), Z1 = V(); function heading(m, x, y, z, roll = 0) { X1.set(x, y, z).normalize(); Z1.crossVectors(X1, up3).normalize(); Y1.crossVectors(Z1, X1); if (roll) { const c = Math.cos(roll), s = Math.sin(roll), a = Y1.clone(); Y1.multiplyScalar(c).addScaledVector(Z1, s); Z1.multiplyScalar(c).addScaledVector(a, -s); } return m.makeBasis(X1, Y1, Z1); }
 function label(x, y, z, s, lift3 = 0) { const [a, b, ok] = tag(x, y, z); if (!ok) return; tx.font = '600 13px "Barlow Semi Condensed",sans-serif'; tx.textAlign = 'left'; tx.globalAlpha = .8; tx.strokeStyle = 'rgba(200,220,245,.55)'; tx.lineWidth = 1; tx.beginPath(); tx.moveTo(a, b - lift3); tx.lineTo(a + 14, b - lift3 - 14); tx.lineTo(a + 22, b - lift3 - 14); tx.stroke(); tx.fillStyle = '#dfe8f4'; tx.shadowColor = '#000'; tx.shadowBlur = 5; tx.fillText(s, a + 26, b - lift3 - 10); tx.shadowBlur = 0; tx.globalAlpha = 1; }
 let odd = 0;
-function draw(dt) { if (thrift) { sun.shadow.autoUpdate = false; if (odd++ % 2 === 0) sun.shadow.needsUpdate = true; }      // on a phone the shadows are drawn for every second picture
+function draw(dt) { if (thrift || tablet) { sun.shadow.autoUpdate = false; if (odd++ % 2 === 0) sun.shadow.needsUpdate = true; }      // on a phone or tablet the shadows are drawn for every second picture
   shoot(dt); const h = innerHeight, unitPx = h / (2 * Math.tan(cam.fov * Math.PI / 360)), near = p => unitPx / Math.max(.5, cam.position.distanceTo(p)), run = paused ? 0 : Math.min(dt, .05) * film3.pace, m0 = MAPS[g.m];
   tx.clearRect(0, 0, innerWidth, h); tags.style.opacity = 1 - film3.k; grid.visible = stems.visible = film3.k < .5 && m0.sky !== 'hole'; path.visible = !film3.on && (lineOn || !!holding || !!laying); lineMat.uniforms.pw.value = (holding || laying ? .7 : .24) * (1 - film3.k * .75); dotMat.uniforms.time.value = clock; dotMat.uniforms.px.value = cv.height / (2 * Math.tan(cam.fov * Math.PI / 360)); lineMat.uniforms.time.value = calm ? 0 : clock; lineMat.uniforms.spot.value.w = 0;
   OUTPOST.draw(g.lives, cam.position.distanceTo(station.position)); belt.rotation.y = clock * .004;
@@ -805,7 +805,7 @@ function tick(dt) {
 let thrift = lite;      // thrift: shadows for every second picture
 let slow = 0, seen = 0, drawn = 0, late = 0;                   // drops resolution, then shadow detail, then the film look, on slow devices
 function frame(n) {
-  const dt = Math.min(.1, (n - last) / 1000); last = n; tick(dt); clipTick(dt); mixTick(dt); if (!filmOn) { labels(); draw(dt); } if (++drawn === 120) window.gfxOK = true; requestAnimationFrame(frame);
+  const dt = Math.min(.1, (n - last) / 1000); last = n; tick(dt); clipTick(dt); mixTick(dt); if (!filmOn) { labels(); draw(dt); } if (++drawn === 120) window.gfxOK = true; if (drawn > 40 && drawn < 400 && drawn % 25 === 0) worlds.prepare(); requestAnimationFrame(frame);
   if (dt < .1) slow += dt; if (++seen < 90) return;
   const floor = innerWidth * innerHeight < 6e5 ? 1.5 : 1;      // never below this: a phone that saves power draws 30 frames a second whatever the resolution, and a coarse picture only looks broken
   const ms = slow / seen; late = ms > (tablet && (!thrift || gl.getPixelRatio() > 1.26) ? .0222 : .04) ? late + 1 : 0;      // a tablet reacts below 45 pictures a second, first with steps that hardly show

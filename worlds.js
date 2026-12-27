@@ -19,8 +19,11 @@ const worlds = (() => {
   };
   const AIR = { moon: null, world: [.5, .16, .34], ice: [.3, .75, 1.5], gas: [1.1, .62, .32] };
   let kit = null, warm = 0; const jobs = [], HEAT = { rock: [2.6, .9, .25], comet: [.5, 1.3, 2.4], moon: [2.8, 1, .3], world: [2.8, .5, .5], ice: [.5, 1.5, 2.8], gas: [2.6, 1.3, .5], hole: [3.4, 2.6, 1.7] };
+  const painted = {}, look = k => painted[k] ||= k === 'lava' ? { map: surface((x, y, z) => { const n = 1 - Math.abs(2 * fbm(x * 3, y * 3, z * 3) - 1), k = ease(.55, .95, n); return [mix([70, 26, 16], [255, 236, 190], k)]; })[0] } : LOOK[k]();
+  // Painting them all takes long enough to freeze the picture, so the frame loop asks for one at a time soon after the start. The last step shows everything once, too small to see, which builds the shaders.
+  let shown3 = null; function prepare() { const k = [...Object.keys(LOOK), 'lava'].find(k => !painted[k]); if (k) { look(k); return; } if (!kit) { open(); shown3 = 3; } }
   function open() {
-    const ball3 = new T.SphereGeometry(1, 64, 40), pools = {}; for (const k in LOOK) { const m = new T.MeshStandardMaterial({ metalness: 0, ...LOOK[k]() }); pools[k] = pool(() => mesh(ball3, m)); }
+    const ball3 = new T.SphereGeometry(1, 64, 40), pools = {}; for (const k in LOOK) { const m = new T.MeshStandardMaterial({ metalness: 0, ...look(k) }); pools[k] = pool(() => mesh(ball3, m)); }
     const limb = spot2([[0, 'rgba(255,255,255,0)'], [.7, 'rgba(255,255,255,.3)'], [.76, 'rgba(255,255,255,.55)'], [.8, 'rgba(255,255,255,.2)'], [.88, 'rgba(255,255,255,.05)'], [1, 'rgba(255,255,255,0)']]), edge = spot2([[0, 'rgba(255,255,255,0)'], [.36, 'rgba(255,255,255,0)'], [.4, '#fff'], [.43, 'rgba(255,255,255,.35)'], [.6, 'rgba(255,255,255,.12)'], [1, 'rgba(255,255,255,0)']]);
     const band = (n, draw3) => { const c = document.createElement('canvas'); c.width = n; c.height = n; draw3(c.getContext('2d'), n / 2); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
     const rings = band(256, (q, c) => { for (let r = .62; r < 1; r += .008) { q.strokeStyle = `rgba(205,232,246,${(.12 + R() * .5) * (r > .78 && r < .82 ? .05 : 1)})`; q.lineWidth = c * .009; q.beginPath(); q.arc(c, c, c * r * .99, 0, TAU); q.stroke(); } });
@@ -29,7 +32,7 @@ const worlds = (() => {
     kit = { pools, air: glow(limb), edge: glow(edge), rings: pool(() => new T.Mesh(flat3, new T.MeshBasicMaterial({ map: rings, ...add }))), disc: pool(() => new T.Mesh(flat3, new T.MeshBasicMaterial({ map: disc, color: new T.Color(1.25, 1.05, .95), blending: T.AdditiveBlending, ...add }))), dark: pool(() => new T.Mesh(ball3, new T.MeshBasicMaterial({ color: '#000' }))) };
     kit.slag = pool(() => new T.Mesh(swarm.rock[0].geometry, new T.MeshBasicMaterial({ color: new T.Color(2.4, .62, .12), vertexColors: true, transparent: true, depthWrite: false })));
     kit.swirl = pool(() => new T.Mesh(flat3, new T.MeshBasicMaterial({ map: disc, blending: T.AdditiveBlending, ...add })));
-    const [lava] = surface((x, y, z) => { const n = 1 - Math.abs(2 * fbm(x * 3, y * 3, z * 3) - 1), k = ease(.55, .95, n); return [mix([70, 26, 16], [255, 236, 190], k)]; });
+    const { map: lava } = look('lava');
     kit.melt = pool(() => new T.Mesh(ball3, new T.MeshBasicMaterial({ map: lava, transparent: true, depthWrite: false }))); kit.crumb = pool(() => mesh(swarm.shard[0].geometry, stone)); kit.flake = pool(() => mesh(swarm.chunk[0].geometry, frost)); kit.core = pool(() => mesh(swarm.rock[0].geometry, stone)); kit.berg = pool(() => mesh(swarm.comet[0].geometry, frost));
   }
   // How each thing is made in the cradle. c is its middle, R its size when it is done, k runs from 0 to 1, id keeps two forges from moving alike.
@@ -55,6 +58,7 @@ const worlds = (() => {
   }
   function draw(run) {
     if (!kit) { if (!g.sent.length && !jobs.length) return; open(); }
+    if (shown3 && shown3-- > 0) for (const p of [...Object.values(kit.pools), ...Object.entries(kit).filter(q => q[0] !== 'pools').map(q => q[1])]) { const m = p.next(); m.position.set(0, 0, 0); m.scale.setScalar(1e-4); }
     for (const j of jobs) forging(j); jobs.length = 0;
     for (const u of g.sent) {
       const b = SENDS[u.k]; if (FOES[u.k] && u.k !== 'ice') continue; const grow = u.from ? start(b) + (1 - start(b)) * ease(.12, 1, u.t / 1.2) : 1, r = b.r * grow, turn3 = clock * .35 + u.w;
@@ -87,5 +91,5 @@ const worlds = (() => {
   }
   const bolts = []; function lightning(dt) { for (const b of bolts) { b.t -= dt; if (b.u.hp > 0) lum.strip('arc', b.u, b, .3, [1, 1.7, 4], b.x * 9 + b.t * 40 | 0, 1.2, 1.2); } while (bolts.length && bolts[0].t <= 0) bolts.shift(); }
   function fly(run) { if (run && !calm) for (const u of g.sent) if (u.from) { const c = HEAT[u.k]; for (let i = 0; i < 3; i++) emit(u.x + (R() - .5) * .16, u.y + (R() - .5) * .16, u.z + (R() - .5) * .16, (R() - .5) * .3, (R() - .5) * .3 - .1, (R() - .5) * .3, c[0] * .5, c[1] * .5, c[2] * .5, .7, .09); } }      // the trail of a launch
-  return { draw(run) { lightning(run); fly(run); draw(run); }, see, open, start, forge(j) { jobs.push(j); } };
+  return { prepare, draw(run) { lightning(run); fly(run); draw(run); }, see, open, start, forge(j) { jobs.push(j); } };
 })();
