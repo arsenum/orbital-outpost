@@ -17,7 +17,7 @@
  <div id="tools"><button id="action" title="Shortcut: C">Action cam</button><button id="autoup" class="auto" aria-pressed="false" title="Spends spare credits on upgrades by itself">Auto upgrade off</button><button id="sound">Sound on</button><button id="line" title="Shows or hides the line the enemies follow">Path off</button><button id="tomenu2">Systems</button></div>
 </header>
 <div id="lid"></div><div id="film"><span id="mini"></span><button id="next2"></button><button id="strategy" class="go">Strategy view</button></div>
-<div id="ver">Version from Dec 27, 11:25 AM</div><div id="perf"></div>
+<div id="ver">Version from Dec 27, 12:12 PM</div><div id="perf"></div>
 <div id="hint" role="status"></div>
 <div id="knock" class="panel" role="alertdialog" aria-labelledby="knockt" hidden><b id="knockt"></b><button id="knocky" class="go">Let in</button><button id="knockn">Turn away</button></div>
 <div id="crew3" role="group" aria-label="Players in this battle" hidden></div>
@@ -38,11 +38,11 @@
 <script>
 // Picks WebGPU when this device has it, and the WebGL version otherwise or when the player asks for it.
 (async () => {
-  let pick = null; try { pick = localStorage.getItem('orbit-gfx') } catch {}
-  let gpu = false; try { gpu = pick !== 'webgl' && window.name !== 'orbit-webgl' && !!(await navigator.gpu?.requestAdapter()) } catch {}
-  const fail = why => { if (!gpu || window.gfxOK) return; console.warn('WebGPU did not start: ' + why); try { localStorage.setItem('orbit-gfxwhy', JSON.stringify(new Date().toISOString() + ' ' + why)) } catch {} window.name = 'orbit-webgl'; location.reload(); };   // try once more with WebGL
-  window.gfxFail = fail;
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.body.append(s); });
+  await load('save.js'); await store.ready; const pick = store.get('gfx', null);
+  let gpu = false; try { gpu = pick !== 'webgl' && window.name !== 'orbit-webgl' && !!(await navigator.gpu?.requestAdapter()) } catch {}
+  const fail = why => { if (!gpu || window.gfxOK) return; console.warn('WebGPU did not start: ' + why); store.set('gfxwhy', new Date().toISOString() + ' ' + why); window.name = 'orbit-webgl'; location.reload(); };   // try once more with WebGL
+  window.gfxFail = fail;
   addEventListener('error', e => fail(e.message));
   try { for (const f of [gpu ? 'three.webgpu.min.js' : 'three.min.js', 'sim.js', 'story.js', 'stage.js', 'packs.js', ...(gpu ? ['gpu.js'] : []), 'kit.js', 'models.js', 'station.js', 'sky.js', 'sounds.js', 'sound.js', 'faces.js', 'decode.js', 'call.js', 'clips.js', 'choices.js', 'players.js', 'lore.js', 'films.js', 'learn.js', 'guest.js', 'light.js', 'worlds.js', 'platforms.js', 'meaning.js', 'talk.js', 'cams.js', 'team.js', 'main.js', 'soundlist.js', 'privacy.js']) { await load(f); await window.stageReady; } } catch (e) { fail(e.message); }
 })();
