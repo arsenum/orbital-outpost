@@ -21,6 +21,7 @@ const CrewCall = (() => {
     figure.off{width:0;opacity:0;outline:0;margin-left:-6px}
     #row.solo{display:block}#row.solo figure{width:100%;margin:0;transition:none;filter:none}#row.solo figure:not(.on){display:none}#row.solo figcaption{display:none}
     video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+    video{opacity:.001}      /* not quite hidden: an iPad may not count a fully hidden video's pictures as drawn */
     video.up,canvas.up{opacity:1}
     figcaption{position:absolute;left:0;right:0;bottom:0;padding:10px 6px 3px;font:600 11px/1.2 system-ui,sans-serif;color:#fff;background:linear-gradient(transparent,#000b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     #words{margin:6px 0 0;max-width:calc(var(--big,168px) + 3*var(--small,72px) + 18px);font:500 14px/1.35 system-ui,sans-serif;color:#eef3fa;text-shadow:0 1px 3px #000;background:#080c12b8;padding:6px 10px;border-radius:5px}
@@ -91,7 +92,8 @@ const CrewCall = (() => {
     });
     const drawn = v => new Promise((ok, no) => {          // resolves when the video's first new frame is really on screen
       const t = setTimeout(() => v.readyState > 1 ? ok() : no(new Error('slow')), 7000); v.addEventListener('error', () => { clearTimeout(t); no(new Error('video')); }, { once: true, signal: v.life.signal });
-      if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => { clearTimeout(t); ok(); }); else v.addEventListener('timeupdate', () => { clearTimeout(t); ok(); }, { once: true, signal: v.life.signal });
+      v.requestVideoFrameCallback?.(() => { clearTimeout(t); ok(); });      // some tablets never call this for a video that is still hidden: the clock moving counts too, or the speaker is only heard
+      v.addEventListener('timeupdate', () => { if (v.currentTime > .15) { clearTimeout(t); ok(); } }, { signal: v.life.signal });
     });
 
     function tile(who) {
