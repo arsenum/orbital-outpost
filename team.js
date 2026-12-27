@@ -6,7 +6,7 @@
 // Every battle has a code of five digits, to say aloud or to share: on an open link it stands behind the # in the address, and opening that address, or typing the code, leads to the battle, now or once it starts.
 // Who gets together: a player who starts while somebody sits alone in a battle joins that one. If two started at the same moment, one of them is offered the way to the other.
 // A capital letter in front of a ship's name means that it is made of gold.
-// The connection is the `room` capability of a claude.ai page. Anything with the same join(name), presence(patch) and peers() can take its place: put a function that returns it in window.orbitRoom, as direct.js does.
+// The connection comes from window.orbitRoom, as direct.js sets it up: join(name), presence(patch), peers(), connected(). Without one there is no Together tab.
 const team = (() => {
   const MOST = 4, EVERY = 1000 / 6, ROOM = 3500, QUIET = 1500, GONE = 4000, COLORS = ['#ff9a4a', '#5cc8ff', '#8be36b', '#e08bff'], FK = Object.keys(FOES), SHOWN = 5, CODE = /^\d{5}$/, KIND = 'abcdefghijklmnopqrstuvwxyz', b36 = n => Math.max(0, Math.round(n)).toString(36), un36 = s => parseInt(s, 36);
   let lobby = null, room = null, on = false, lead = false, term = 0, round = 0, code = '', me = '', since = 0;
@@ -242,11 +242,11 @@ const team = (() => {
     if (!on || !room) return; const away = document.hidden; tell(room, { away: away || null }); if (away && lead && mates().length > 1) send(true); else heard = now();
   });
   addEventListener('pagehide', () => { if (on && lead && room) send(true); });
-  (async () => { try { lobby = window.orbitRoom ? await window.orbitRoom() : window.claude?.use ? await window.claude.use('room') : null; } catch (e) { console.warn('Playing together: ' + e.message); } if (lobby && typeof lobby.join !== 'function') lobby = null;
+  (async () => { try { lobby = window.orbitRoom ? await window.orbitRoom() : null; } catch (e) { console.warn('Playing together: ' + e.message); } if (lobby && typeof lobby.join !== 'function') lobby = null;
     if (!lobby) return; while (typeof mode === 'undefined') await new Promise(r => setTimeout(r, 50));      // main.js comes right after this file
     try { own = sessionStorage.getItem('orbit-code') || ''; } catch {} if (!CODE.test(own)) pick(); addEventListener('hashchange', heed);
     if (lobby.direct && CODE.test(opened) && mode === 'menu') { tab = 'team'; menu(); if (opened === own) ours = opened; else join(opened, true); address(); }      // the same page loaded again goes back to its battle, if the others are still in it
     else if (mode === 'menu') store.get('tab', '') === 'team' ? (tab = 'team', menu()) : menuPart();
   })();
-  return { tick, draw, did, host, go, leave, again, maySell, menu: menuPart, get on() { return on; }, get offered() { return !!lobby; }, get waiting() { return waiting(); }, get pace() { return on && !lead ? pace : 1; }, get lead() { return lead; } };
+  return { tick, draw, did, host, go, leave, again, maySell, menu: menuPart, get on() { return on; }, get offered() { return !!lobby; }, get waiting() { return waiting(); }, get pace() { return on && !lead ? pace : 1; }, get lead() { return lead; }, get others() { return on && room ? mates().length - 1 : 0; } };
 })();

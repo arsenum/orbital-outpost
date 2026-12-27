@@ -4,7 +4,8 @@
 // So a friend's code leads to the friend even when the lobby is too full to show everybody. Players' cameras (cams.js) go through the battle's room only.
 // Nothing connects before the Together menu is open, because players who connect directly can see each other's internet address.
 // Everything that comes in was written by a stranger's browser: sizes are limited here, and team.js checks each value before it uses it.
-window.orbitRoom = async () => {
+// Not on a claude.ai page, which blocks it (window.claude is there), not over another connection already set up (tools/team-test.js), and not from a file or inside the iPad app: there the game has no Together tab.
+if (!window.orbitRoom && !window.claude && /^https?:$/.test(location.protocol)) window.orbitRoom = async () => {
   const APP = 'k3w8-orbit-7f2c91', MOST = 4096, PEERS = 60, EVERY = 40, copy = v => JSON.parse(JSON.stringify(v)), rooms = new Map(), gone = new Map();
   let lib = null, sockets = () => ({});
   function make(name) {

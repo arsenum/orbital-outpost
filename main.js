@@ -69,9 +69,9 @@ const stems = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial
 const pads = inst(new T.RingGeometry(.3, .345, 40).rotateX(-Math.PI / 2), 24 + PAD.most, new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending }), false); pads.receiveShadow = false; pads.setColorAt(0, tint);
 let path = null, shades = new T.Group(); scene.add(shades);
 const decks = inst(bake(DECK), PAD.most);
-// The asteroids that towers stand on turn slowly where they are, each at its own pace and not all the same way. Nothing on them moves: towers stay upright and in place. Made platforms stay still.
+// The asteroids that towers stand on turn slowly where they are, each at its own pace, all against the way the planet turns. Nothing on them moves: towers stay upright and in place. Made platforms stay still.
 let turning = [];
-const lie = (r, i) => { const v = (.028 + (i * .618 % 1) * .045) * (i % 3 ? 1 : -1); dummy.position.set(r.x, r.y, r.z); dummy.rotation.set(0, r.turn + (calm ? 0 : clock * v), 0); dummy.scale.setScalar(r.r); dummy.updateMatrix(); };
+const lie = (r, i) => { const v = -(.07 + (i * .618 % 1) * .055); dummy.position.set(r.x, r.y, r.z); dummy.rotation.set(0, r.turn + (calm ? 0 : clock * v), 0); dummy.scale.setScalar(r.r); dummy.updateMatrix(); };
 function turnRocks() { if (calm) return; for (const [q, k, r, i] of turning) { lie(r, i); q.setMatrixAt(k, dummy.matrix); } for (const q of rockMesh) q.instanceMatrix.needsUpdate = true; }
 function setRocks() {                    // the asteroids and platforms that are there now
   const n = [0, 0, 0], drop = [], m = MAPS[g.m]; let c = 0; turning = [];
@@ -821,8 +821,12 @@ function tick(dt) {
 }
 let thrift = lite;      // thrift: shadows for every second picture
 let slow = 0, seen = 0, drawn = 0, late = 0, calm3 = 0, again = 0;                   // drops resolution, then shadow detail, then the film look, on slow devices
+let due = 0;      // at most 60 pictures a second, and 30 behind the menu: a 120 Hz screen would otherwise have the graphics chip draw twice as many
 function frame(n) {
+  if (n < due - 3) return requestAnimationFrame(frame);
+  const step = 1000 / (mode === 'menu' ? 30 : 60); due = Math.max(due + step, n + step - 3);
   const dt = Math.min(.1, (n - last) / 1000); last = n; team.tick(dt); tick(dt); clipTick(dt); mixTick(dt); if (!filmOn) { labels(); draw(dt); } if (++drawn === 120) window.gfxOK = true; if (drawn > 40 && drawn < 400 && drawn % 25 === 0) worlds.prepare(); requestAnimationFrame(frame);
+  if (mode === 'menu') return;      // held at 30 there, which says nothing about how fast the device is
   if (dt < .1) slow += dt; if (++seen < 90) return;
   const floor = innerWidth * innerHeight < 6e5 ? 1.5 : 1;      // never below this: a phone that saves power draws 30 frames a second whatever the resolution, and a coarse picture only looks broken
   const ms = slow / seen; late = ms > (tablet && (!thrift || gl.getPixelRatio() > 1.26) ? .0222 : .04) ? late + 1 : 0;      // a tablet reacts below 45 pictures a second, first with steps that hardly show
