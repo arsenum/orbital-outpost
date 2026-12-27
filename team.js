@@ -4,7 +4,7 @@
 // When the lead leaves, puts the game away or loses the connection, the player who has been here longest goes on from where the battle is.
 // Who gets together: a player who starts while somebody sits alone in a battle joins that one. If two started at the same moment, one of them is offered the way to the other.
 // A capital letter in front of a ship's name means that it is made of gold.
-// The connection is the `room` capability of a claude.ai page. Anything with the same join(name), presence(patch) and peers() can take its place: put a function that returns it in window.orbitRoom.
+// The connection is the `room` capability of a claude.ai page. Anything with the same join(name), presence(patch) and peers() can take its place: put a function that returns it in window.orbitRoom, as direct.js does.
 const team = (() => {
   const MOST = 4, EVERY = 1000 / 6, ROOM = 3500, QUIET = 1500, GONE = 4000, COLORS = ['#ff9a4a', '#5cc8ff', '#8be36b', '#e08bff'], FK = Object.keys(FOES), KIND = 'abcdefghijklmnopqrstuvwxyz', b36 = n => Math.max(0, Math.round(n)).toString(36), un36 = s => parseInt(s, 36);
   let lobby = null, room = null, on = false, lead = false, term = 0, round = 0, code = '', me = '', since = 0;
@@ -170,13 +170,13 @@ const team = (() => {
   function list() {
     const box = $('mates'); if (box.hidden) return; const games = battles();
     const off = cutOff(), more = others(), key = JSON.stringify([games, joining, note, players.now, off, more]); if (key === listed) return; listed = key; const el = (tag3, words, cls) => { const e = document.createElement(tag3); e.textContent = words; if (cls) e.className = cls; return e; }, out = [];
-    out.push(el('h2', off ? 'Not connected to other players' : games.length ? 'Battles you can join' : 'No open battles yet'));
+    out.push(el('h2', off ? lobby.direct ? 'Looking for other players' : 'Not connected to other players' : games.length ? 'Battles you can join' : 'No open battles yet'));
     for (const b of games) { const e = el('button', '', 'open'), t = el('b', text(b.by) ? `${text(b.by)}'s battle` : 'Open battle'), full = b.n >= MOST; t.append(el('small', `${MAPS[b.m].name}, ${b.w ? `wave ${b.w}` : 'about to start'}, ${b.n} of ${MOST} players`)); e.append(t, el('span', full ? 'Full' : 'Join')); e.disabled = full || joining; e.onclick = () => join(b.code); out.push(e); }
-    if (off || !games.length) out.push(el('small', off ? 'This page connects only players who are signed in to Claude and invited to it. You can still play here alone.' : more ? `${more === 1 ? 'One other player has' : more + ' other players have'} this page open. Start a battle and they can join it.` : 'Nobody else is connected right now. This page connects only players who are signed in to Claude and invited to it.')); out.push(el('small', players.now ? `The others will see you as ${text(players.now)}.` : 'Pick a name above if the others should see it.'));
+    if (off || !games.length) out.push(el('small', off ? lobby.direct ? 'Looking for the connection. If this stays, check your internet connection.' : 'This page connects only players who are signed in to Claude and invited to it. You can still play here alone.' : more ? `${more === 1 ? 'One other player has' : more + ' other players have'} this page open. Start a battle and they can join it.` : lobby.direct ? 'Nobody else is here right now. Send somebody the link to this page to play together.' : 'Nobody else is connected right now. This page connects only players who are signed in to Claude and invited to it.')); out.push(el('small', players.now ? `The others will see you as ${text(players.now)}.` : 'Pick a name above if the others should see it.'));
     if (joining || note) { const e = el('small', joining ? 'Connecting…' : note); e.setAttribute('role', 'status'); out.push(e); } box.replaceChildren(...out); $('start').disabled = $('own').disabled = joining;
     const next = games.find(b => b.n === 1); target = next ? next.code : ''; put('start', next ? `Join ${whose(next)}` : 'Start a battle together'); $('own').hidden = !next;
   }
-  function menuPart() { const mine = tab === 'team'; $('tabt').hidden = !lobby; $('tabt').setAttribute('aria-pressed', mine); $('mates').hidden = !mine; $('own').hidden = true; $('start').disabled = false; listed = ''; list(); }
+  function menuPart() { const mine = tab === 'team'; if (mine) lobby?.wake?.(); $('tabt').hidden = !lobby; $('tabt').setAttribute('aria-pressed', mine); $('mates').hidden = !mine; $('own').hidden = true; $('start').disabled = false; listed = ''; list(); }
   addEventListener('visibilitychange', () => {
     if (!on || !room) return; const away = document.hidden; tell(room, { away: away || null }); if (away && lead && mates().length > 1) send(true); else heard = now();
   });
