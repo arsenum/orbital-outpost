@@ -30,6 +30,13 @@ let bad = 0; const check = (what, ok, more = '') => { console.log(ok ? 'ok  ' : 
   const shot = async (p, n) => { if (!shots) return; await p.evaluate(() => { window.__draw(.03); }); await p.screenshot({ path: path.join(shots, n + '.png') }); };
   const until = async (p, f, ms = 15000) => { try { await p.waitForFunction(f, null, { timeout: ms, polling: 50 }); return true; } catch { return false; } };
 
+  // two who start at the same moment, each alone: one is offered the way to the other
+  await Promise.all([A.click('#start'), B.click('#start')]); check('two start at once', await until(A, 'team.on && mode === "play"') && await until(B, 'team.on && mode === "play"')); await wait(1200);
+  { const n = await Promise.all([A, B].map(p => p.evaluate(() => document.querySelectorAll('#crew3 button').length))); check('only one of them gets the button', n[0] + n[1] === 1, n.join()); const [go, stay] = n[0] ? [A, B] : [B, A]; await shot(go, 'offer'); await shot(stay, 'offered');
+    await go.click('#crew3 button'); check('the button brings them together', await until(go, 'mode === "play" && team.on && !team.lead && !team.waiting && document.querySelectorAll("#crew3 span").length === 2') && await until(stay, 'team.lead && !document.querySelector("#crew3 button") && document.querySelectorAll("#crew3 span").length === 2')); await go.evaluate(() => menu()); await wait(600);
+    check('the big button joins whoever waits', await until(go, '$("start").textContent.startsWith("Join") && !$("own").hidden')); await shot(go, 'start'); await go.click('#start'); check('  and does', await until(go, 'mode === "play" && !team.lead && !team.waiting')); await go.evaluate(() => menu()); await until(go, '!$("own").hidden');
+    await go.click('#own'); check('an own battle is still possible', await until(go, 'team.on && team.lead && mode === "play"')); await Promise.all([A, B].map(p => p.evaluate(() => menu()))); check('nothing open, so it starts one', await until(A, '$("start").textContent === "Start a battle together" && $("own").hidden') && await until(B, '$("own").hidden')); await wait(600); }
+
   await A.click('#start'); check('the first player starts a battle', await until(A, 'team.on && mode === "play"'));
   check('the others see it', await until(B, 'document.querySelector("#mates .open:not(:disabled)")')); await shot(B, 'menu'); await B.click('#mates .open'); check('the second joins', await until(B, 'mode === "play" && !team.waiting'));
   await A.evaluate(() => { g.coins = 5000; }); await until(B, 'g.coins > 4900');
