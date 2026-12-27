@@ -81,13 +81,17 @@ const NEEDS = {
   'scene-cw5-2a': () => g.lives + g.spent < 20, 'needupgrade-8': () => !holding && g.towers.some(t => upCost(t) && upCost(t) <= g.coins), 'needupgrade-11': () => g.towers.some(t => TOWERS[t.k].dmg && t.l < 2), 'needupgrade-13': () => g.coins > 250, 'needupgrade-14': () => g.coins > 250,
   'chat-7': () => g.towers.length > 3, 'chat-9': () => g.lives > 11, 'chat-20': () => ['chat-11', 'chat-19'].every(knows),
 };
-const fits = v => parts(v).every(p => onCall(p.who) && fitsCall(p.who, p.words || '')) && (!v.then || speed < 3) && (!v.mission || (g.q !== undefined && story.id === v.mission[0] && g.q === v.mission[1] - 1)) && (v.with || []).every(onCall) && (v.after || []).every(knows) && (!NEEDS[v.clip] || NEEDS[v.clip]()) && (!/towers are/i.test(v.words) || g.towers.length > 0) && (!parts(v).some(p => /mothership/i.test(p.words)) || g.q === undefined || story.id === HOME);
+// A pack asks for a state of the battle with `needs`: 'tower:<kind>' or 'tower:<kind>:<level>' (such a tower stands), or one of these words. An unknown word is never true.
+const STATES = { turned: () => g.towers.some(t => t.won), rocket: () => g.spent > 0, frozen: () => g.towers.some(t => t.frozen > 0), iced: () => g.iced > 0 };
+const holdsNow = n => { const [what, kind, level] = n.split(':'); return what === 'tower' ? g.towers.some(t => t.k === kind && t.l + 1 >= (+level || 1)) : !!STATES[what]?.(); };
+const fits = v => (!v.needs || holdsNow(v.needs)) && parts(v).every(p => onCall(p.who) && fitsCall(p.who, p.words || '')) && (!v.then || speed < 3) && (!v.mission || (g.q !== undefined && story.id === v.mission[0] && g.q === v.mission[1] - 1)) && (v.with || []).every(onCall) && (v.after || []).every(knows) && (!NEEDS[v.clip] || NEEDS[v.clip]()) && (!/towers are/i.test(v.words) || g.towers.length > 0) && (!parts(v).some(p => /mothership/i.test(p.words)) || g.q === undefined || story.id === HOME);
 const ready = v => unheard(v) && fits(v), holds = id => !HOLDS[id] || HOLDS[id]();
 const hasNew = (id, who = CLIPS[id]?.[0], words = CLIPS[id]?.[1]) => named(id).some(ready) || (MORE[id] || (words ? [{ clip: id, who, words }] : [])).some(ready);
 const thank = (who, i) => { const said = THANKS[who][i], id = 'line-' + lineId(who, said); if (!absent(who) && (!MORE[id] || hasNew(id))) radio([who, said]); };      // a thank-you; Claudia stays quiet when the player knows all of hers
 function version(id, who, words) {                       // one that this player has not heard yet, or nothing
   const list = MORE[id] || (words ? [{ clip: id, who, words }] : []), own = named(id).filter(ready); let left = own.length ? own : list.filter(ready); if (!left.length) return null;
   const here = left.filter(v => v.mission); if (here.length) left = here;      // what belongs to this mission comes first
+  const now = here.length ? [] : left.filter(v => v.needs); if (now.length && Math.random() < .7) left = now;      // then what is about the towers of this battle
   const talks = left.filter(v => v.then); if (talks.length && Math.random() < .5) left = talks;      // there are fewer exchanges than single lines, so they get a better chance
   return left[Math.floor(Math.random() * left.length)];
 }
