@@ -19,6 +19,7 @@ const team = (() => {
   const tell = (r, patch) => r?.presence(patch).catch(e => console.warn('Playing together: ' + (e.message || e.code)));
 
   const battles = () => lobby ? lobby.peers().filter(p => !p.sameTab).map(p => p.presence.battle).filter(b => b && /^[a-z]{8}$/.test(b.code) && MAPS[b.m] && Number.isInteger(b.w) && Number.isInteger(b.n)).sort((a, b) => (b.n === 1) - (a.n === 1) || b.w - a.w || (a.code < b.code ? -1 : 1)).slice(0, 8) : [];
+  const cutOff = () => !!lobby?.connected && !lobby.connected(), others = () => lobby ? lobby.peers().filter(p => !p.sameTab && p.kind !== 'agent').length : 0;      // somebody who only has the public link is never connected
   const alone = () => battles().find(b => b.n === 1 && b.code !== code), whose = b => text(b.by) ? `${text(b.by)}'s battle` : 'the open battle';
 
   // ---------- The state of the battle, as short text ----------
@@ -130,9 +131,9 @@ const team = (() => {
   }
   function crew(all, top3) {             // the line of names under the top bar
     $('auto').hidden = $('autoup').hidden = !lead;      // both belong to whoever leads
-    const wait3 = waiting(), other = lead && all.length < 2 && !g.over ? alone() : null, mine = other && (g.wave - other.w || (code < other.code ? 1 : -1)) > 0, key = JSON.stringify([all.map(p => [p.peer, p.presence.name, p.presence.away]), wait3, all.length, other && [other.code, other.by, mine, g.towers.length > 0]]); if (key === chips) return; chips = key; const box = $('crew3'); box.hidden = false;
+    const wait3 = waiting(), other = lead && all.length < 2 && !g.over ? alone() : null, mine = other && (g.wave - other.w || (code < other.code ? 1 : -1)) > 0, key = JSON.stringify([all.map(p => [p.peer, p.presence.name, p.presence.away]), wait3, all.length, cutOff(), other && [other.code, other.by, mine, g.towers.length > 0]]); if (key === chips) return; chips = key; const box = $('crew3'); box.hidden = false;
     const row = all.map((p, i) => { const e = document.createElement('span'), dot = document.createElement('i'); dot.style.background = COLORS[i % COLORS.length]; e.className = p.presence.away ? 'away' : ''; e.append(dot, nameOf(p.peer, all) + (p.peer === me ? ' (you)' : '')); return e; });
-    if (wait3 || all.length < 2) { const e = document.createElement('span'); e.textContent = wait3 ? (linked() ? 'Waiting for the battle…' : 'Connection lost. Trying again…') : other && mine ? `${text(other.by) || 'Another player'} is also waiting and can join you` : 'Waiting for others to join'; row.push(e); }
+    if (wait3 || all.length < 2) { const e = document.createElement('span'); e.textContent = wait3 ? (linked() ? 'Waiting for the battle…' : 'Connection lost. Trying again…') : cutOff() || !linked() ? 'Not connected to other players' : other && mine ? `${text(other.by) || 'Another player'} is also waiting and can join you` : 'Waiting for others to join'; row.push(e); }
     if (other && !mine) { const e = document.createElement('button'); e.textContent = `Join ${whose(other)}${g.towers.length ? ' and end this one' : ''}`; e.onclick = () => { tab = 'team'; menu(); join(other.code); }; row.push(e); }      // only one of the two gets this button, or they would change places
     box.replaceChildren(...row);
   }
@@ -168,10 +169,10 @@ const team = (() => {
   // ---------- The menu ----------
   function list() {
     const box = $('mates'); if (box.hidden) return; const games = battles();
-    const key = JSON.stringify([games, joining, note, players.now]); if (key === listed) return; listed = key; const el = (tag3, words, cls) => { const e = document.createElement(tag3); e.textContent = words; if (cls) e.className = cls; return e; }, out = [];
-    out.push(el('h2', games.length ? 'Battles you can join' : 'No open battles yet'));
+    const off = cutOff(), more = others(), key = JSON.stringify([games, joining, note, players.now, off, more]); if (key === listed) return; listed = key; const el = (tag3, words, cls) => { const e = document.createElement(tag3); e.textContent = words; if (cls) e.className = cls; return e; }, out = [];
+    out.push(el('h2', off ? 'Not connected to other players' : games.length ? 'Battles you can join' : 'No open battles yet'));
     for (const b of games) { const e = el('button', '', 'open'), t = el('b', text(b.by) ? `${text(b.by)}'s battle` : 'Open battle'), full = b.n >= MOST; t.append(el('small', `${MAPS[b.m].name}, ${b.w ? `wave ${b.w}` : 'about to start'}, ${b.n} of ${MOST} players`)); e.append(t, el('span', full ? 'Full' : 'Join')); e.disabled = full || joining; e.onclick = () => join(b.code); out.push(e); }
-    if (!games.length) out.push(el('small', 'Start one below. Whoever opens this same page will see it here.')); out.push(el('small', players.now ? `The others will see you as ${text(players.now)}.` : 'Pick a name above if the others should see it.'));
+    if (off || !games.length) out.push(el('small', off ? 'This page connects only players who are signed in to Claude and invited to it. You can still play here alone.' : more ? `${more === 1 ? 'One other player has' : more + ' other players have'} this page open. Start a battle and they can join it.` : 'Nobody else is connected right now. This page connects only players who are signed in to Claude and invited to it.')); out.push(el('small', players.now ? `The others will see you as ${text(players.now)}.` : 'Pick a name above if the others should see it.'));
     if (joining || note) { const e = el('small', joining ? 'Connecting…' : note); e.setAttribute('role', 'status'); out.push(e); } box.replaceChildren(...out); $('start').disabled = $('own').disabled = joining;
     const next = games.find(b => b.n === 1); target = next ? next.code : ''; put('start', next ? `Join ${whose(next)}` : 'Start a battle together'); $('own').hidden = !next;
   }
