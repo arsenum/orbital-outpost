@@ -8,6 +8,9 @@ sun.position.copy(starlight).multiplyScalar(24);
 const CAP = 160;
 const inst = (geo, n, mat = solid, cast = true) => { const m = new T.InstancedMesh(geo, mat, n); m.castShadow = cast; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; scene.add(m); return m; };
 const swarm = {}; for (const k in BUG) { swarm[k] = BUG[k].filter(p => p.length).map(p => inst(bake(p), CAP, FOES[k].icy ? frost : FOES[k].rock ? stone : solid)); for (const m of swarm[k]) m.setColorAt(0, tint.set('#fff')); }
+// Gold enemies have the same shapes in gold: every painted part keeps its light and dark, only the colour changes. The material has the settings of `solid`, so it needs no shader of its own.
+const goldMat = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: .26, metalness: .8 }), 'hull'), gilded = {};
+for (const k in swarm) gilded[k] = swarm[k].map(m => { const geo = m.geometry.clone(), c = geo.attributes.color; for (let i = 0; i < c.count; i++) { const l = Math.min(1, .45 + .9 * (c.getX(i) * .3 + c.getY(i) * .59 + c.getZ(i) * .11)); c.setXYZ(i, l, l * .55, l * .06); } const q = inst(geo, 24, goldMat); q.setColorAt(0, tint.set('#fff')); return q; });
 
 // ---------- Particles: a ring buffer the graphics card moves by itself ----------
 const DOTS = 26000, dots = { p: new Float32Array(DOTS * 4), v: new Float32Array(DOTS * 4), c: new Float32Array(DOTS * 4), n: 0, lo: 0, hi: 0 };
@@ -340,15 +343,16 @@ function draw(dt) { if (thrift || tablet) { sun.shadow.autoUpdate = false; if (o
   waves3.done(); hoops.done(); if (tale.on) g.sent.length = 0; worlds.draw(run); drawLinks(run); guest.draw(run);
   orbs.done();
 
-  const n = {}; for (const k in FOES) n[k] = 0;
+  const n = {}, au = {}; for (const k in FOES) n[k] = au[k] = 0;
   const mine3 = tale.on ? [] : g.turned.concat(g.sent.filter(u => FOES[u.k] && u.k !== 'ice')), coming = tale.on ? [] : g.queue.map(q => q.f).concat(g.fleet ? g.fleet.list.map(q => q.f) : []), here = g.foes.length + mine3.length; let nth = 0;
   for (const f of g.foes.concat(mine3, coming)) {
-    const far = nth++ >= here, i = n[f.k]; if (i >= CAP) continue; n[f.k]++;
+    const far = nth++ >= here, gold = f.gold && au[f.k] < 24, i = gold ? au[f.k]++ : n[f.k]; if (i >= CAP) continue; if (!gold) n[f.k]++;
     const b = FOES[f.k], st = sizeOf[f.k] * (b.rock ? 1 + f.w * .04 : 1) * (f.from ? (q => q + (1 - q) * Math.min(1, f.t / 1.2) ** 2)(worlds.start(SENDS[f.k])) : 1);
     if (b.rock) { const q = f.ours ? f.trip : f.d; dummy.rotation.set(q * 1.1 + f.w, f.w * 3, q * .9); base.makeRotationFromEuler(dummy.rotation); } else pose(base, f, f.dx, f.dy, f.dz, run, f.k === 'boss' ? 0 : Math.sin(clock + f.w) * .06);
     base.scale(probe.set(st, st, st)).setPosition(f.x, f.y, f.z);
-    if (f.sent) { tint.setRGB(.75, 1.05, 1.35); lum.spot('muzzle', f, b.r * st * 1.7, [.3, .9, 2.2], 7 + f.w, .45, .35); if (f.from) lum.spot('gate', f, b.r * 2.6, [.3, .8, 1.7], f.w, f.t / 1.2, .6); } else if (f.ours) { const k = .8 + Math.sin(clock * 7 + f.w) * .2; tint.setRGB(1.5 + k, .75, 1.3 + k); lum.spot('muzzle', f, b.r * st * 1.9, [1.7 * k, .3, 1.4 * k], 11 + f.w, .45, .3); if (f.twist > 0) lum.spot('gate', f, b.r * 5, [3, .7, 2.4], f.w, 1 - f.twist / .6, .5); if (run && !calm && R() < .7) emit(f.x, f.y, f.z, (R() - .5) * .5, (R() - .5) * .5, (R() - .5) * .5, 1.6, .35, 1.3, .7, .1); } else if (f.slowT > 0) tint.setRGB(.6, 1.6, 2.8); else if (f.hit > 0 && f.k !== 'boss') tint.setRGB(1.7, 1.7, 1.7); else tint.setRGB(1, 1, 1);
-    swarm[f.k].forEach(m => { m.setMatrixAt(i, base); m.setColorAt(i, tint); }); if (ENGINES[f.k]) burn(base, ENGINES[f.k], f.ours ? FLAME.mind : f.slowT > 0 ? FLAME.cold : FLAME[f.k], (f.slowT > 0 ? 5 : 9) * (1 + (f.rush || 0) * 5), f.w, far && !f.rush ? .45 : 1 + (f.rush || 0));
+    if (f.sent) { tint.setRGB(.75, 1.05, 1.35); lum.spot('muzzle', f, b.r * st * 1.7, [.3, .9, 2.2], 7 + f.w, .45, .35); if (f.from) lum.spot('gate', f, b.r * 2.6, [.3, .8, 1.7], f.w, f.t / 1.2, .6); } else if (f.ours) { const k = .8 + Math.sin(clock * 7 + f.w) * .2; tint.setRGB(1.5 + k, .75, 1.3 + k); lum.spot('muzzle', f, b.r * st * 1.9, [1.7 * k, .3, 1.4 * k], 11 + f.w, .45, .3); if (f.twist > 0) lum.spot('gate', f, b.r * 5, [3, .7, 2.4], f.w, 1 - f.twist / .6, .5); if (run && !calm && R() < .7) emit(f.x, f.y, f.z, (R() - .5) * .5, (R() - .5) * .5, (R() - .5) * .5, 1.6, .35, 1.3, .7, .1); } else if (f.slowT > 0) tint.setRGB(.6, 1.6, 2.8); else if (f.hit > 0 && f.k !== 'boss') tint.setRGB(1.7, 1.7, 1.7); else if (gold) onGPU ? tint.setRGB(1.3, 1.03, .8) : tint.setRGB(1.65, 1.3, .6); else tint.setRGB(1, 1, 1);
+    if (f.gold) { lum.spot('muzzle', f, b.r * st * 2.4, [2.6, 1.5, .25].map(v => v * (.8 + Math.sin(clock * 5 + f.w) * .2)), 5 + f.w, .4, .3); if (run && !calm && R() < .5) emit(f.x + (R() - .5) * b.r * 2.4, f.y + (R() - .5) * b.r * 2, f.z + (R() - .5) * b.r * 2.4, 0, .1, 0, 1.5, .8, .16, .4 + R() * .4, .04); }
+    (gold ? gilded : swarm)[f.k].forEach(m => { m.setMatrixAt(i, base); m.setColorAt(i, tint); }); if (ENGINES[f.k]) burn(base, ENGINES[f.k], f.ours ? FLAME.mind : f.slowT > 0 ? FLAME.cold : FLAME[f.k], (f.slowT > 0 ? 5 : 9) * (1 + (f.rush || 0) * 5), f.w, far && !f.rush ? .45 : 1 + (f.rush || 0));
     if (far && run && !calm && !(f.rush > .05)) { if (!b.rock && R() < .25) emit(f.x - f.dx * b.r, f.y, f.z - f.dz * b.r, -f.dx * .5, 0, -f.dz * .5, .9, .5, .3, .6, .2); }
     else if (run && !calm) {             // engine fire, and dust off the rocks
       if (f.rush > .05) for (let j = 0; j < 5; j++) { const q = j * .07 * f.rush * 3; emit(f.x - f.dx * q, f.y - f.dy * q, f.z - f.dz * q, 0, 0, 0, ...(b.rock ? [.5, .3, .16] : [.5, 1.1, 2.4]).map(v => v * f.rush), .35, .1 + .12 * f.rush); }      // a long streak while it races in
@@ -361,9 +365,10 @@ function draw(dt) { if (thrift || tablet) { sun.shadow.autoUpdate = false; if (o
     if (f.k === 'comet') { const m = comas.next(); m.position.set(f.x, f.y, f.z); m.scale.setScalar(1.9 + Math.sin(clock * 9 + f.w) * .08); m.material.color.setRGB(.35, 1, 2); }
     if (far) continue; const [a, c, ok] = tag(f.x, f.y + b.r * 1.35 * st, f.z); if (!ok) continue;
     if (f.hp < f.max) { const w = Math.max(20, b.r * 1.9 * near(f)), v = f.hp / f.max; tx.fillStyle = 'rgba(4,8,14,.75)'; tx.fillRect(a - w / 2 - 1, c - 5, w + 2, 5); tx.fillStyle = f.sent ? '#6fb8ff' : f.ours ? '#ff8ae6' : v > .4 ? '#7fe0a0' : '#ff6a4d'; tx.fillRect(a - w / 2, c - 4, w * v, 3); }
-    if (f.k === 'boss') label(f.x, f.y + .5, f.z, 'Mothership', 8);
+    if (f.k === 'boss') label(f.x, f.y + .5, f.z, f.gold ? 'Gold mothership' : 'Mothership', 8); else if (f.gold) label(f.x, f.y + b.r * .8, f.z, 'Gold', 8);
     if (f === sel) { const r = Math.max(14, b.r * 1.5 * near(f)), [x, y] = tag(f.x, f.y, f.z); tx.strokeStyle = '#7cc0ff'; tx.lineWidth = 1.5; tx.beginPath(); for (let q = 0; q < 4; q++) { const w = q * Math.PI / 2 + Math.PI / 4; tx.moveTo(x + Math.cos(w - .4) * r, y + Math.sin(w - .4) * r); tx.arc(x, y, r, w - .4, w + .4); } tx.stroke(); }
   }
+  for (const k in gilded) for (const m of gilded[k]) { m.count = au[k]; if (au[k]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
   for (const k in swarm) for (const m of swarm[k]) { m.count = n[k]; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
 
   squad.count = Math.min(CAP, g.units.length);
@@ -412,7 +417,7 @@ function draw(dt) { if (thrift || tablet) { sun.shadow.autoUpdate = false; if (o
     if (b.k === 'bolt') { dir.set(b.vx, b.vy, b.vz).normalize(); lum.strip('bolt', from.set(b.x - dir.x * .7, b.y - dir.y * .7, b.z - dir.z * .7), LQ.set(b.x + dir.x * .1, b.y + dir.y * .1, b.z + dir.z * .1), .22, [4.4, .5, .3], b.life * 90, 1.5); }
     if (b.k === 'flash') { const m = flashes.next(); m.position.set(b.x, b.y, b.z); m.scale.setScalar(b.r * (1.5 - p * .6)); m.material.color.setScalar(p * p * 5); if (b.r > 1.4 && lamps < 3) { const l = blasts[lamps++]; l.position.set(b.x, b.y + .3, b.z); l.intensity = 22 * p * Math.min(3, b.r / 2); } }
     if (b.k === 'ring') { const m = rings.next(), e = 1 - (p ** 2.5); m.position.set(b.x, b.y, b.z); m.scale.setScalar(b.r * 2 * (.15 + .85 * e)); m.material.color.set(b.c || '#ffffff').multiplyScalar(p * p * 1.6); }
-    if (b.k === 'text') { const [x, y] = tag(b.x, b.y + .3 + (1 - p) * .6, b.z); tx.globalAlpha = Math.min(1, p * 2.5); tx.font = '600 16px "Barlow Semi Condensed",sans-serif'; tx.textAlign = 'center'; tx.shadowColor = '#000'; tx.shadowBlur = 5; tx.fillStyle = '#ffd08a'; tx.fillText(b.s, x, y); tx.shadowBlur = 0; tx.globalAlpha = 1; }
+    if (b.k === 'text') { const [x, y] = tag(b.x, b.y + .3 + (1 - p) * .6, b.z); tx.globalAlpha = Math.min(1, p * 2.5); tx.font = `600 ${b.big ? 28 : 16}px "Barlow Semi Condensed",sans-serif`; tx.textAlign = 'center'; tx.shadowColor = '#000'; tx.shadowBlur = 5; tx.fillStyle = b.big ? '#ffc93c' : '#ffd08a'; tx.fillText(b.s, x, y); tx.shadowBlur = 0; tx.globalAlpha = 1; }
   }
   drawFires(); chips.count = d; chips.instanceMatrix.needsUpdate = true; chips.instanceColor.needsUpdate = true; lum.draw(run); comas.done(); flashes.done(); rings.done();
 
@@ -540,13 +545,14 @@ function events() {
     if (e.e === 'mend') { burst(e, 40, 1.6, [1, 4, 1.8], .8, .1); ring3(e, 1.6, .7, '#8dffb0'); bits.push({ k: 'text', x: e.x, y: e.y + .4, z: e.z, s: '+1 core', life: 1.2, t: 1.2 }); fx('mend', e); }
     if (e.e === 'freeze') { const t = e.t, n = calm ? 6 : 60; for (let i = 0; i < n; i++) { const k = R(); emit(e.x + (t.x - e.x) * k + (R() - .5) * .16, e.y + (t.y - e.y) * k + (R() - .5) * .16, e.z + (t.z - e.z) * k + (R() - .5) * .16, (t.x - e.x) * .9, (t.y - e.y) * .9, (t.z - e.z) * .9, ...rgb.ice, .25 + k * .5, .13); } burst(t, 40, 2, rgb.ice, .8, .11); ring3(t, 1, .5, '#8fdcff'); flash(t, 1.2, .25); fx('freeze', t); allowed('repair') && !g.towers.some(q => q.k === 'repair') ? cue('frozen', 'pip-frozen') : cue('pip-frozen'); if (mode === 'play' && !iceTold) { iceTold = true; say('Ice asteroids freeze the nearest tower for two seconds. Lasers melt them fastest, and repair drones thaw towers.'); } }
     if (e.e === 'launch') { lum.add('muzzle', e, .7, .2, [3.6, 1.6, .5]); burst(e, 12, 1.5, rgb.ember, .4, .1); fx('launch', e, .8, 1, 'carrier'); }
+    if (e.gold) { burst(e, 70, 3.4, rgb.gold, 1.1, .1); burst(e, 30, 1.3, rgb.gold, 1.6, .07); lum.add('streak', e, 4.5, .7, [3.4, 2, .5], .7, .2); fx('upgrade', e, .8, 1.15); if (mode === 'play') say(`Gold! You earned ${e.pay} credits.`); }
     if (e.e === 'pop') {
       const b = FOES[e.k], boss = e.k === 'boss', big = b.r > .4, s = boss ? 5 : big ? 2 : b.r > .3 ? 1.4 : 1, v = [e.dx * .8, e.dy * .8, e.dz * .8];
       flash(e, boss ? 4.5 : big ? 2.4 : 1.4, boss ? .5 : .2); burst(e, 26 * s, 2.6 * Math.sqrt(s), b.icy ? rgb.ice : b.rock ? rgb.ember : rgb.fire, .6 * Math.sqrt(s), .1, ...v); burst(e, 10 * s, .9 * Math.sqrt(s), b.icy ? rgb.ice : rgb.ember, .8 * Math.sqrt(s), .3 * Math.sqrt(s), ...v); burst(e, 6 * s, .7, rgb.smoke, 2, .5, ...v);
       const cold = b.icy ? 1 : b.rock ? 2 : 0; if (cold === 1) lum.add('frost', e, b.r * 4.6, 1.3, [.6, 1.6, 2.9], 1); else if (!cold) { lum.add('impact', e, b.r * (boss ? 6 : 3.6), boss ? 1.3 : .6, [3, 1.2, .35], .55); if (big || boss) lum.add('streak', e, boss ? 9 : 4, boss ? 1.1 : .5, [3, 1.8, 1], .6, .2); } if (boss) { boom(e, 3.6, 3.4); for (let i = 0; i < 4; i++) later.push([.25 + i * .22 + R() * .2, () => { const o = { x: e.x + (R() - .5) * 3, y: e.y + (R() - .5) * 2, z: e.z + (R() - .5) * 3 }; boom(o, 1.1 + R() * .7, 1.5 + R()); burst(o, 30, 3, rgb.fire, .8, .1); }]); ringOut(e, 6, 1.5); warp(e, 7, 1.2, .02); } else { boom(e, b.r * (b.rock ? 3.6 : 4.2), .9 + b.r * 1.7, cold); if (big) { if (!b.rock) ringOut(e, b.r * 5, .8); warp(e, b.r * 6, .6, .015); boom({ x: e.x + (R() - .5) * b.r * 1.5, y: e.y + (R() - .5) * b.r, z: e.z + (R() - .5) * b.r * 1.5, dx: e.dx, dy: e.dy, dz: e.dz }, b.r * 2.6, 1.2, cold); } }
       if (!big && b.r > .3) ring3(e, b.r * 3.2, .5); if (boss) { jolt(.6); if (mode === 'play') say('Four ships escaped the wreck. Finish them off.'); }
       shove(e, boss ? 7 : big ? 3 : 1.6, boss ? 3 : big ? 1.4 : .7);
-      shatter(e, b.rock ? 10 * s : 4 * s, 1.4, b.r * (b.rock ? .32 : .2), HULL[e.k]); bits.push({ k: 'text', x: e.x, y: e.y, z: e.z, s: '+' + e.pay, life: 1, t: 1 }); fx(b.icy ? 'ice' : boss ? 'boomL' : big ? 'boomM' : 'boomS', e, 1, b.k === 'mini' ? 1.25 : 1, b.icy ? 'ice-end' : boss ? 'boss-end' : big ? 'big-end' : 'small-end'); if (b.icy && big) fx('boomM', e, .7, 1, 'ice-boom'); if (boss) { fx('hit', e, .6, .7, 'boss-hit'); cue('bossdown'); } else if (big) cue('praise');
+      shatter(e, b.rock ? 10 * s : 4 * s, 1.4, b.r * (b.rock ? .32 : .2), HULL[e.k]); bits.push({ k: 'text', x: e.x, y: e.y, z: e.z, s: '+' + e.pay, life: e.gold ? 2.2 : 1, t: e.gold ? 2.2 : 1, big: e.gold }); fx(b.icy ? 'ice' : boss ? 'boomL' : big ? 'boomM' : 'boomS', e, 1, b.k === 'mini' ? 1.25 : 1, b.icy ? 'ice-end' : boss ? 'boss-end' : big ? 'big-end' : 'small-end'); if (b.icy && big) fx('boomM', e, .7, 1, 'ice-boom'); if (boss) { fx('hit', e, .6, .7, 'boss-hit'); cue('bossdown'); } else if (big) cue('praise');
       if (sel && sel.hp <= 0) unpick();
     }
     if (mode !== 'play') continue;
@@ -769,7 +775,7 @@ function labels() {
     rows.push(['Special', sel.sp ? SPECIALS[sel.k].filter((_, i) => sel.sp & 1 << i).map(q => q.name).join(', ') : sel.l < 2 ? 'at level 3' : 'choose one']); if (sel.sp && sel.sp < 3) rows.push(['Second special', sel.l < 6 ? 'at level 7' : 'ready']);
     const sc = specialCost(sel); $('specials').hidden = !sc; if (sc) SPECIALS[sel.k].forEach((q, i) => { const b = $('sp' + (i + 1)); b.hidden = !!(sel.sp & 1 << i); b.disabled = g.coins < sc; put('sn' + (i + 1), `${q.name}, ${sc}`); put('st' + (i + 1), q.tip); });
     put('up', u ? `Upgrade for ${u}` : 'Fully upgraded'); $('up').disabled = !u || g.coins < u; put('aim', `Aim: ${AIMS[sel.aim]}`); put('sell', `Sell for ${sellFor(sel)}`);
-  } else { const b = FOES[sel.k], s = b.name[0]; put('pname', s[0].toUpperCase() + s.slice(1)); rows = [['Hull', `${Math.max(1, r(sel.hp))} / ${r(sel.max)}`], ['Speed', (b.speed * (sel.slowT > 0 ? 1 - sel.slow : 1)).toFixed(2)], b.icy ? ['Weak to', 'lasers'] : ['Armor', b.armor], ['Damage to core', b.bite], ['Reward', b.pay], ['To station', Math.max(0, g.len - sel.d).toFixed(1)]]; }
+  } else { const b = FOES[sel.k], s = (sel.gold ? 'gold ' : '') + b.name[0]; put('pname', s[0].toUpperCase() + s.slice(1)); rows = [['Hull', `${Math.max(1, r(sel.hp))} / ${r(sel.max)}`], ['Speed', (b.speed * (sel.slowT > 0 ? 1 - sel.slow : 1)).toFixed(2)], b.icy ? ['Weak to', 'lasers'] : ['Armor', b.armor], ['Damage to core', b.bite], ['Reward', payOf(sel)], ['To station', Math.max(0, g.len - sel.d).toFixed(1)]]; }
   const html = rows.map(([a, b]) => `<div><span>${a}</span><span>${b}</span></div>`).join(''); if (html !== rowsWas) $('rows').innerHTML = rowsWas = html;
 }
 
