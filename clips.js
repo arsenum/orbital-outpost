@@ -164,7 +164,3 @@ function setCall(who, on) {
   crewList();
 }
 $('crewb').onclick = ev => { ev.stopPropagation(); crewList($('crewp').hidden); }; $('crewp').addEventListener('click', ev => ev.stopPropagation()); addEventListener('click', () => { if (!$('crewp').hidden) crewList(false); });
-
-CrewCall.fetch = async () => {};      // this version has no videos: whoever would speak has the words written instead
-let writing = 0;
-talkers.battle.say = async (who, id, { words, still } = {}) => { if (!words || (still && !still())) return 'late'; const n = ++writing; talkers.battle.onturn(who, id); say(CAST[who].name + ': ' + words); await new Promise(r => setTimeout(r, 5000)); if (n === writing) talkers.battle.onturn(null, null); return 'played'; };

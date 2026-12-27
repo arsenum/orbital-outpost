@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Orbital Outpost Together</title>
+<title>Orbital Outpost</title>
 <meta name="description" content="A 3D tower defense game in open space for one to four players. Open the link, start a battle and defend one space station together.">
 <link rel="icon" href="icon-blaster.webp">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -18,8 +18,9 @@
  <div id="tools"><button id="action" title="Shortcut: C">Action cam</button><button id="autoup" class="auto" aria-pressed="false" title="Spends spare credits on upgrades by itself">Auto upgrade off</button><button id="sound">Sound on</button><button id="line" title="Shows or hides the line the enemies follow">Path off</button><button id="tomenu2">Systems</button></div>
 </header>
 <div id="lid"></div><div id="film"><span id="mini"></span><button id="next2"></button><button id="strategy" class="go">Strategy view</button></div>
-<div id="ver">Together, Dec 27</div><div id="perf"></div>
+<div id="ver">Together, Dec 27, 12:20 PM</div><div id="perf"></div>
 <div id="hint" role="status"></div>
+<div id="knock" class="panel" role="alertdialog" aria-labelledby="knockt" hidden><b id="knockt"></b><button id="knocky" class="go">Let in</button><button id="knockn">Turn away</button></div>
 <div id="crew3" role="group" aria-label="Players in this battle" hidden></div>
 <button id="home" class="panel" hidden>Reset view</button>
 <section id="dock" class="panel" aria-label="Build and time controls">
@@ -28,9 +29,9 @@
  <div id="go"><button id="next" class="go"><b id="nextt"></b><small id="nexts"></small></button></div>
 </section>
 <aside id="props" class="panel" hidden aria-label="Properties"><h2 id="pname"></h2><button class="x" id="close" aria-label="Close">×</button><div id="rows"></div><div id="specials" hidden><button id="sp1"><b id="sn1"></b><small id="st1"></small></button><button id="sp2"><b id="sn2"></b><small id="st2"></small></button></div><div id="acts"><button id="up" class="go"></button><button id="aim"></button><button id="sell"></button><button id="follow" aria-pressed="false">Follow</button></div></aside>
-<div id="cast" hidden><div id="crewr"><div id="ccall"></div><button id="crewb" aria-expanded="false" aria-controls="crewp">Crew</button></div><div id="crewp" class="panel" role="group" aria-label="Who speaks during missions" hidden></div><button id="cask" hidden></button><button id="order" hidden><b id="oname"></b><small id="otext"></small></button></div>
+<div id="cast" hidden><div id="crewr"><div id="ccall"></div><div id="cams" role="group" aria-label="Players on camera"></div><div id="callb"><button id="crewb" aria-expanded="false" aria-controls="crewp">Crew</button><button id="camb" hidden>Camera</button><button id="micb" hidden>Mute</button></div></div><div id="crewp" class="panel" role="group" aria-label="Who speaks during missions" hidden></div><button id="cask" hidden></button><button id="order" hidden><b id="oname"></b><small id="otext"></small></button></div>
 <div id="scene" role="dialog" aria-label="Story scene" hidden><div id="sbox"><div id="sface"></div><div><b id="sname"></b><span id="srole"></span><p id="stext" aria-hidden="true"></p><p id="sfull" aria-live="polite"></p><div id="sbtn"><button id="snext" class="go">Next</button><button id="sskip">Skip scene</button></div><div id="sask" hidden><button id="sa1" class="go"></button><button id="sa2"></button><button id="sa3"></button></div></div></div></div>
-<section id="menu" class="panel"><h1>Orbital Outpost</h1><p id="blurb"></p><div id="who"></div><div id="tabrow"><button id="tabs">Story</button><button id="tabf">Free play</button><button id="tabt" hidden>Together</button><button id="tabl">Archive</button></div><div id="stories" hidden></div><div id="quests"></div><div id="shelf" hidden></div><div id="reels" hidden><h2 id="reelt" hidden>Films</h2><div id="reel"></div></div><div id="mates" hidden></div><div id="maps"></div><div class="row"><button id="start" class="go">Launch</button><button id="own" hidden>Start my own battle</button><button id="resume" hidden></button><button id="gfx"></button><button id="private" hidden>Privacy</button></div></section>
+<section id="menu" class="panel"><h1>Orbital Outpost</h1><p id="blurb"></p><div id="who"></div><div id="tabrow"><button id="tabs">Story</button><button id="tabf">Free play</button><button id="tabt" hidden>Together</button><button id="tabl">Archive</button></div><div id="stories" hidden></div><div id="quests"></div><div id="shelf" hidden></div><div id="reels" hidden><h2 id="reelt" hidden>Films</h2><div id="reel"></div></div><div id="mates" hidden></div><div id="codef" hidden><button id="codeb" aria-expanded="false" aria-controls="codep">Join by code</button><div id="codep" role="group" aria-label="Battle code" hidden><div id="codei" role="status"></div><div id="codek"></div></div></div><div id="maps"></div><div class="row"><button id="start" class="go">Launch</button><button id="own" hidden>Start my own battle</button><button id="resume" hidden></button><button id="gfx"></button><button id="private" hidden>Privacy</button></div></section>
 <script>try { localStorage.getItem('orbit-tab') || localStorage.setItem('orbit-tab', '"team"') } catch {}</script>
 <div id="lore" role="dialog" aria-modal="true" aria-labelledby="ltitle" hidden><div id="lbox" class="panel"><div id="lface"></div><div id="lmain"><h2 id="ltitle"></h2><span id="lkind"></span><div id="ltext" tabindex="0"></div><div id="lbtn"><button id="lwatch" hidden>Watch film</button><button id="lnext" class="go">Next record</button><button id="lclose">Close</button></div></div></div></div>
 <div id="policy" role="dialog" aria-modal="true" aria-label="Privacy policy" hidden><div id="pbox" class="panel"><div id="ptext" tabindex="0"></div><button id="pclose" class="go">Close</button></div></div>
@@ -45,7 +46,7 @@
   window.gfxFail = fail;
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.body.append(s); });
   addEventListener('error', e => fail(e.message));
-  try { for (const f of [gpu ? 'three.webgpu.min.js' : 'three.min.js', 'sim.js', 'story.js', 'stage.js', 'packs.js', ...(gpu ? ['gpu.js'] : []), 'kit.js', 'models.js', 'station.js', 'sky.js', 'sounds.js', 'sound.js', 'faces.js', 'decode.js', 'call.js', 'clips.js', 'choices.js', 'players.js', 'lore.js', 'films.js', 'learn.js', 'guest.js', 'light.js', 'worlds.js', 'platforms.js', 'direct.js', 'team.js', 'main.js']) { await load(f); await window.stageReady; } } catch (e) { fail(e.message); }
+  try { for (const f of [gpu ? 'three.webgpu.min.js' : 'three.min.js', 'sim.js', 'story.js', 'stage.js', 'packs.js', ...(gpu ? ['gpu.js'] : []), 'kit.js', 'models.js', 'station.js', 'sky.js', 'sounds.js', 'sound.js', 'faces.js', 'decode.js', 'call.js', 'clips.js', 'choices.js', 'players.js', 'lore.js', 'films.js', 'learn.js', 'guest.js', 'light.js', 'worlds.js', 'platforms.js', 'cams.js', 'direct.js', 'team.js', 'main.js', 'soundlist.js', 'privacy.js']) { await load(f); await window.stageReady; } } catch (e) { fail(e.message); }
 })();
 </script>
 </body>

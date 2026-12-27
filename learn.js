@@ -129,5 +129,4 @@ body.learning #cast{display:none}#lends{display:flex;justify-content:space-betwe
   addEventListener('keydown', e => { if (api.open && !['Tab', 'Enter', ' '].includes(e.key)) e.stopImmediatePropagation(); else if (api.open && e.key !== 'Tab') e.stopPropagation(); }, true);
   call.stop(); return api;
 })();
-
 const talk = { tick() {}, see() {} };      // "Ask the crew" is only in the iPad app
