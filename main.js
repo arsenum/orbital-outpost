@@ -819,8 +819,12 @@ function tick(dt) {
 }
 let thrift = lite;      // thrift: shadows for every second picture
 let slow = 0, seen = 0, drawn = 0, late = 0, calm3 = 0, again = 0;                   // drops resolution, then shadow detail, then the film look, on slow devices
+let due = 0;      // at most 60 pictures a second, and 30 behind the menu: a 120 Hz screen would otherwise have the graphics chip draw twice as many
 function frame(n) {
+  if (n < due - 3) return requestAnimationFrame(frame);
+  const step = 1000 / (mode === 'menu' ? 30 : 60); due = Math.max(due + step, n + step - 3);
   const dt = Math.min(.1, (n - last) / 1000); last = n; tick(dt); clipTick(dt); mixTick(dt); if (!filmOn) { labels(); draw(dt); } if (++drawn === 120) window.gfxOK = true; if (drawn > 40 && drawn < 400 && drawn % 25 === 0) worlds.prepare(); requestAnimationFrame(frame);
+  if (mode === 'menu') return;      // held at 30 there, which says nothing about how fast the device is
   if (dt < .1) slow += dt; if (++seen < 90) return;
   const floor = innerWidth * innerHeight < 6e5 ? 1.5 : 1;      // never below this: a phone that saves power draws 30 frames a second whatever the resolution, and a coarse picture only looks broken
   const ms = slow / seen; late = ms > (tablet && (!thrift || gl.getPixelRatio() > 1.26) ? .0222 : .04) ? late + 1 : 0;      // a tablet reacts below 45 pictures a second, first with steps that hardly show
