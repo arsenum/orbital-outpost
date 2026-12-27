@@ -117,6 +117,14 @@ const dial = (id, more) => CrewCall(document.getElementById(id), { url: clipUrl,
 const talkers = { battle: dial('ccall', { live: TEAM.filter(onCall), lively: true }), scene: dial('sface', { solo: true }) };   // the crew on a call: everyone listens and moves, one speaks at a time
 talkers.battle.stop();
 CrewCall.ontrouble = why => { console.warn('Crew video: ' + why); if (/NotAllowed/.test(why)) return; document.getElementById('ver').textContent = document.getElementById('ver').textContent.split('. Video')[0] + '. Video problem: ' + why.replace(/ \(.*/, ''); };   // so a player can say what went wrong
+// What a mission is likely to show, in the order it is likely to be played, as files: vault.js fetches them ahead. Without a mission (free play) only the crew's common clips.
+function filesFor(q) {
+  const file = id => clipUrl(id).split('#')[0], line = l => { if (typeof l?.[0] !== 'string' || typeof l[1] !== 'string') return []; const id = lineId(l[0], l[1]); return LINES.has(id) ? [file('line-' + id)] : []; };
+  const faces = TEAM.filter(onCall).map(w => (IDLES[w] || []).filter(i => FACES.has(i)).map(i => `faces/${i}.webp`)), first = faces.map(f => f[0]).filter(Boolean);
+  const common = (...cues) => cues.flatMap(c => (MORE[c] || []).filter(v => !v.mission && !v.needs && unheard(v) && onCall(v.who)).slice(0, 3).map(v => file(v.clip)));
+  const s = q === undefined ? null : STORY?.[q], own = s ? Object.values(MORE).flat().filter(v => v.mission && story.id === v.mission[0] && q === v.mission[1] - 1 && unheard(v)).flatMap(v => parts(v).map(p => file(p.clip))) : [];
+  return [...first, ...(s ? s.intro.flatMap(line) : []), ...common('hello', 'firstbuild', 'wave'), ...(s ? [...ORDERS[q].map(n => [n[1], n[3]]), ...Object.values(s.radio)].flatMap(line) : []), ...faces.flat(), ...own, ...common('clear', 'leak', 'corehit'), ...(s ? [...s.outro, ...guest.lines(q).flat()].flatMap(line) : []), ...common('win', 'lose')];
+}
 const cooled = id => crew.t - (crew.last[id] ?? -1e9) > CLIPS[id][2];
 const WRITTEN = {                                        // what the player must know, written once a battle when nobody has a new way to say it
   corelow: 'The core is almost gone. Nothing else may get through.', corehit: 'The core was hit.', lastwave: 'This is the last wave.', carrier: 'A carrier is here. It launches drones until you destroy it.', comet: 'A comet is coming. It is fast.', boss: 'The biggest enemy is here. Aim everything at it.',

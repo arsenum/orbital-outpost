@@ -3,26 +3,32 @@ const TAU = Math.PI * 2, T = THREE;
 const shader = (name, p) => onGPU ? GPU.shader(name, p) : new T.ShaderMaterial(p);   // WebGPU has its own version of each shader in gpu.js
 // Surfaces: tiling maps made by tools/skins.py, projected along the three axes of the model, so the models need no texture coordinates.
 // Map a holds the slope of the surface and how open it is to light. Map b holds paint tone, roughness, and wear (or frost on ice).
-const SKIN = { hull: { size: .85, bump: .62, fine: 0 }, rock: { size: .55, bump: 1.25, fine: 4.3 }, ice: { size: .9, bump: 1, fine: 3.7 } };
+const SKIN = { hull: { size: .85, bump: .62, fine: 0, rough: .55 }, rock: { size: .55, bump: 1.25, fine: 4.3, rough: .92 }, ice: { size: .9, bump: 1, fine: 3.7, rough: .35 } };      // rough: how the plain surface shines
+// The game does not wait for these pictures. A surface starts plain, and the detail fades in once both of its maps have arrived (S.in runs from 0 to 1).
+let swaps = Promise.resolve();                 // one picture is handed to the graphics chip at a time, so that none of this stutters
 const skinMap = (name, file = `skin-${name}.jpg`) => {
   const t = new T.Texture(); Object.assign(t, { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, flipY: false, anisotropy: 8, colorSpace: T.NoColorSpace });
-  t.ready = new Promise(ok => {
-    const done = im => { t.image = im; t.needsUpdate = true; ok(); }, im = new Image();
-    im.onload = () => done(im); im.onerror = () => { const c = document.createElement('canvas'); c.width = c.height = 4; const x = c.getContext('2d'); x.fillStyle = name === 'blasts' ? '#000' : name.endsWith('a') ? 'rgb(128,128,255)' : 'rgb(128,128,0)'; x.fillRect(0, 0, 4, 4); done(c); };   // plain surfaces if a map cannot load
-    im.src = file;
-  }); return t;
+  const c = document.createElement('canvas'); c.width = c.height = 4; const x = c.getContext('2d'); x.fillStyle = name === 'blasts' ? '#000' : name.endsWith('a') ? 'rgb(128,128,255)' : 'rgb(128,128,0)'; x.fillRect(0, 0, 4, 4); t.image = c; t.needsUpdate = true;      // plain, and what stays if a map cannot load
+  const load = async () => {
+    await window.gameUp;      // the game's own files come first
+    const im = new Image();
+    if (typeof vault !== 'undefined') try { const u = URL.createObjectURL(new Blob([await vault.bytes(file)], { type: 'image/jpeg' })); try { im.src = u; await im.decode(); return im; } finally { URL.revokeObjectURL(u); } } catch {}
+    im.src = file; await im.decode(); return im;
+  };
+  t.ready = load().then(im => swaps = swaps.then(() => new Promise(ok => { t.dispose(); t.image = im; t.needsUpdate = true; setTimeout(ok, 120); }))).catch(() => false); return t;
 };
-for (const k in SKIN) SKIN[k].maps = ['a', 'b'].map(q => skinMap(`${k}-${q}`));
+for (const k in SKIN) { const S = SKIN[k]; S.in = { value: 0 }; S.maps = ['a', 'b'].map(q => skinMap(`${k}-${q}`));
+  Promise.all(S.maps.map(t => t.ready)).then(all => { if (all.includes(false)) return; let from = 0; const step = now => { from ||= now; S.in.value = Math.min(1, (now - from) / 700); if (S.in.value < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); }
 const BLASTS = skinMap('blasts', 'blasts.jpg');   // filmed explosions, a sheet of frames made by tools/blasts.py
-window.stageReady = Promise.all([BLASTS.ready, ...Object.values(SKIN).flatMap(s => s.maps.map(t => t.ready))]);   // the loader waits for this
+window.picturesIn = Promise.all([BLASTS, ...Object.values(SKIN).flatMap(s => s.maps)].map(t => t.ready));      // vault.js fetches videos ahead after these
 // Frost that grows over a frozen tower's own surface: first on what faces up, then everywhere, with some dark hull left in the gaps. ice runs from 0 to 1.
 const RIME = `vec3 iq = vObj * 1.9 + .13, ia = iceAt(iceA, iq, sw), ib = iceAt(iceB, iq, sw), ic = iceAt(iceB, vObj * .8 + .4, sw); float upward = normalize(vFace).y * .5 + .5, rime = smoothstep(0., .5, ice * 1.02 - 1. + clamp(ic.r * .75 + upward * .3 + ib.b * .2, 0., 1.)) * smoothstep(0., .15, ice);
 diffuseColor.rgb = mix(diffuseColor.rgb * mix(vec3(1.), vec3(.5, .72, .95), ice), mix(vec3(.2, .46, .66) * pow(ib.r * 2., 1.3), vec3(.86, .94, 1.), clamp(ib.b * .8 + upward * .35, 0., 1.)), rime * .92);
 slope = mix(slope, vec4((ia.xyz * 2. - 1.) * 1.3, slope.w), rime * .8); worn *= 1. - rime; window *= 1. - ice; paint = mix(paint, 1., rime); lamp *= 1. - ice * .85;`;
 const lit = (m, kind, cold) => { m.skin = kind; if (onGPU) { if (cold) m.customProgramCacheKey = () => 'rime'; return GPU.lit(m, kind, SKIN[kind], cold && SKIN.ice.maps); } const S = SKIN[kind], f = n => n.toFixed(3); m.onBeforeCompile = q => {   // lamp-coloured parts give off light and stay clean
-  q.uniforms.skinA = { value: S.maps[0] }; q.uniforms.skinB = { value: S.maps[1] }; if (cold) { q.uniforms.iceA = { value: SKIN.ice.maps[0] }; q.uniforms.iceB = { value: SKIN.ice.maps[1] }; q.uniforms.ice = m.ice = { value: 1 }; }
+  q.uniforms.skinIn = S.in; q.uniforms.skinA = { value: S.maps[0] }; q.uniforms.skinB = { value: S.maps[1] }; if (cold) { q.uniforms.iceA = { value: SKIN.ice.maps[0] }; q.uniforms.iceB = { value: SKIN.ice.maps[1] }; q.uniforms.ice = m.ice = { value: 1 }; }
   q.vertexShader = 'attribute float glow; varying float vGlow; varying vec3 vObj, vFace;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow; vObj = position; vFace = normal;');
-  q.fragmentShader = `varying float vGlow; varying vec3 vObj, vFace; uniform sampler2D skinA, skinB;
+  q.fragmentShader = `varying float vGlow; varying vec3 vObj, vFace; uniform sampler2D skinA, skinB; uniform float skinIn;
 vec4 skinSlope(vec3 p, vec3 w) { vec3 x = texture2D(skinA, p.zy).rgb, y = texture2D(skinA, p.xz).rgb, z = texture2D(skinA, p.xy).rgb; vec2 a = x.xy * 2. - 1., b = y.xy * 2. - 1., c = z.xy * 2. - 1.; return vec4(b.x * w.y + c.x * w.z, a.y * w.x + c.y * w.z, a.x * w.x + b.y * w.y, x.z * w.x + y.z * w.y + z.z * w.z); }
 vec3 skinTone(vec3 p, vec3 w) { return texture2D(skinB, p.zy).rgb * w.x + texture2D(skinB, p.xz).rgb * w.y + texture2D(skinB, p.xy).rgb * w.z; }
 ${cold ? `uniform sampler2D iceA, iceB; uniform float ice;
@@ -31,6 +37,7 @@ vec3 iceAt(sampler2D s, vec3 p, vec3 w) { return texture2D(s, p.zy).rgb * w.x + 
     .replace('#include <color_fragment>', `#include <color_fragment>
 vec3 sw = pow(abs(normalize(vFace)) + .001, vec3(${kind === 'hull' ? '10.' : '4.'})); sw /= sw.x + sw.y + sw.z; vec3 sp = vObj * ${f(S.size)}; float lamp = max(vGlow, 0.), solar = max(-vGlow, 0.), paint = 1. - abs(vGlow);
 vec4 slope = skinSlope(sp, sw); vec3 tone = skinTone(sp, sw); ${S.fine ? `vec4 slope2 = skinSlope(sp.yzx * ${f(S.fine)} + .37, sw.yzx); slope.xyz += slope2.zxy * .55; slope.w *= mix(1., slope2.w, .6); tone.r *= mix(1., skinTone(sp * .23 + .61, sw).r * 2., .8);` : ''}
+slope = mix(vec4(0., 0., 0., 1.), slope, skinIn); tone = mix(vec3(.5, ${f(S.rough)}, 0.), tone, skinIn);
 ${{ hull: `float worn = smoothstep(.1, .75, tone.b) * paint, window = smoothstep(.88, .97, tone.b) * paint; worn *= 1. - window; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), .26 * paint); diffuseColor.rgb = mix(diffuseColor.rgb * mix(1., tone.r * 2., paint), vec3(.42, .41, .4), worn * .85) * (1. - window * .9); vec2 cq = vObj.zy * vec2(14., 11.), ce = abs(fract(cq) - .5), cf = fwidth(cq); float wire = max(smoothstep(.47 - cf.x, .47 + cf.x, ce.x), smoothstep(.46 - cf.y, .46 + cf.y, ce.y)), cell = fract(sin(dot(floor(cq), vec2(12.99, 78.23))) * 43758.5); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.012, .022, .06) * (.7 + cell * .7), vec3(.3, .32, .36), wire * .7), solar);${cold ? RIME : ''}`,
         rock: 'diffuseColor.rgb *= pow(tone.r * 2., 1.35); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.12, .97, .84), tone.b);',
         ice: 'float snow = tone.b; diffuseColor.rgb = mix(diffuseColor.rgb * pow(tone.r * 2., 1.5) * .8, vec3(.8, .9, .97), snow * .75);' }[kind]}

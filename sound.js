@@ -9,8 +9,7 @@ function openMix() {                                    // sounds share a compre
   MIX.out = ac.createGain(); MIX.fx = ac.createGain(); MIX.out.gain.value = 0;
   MIX.arms = ac.createGain(); const soft = ac.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 2600; soft.Q.value = .3; MIX.arms.gain.value = ARMS; MIX.arms.connect(soft).connect(MIX.fx);
   MIX.fx.connect(c); c.connect(MIX.out); MIX.out.connect(ac.destination);
-  for (const k in SOUNDS) MIX.takes[k] = SOUNDS[k].map(() => null);
-  (async () => { for (const k in SOUNDS) for (let i = 0; i < SOUNDS[k].length; i++) { try { MIX.takes[k][i] = await ac.decodeAudioData(Uint8Array.from(atob(SOUNDS[k][i]), c => c.charCodeAt(0)).buffer); } catch (e) { console.warn('sound ' + k, e); } SOUNDS[k][i] = null; } MIX.ready = true; })();
+  (async () => { await window.soundsReady; for (const k in SOUNDS) MIX.takes[k] = SOUNDS[k].map(() => null); for (const k in SOUNDS) for (let i = 0; i < SOUNDS[k].length; i++) { try { MIX.takes[k][i] = await ac.decodeAudioData(Uint8Array.from(atob(SOUNDS[k][i]), c => c.charCodeAt(0)).buffer); } catch (e) { console.warn('sound ' + k, e); } SOUNDS[k][i] = null; } MIX.ready = true; })();
 }
 // Plays one take. With a place in the scene it is panned, and gets quieter and duller with distance.
 function fx(k, o, vol = 1, rate = 1, id = k) {      // id is the sound's name in soundlist.js, because one recording serves for several things
