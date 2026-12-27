@@ -10,6 +10,7 @@ function client(peer) {                               // runs in the page
     window.__q[name] = r => { list = Object.keys(r).map(p => { const j = JSON.stringify(r[p]); return old[p]?.j === j ? old[p].o : (old[p] = { j, o: { peer: p, kind: 'viewer', sameTab: p === peer, isMe: p === peer, presence: r[p] } }).o; }); };
     return { name, peers: () => list, connected: () => !window.__off, presence: async patch => { for (const k in patch) patch[k] === null ? delete mine[k] : mine[k] = patch[k]; const n = JSON.stringify(mine).length; window.__most = Math.max(window.__most || 0, n); if (n > 4096) throw new Error('presence too large: ' + n); push(); }, leave: async () => { delete window.__q[name]; window.__send(name, null); } }; };
   window.__room = (n, r) => window.__q[n]?.(r); window.orbitRoom = async () => ({ ...make(''), join: async n => { const r = make(n); await new Promise(ok => setTimeout(ok, 250)); return r; } });
+  setInterval(() => { const k = document.getElementById('knock'); if (k && !k.hidden) document.getElementById('knocky').click(); }, 100);      // everybody is let in; tools/direct-test.js looks at the question itself
   localStorage.setItem('orbit-gfx', '"webgl"'); localStorage.setItem('orbit-gfx', 'webgl'); localStorage.setItem('orbit-mute', 'true'); localStorage.setItem('orbit-tab', '"team"');
 }
 let bad = 0; const check = (what, ok, more = '') => { console.log(ok ? 'ok  ' : 'FAIL', what, more); if (!ok) bad++; };

@@ -22,6 +22,8 @@ window.orbitRoom = async () => {
   }
   const lobby = make('');
   lobby.direct = true;
+  let seen = () => {}; const early = [];      // pictures and sound from other players' cameras, see cams.js
+  lobby.media = { send: (s, to) => net?.addStream(s, { target: to })?.catch?.(() => {}), stop: (s, to) => { try { net?.removeStream(s, { target: to }); } catch {} }, onStream: f => { seen = f; for (const q of early.splice(0)) f(...q); } };
   lobby.wake = () => starting ||= (async () => {
     const lib = await import(new URL('trystero.min.js', document.baseURI)); sockets = lib.getRelaySockets;
     net = lib.joinRoom({ appId: APP, identity: 'none', relayConfig: { warnOnRelayFailure: false, ...(window.orbitRelays ? { urls: window.orbitRelays } : {}) } }, 'lobby');
@@ -29,6 +31,7 @@ window.orbitRoom = async () => {
     act.onMessage((m, { peerId }) => { if (!here.has(peerId) || !m || typeof m.n !== 'string' || (m.v !== null && (typeof m.v !== 'object' || Array.isArray(m.v)))) return; rooms.get(m.n)?.take(peerId, m.v); });
     net.onPeerJoin(({ peerId }) => { if (here.size >= PEERS) return; here.add(peerId); for (const r of rooms.values()) r.hello([peerId]); }, { replay: true });
     net.onPeerLeave(({ peerId }) => { here.delete(peerId); for (const r of rooms.values()) r.take(peerId, null); });
+    net.onPeerStream((s, { peerId }) => { if (seen.length) seen(peerId, s); else early.push([peerId, s]); });
     me = (await net.getSelf()).peerId; for (const r of rooms.values()) r.presence({});
   })().catch(e => { starting = null; console.warn('Playing together: ' + e.message); });
   lobby.join = async name => { await lobby.wake(); if (!me) throw new Error('not connected'); if (rooms.has(name)) return rooms.get(name); const r = make(name); if (here.size) r.hello([...here]); return r; };
