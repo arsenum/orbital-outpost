@@ -21,7 +21,7 @@ const team = (() => {
   function report(off) {
     const who = [...new Set(g.towers.map(t => t.by || ''))], foe = (f, i) => `${KIND[FK.indexOf(f.k)]}${f.id}:${b36(f.d * 50)}:${b36(Math.ceil(f.hp))}`;
     const s = { term, round, code, m: g.m, t: +g.t.toFixed(3), at: +(g.calledAt || 0).toFixed(3), w: g.wave, left: g.queue.length, c: Math.floor(g.coins), l: g.lives, eta: g.eta > 0 ? +g.eta.toFixed(1) : null, hunt: g.hunt === 'nearest' ? 1 : 0, sp: speed, ps: paused ? 1 : 0, won: g.won ? 1 : 0, over: g.over ? 1 : 0, owed: g.owed, clr: g.cleared || [0, 0], rk: g.launched || 0, sold: g.sold || 0, pads: padText(), who, off: off ? 1 : 0, acks,
-      tw: g.towers.map(t => [KINDS.indexOf(t.k), t.rock, t.l, t.aim, t.sp || 0, who.indexOf(t.by || ''), t.spent, Math.max(0, Math.round((t.frozen || 0) * 10))].join('.')).join(' '), my: g.turned.map(foe).join(' '), cut: -1, f: '' };
+      tw: g.towers.map(t => [KINDS.indexOf(t.k), t.rock, t.l, t.aim, t.sp || 0, who.indexOf(t.by || ''), t.spent, Math.max(0, Math.round((t.frozen || 0) * 10)), t.k === 'layer' ? g.mines.filter(o => o.home === t).length : 0].join('.')).join(' '), my: g.turned.map(foe).join(' '), cut: -1, f: '' };
     let left = ROOM - JSON.stringify(s).length; const list = g.foes.filter(f => f.hp > 0).sort((a, b) => b.d - a.d), out = [];      // in a very big battle the ones farthest from the station are left out, and `cut` says from where on
     for (const f of list) { const q = foe(f); if ((left -= q.length + 1) < 0) { s.cut = +f.d.toFixed(2); break; } out.push(q); } s.f = out.join(' '); return s;
   }
@@ -66,16 +66,20 @@ const team = (() => {
     }
     const stand = new Map(g.towers.map(t => [t.rock, t])), next = [];
     for (const q of String(s.tw || '').split(' ').filter(Boolean).slice(0, 60)) {
-      const [k, rock, l, aim3, sp, by, spent, ice] = q.split('.').map(Number), kind = KINDS[k]; if (!kind || !g.rt.rocks[rock] || !(l >= 0 && l <= TOP)) continue; let t = stand.get(rock); const owner = s.who?.[by] || '';
-      if (t?.k !== kind) { t = makeSeat(g, kind, rock, { l, out: fresh ? undefined : 0 }); if (!fresh) { arrived(t, `${nameOf(owner)} built: ${TOWERS[kind].name}.`); } } else if (l > t.l) arrived(t, '', true); else if ((sp & ~(t.sp || 0)) && !fresh) arrived(t, '', true);
-      Object.assign(t, { l, aim: aim3 & 3, sp: sp & 3, spent, by: owner }); if (ice > 0) { if (!(t.frozen > 0)) { t.heat = 0; t.tgt = null; const from = g.foes.filter(f => FOES[f.k].freeze).sort((a, b) => dist(a, t) - dist(b, t))[0]; if (from) g.ev.push({ e: 'freeze', x: from.x, y: from.y, z: from.z, t }); } t.frozen = ice / 10; } else if (t.frozen > 0) t.frozen = 0; next.push(t);
+      const [k, rock, l, aim3, sp, by, spent, ice, laid] = q.split('.').map(Number), kind = KINDS[k]; if (!kind || !g.rt.rocks[rock] || !(l >= 0 && l <= TOP)) continue; let t = stand.get(rock); const owner = s.who?.[by] || '';
+      if (t?.k !== kind) { t = makeSeat(g, kind, rock, { l, out: fresh ? laid || 0 : 0 }); if (!fresh) { arrived(t, `${nameOf(owner)} built: ${TOWERS[kind].name}.`); } } else if (l > t.l) arrived(t, '', true); else if ((sp & ~(t.sp || 0)) && !fresh) arrived(t, '', true);
+      Object.assign(t, { l, aim: aim3 & 3, sp: sp & 3, spent, by: owner, laid: Math.max(0, Math.min(MOST_MINES, laid | 0)) }); if (ice > 0) { if (!(t.frozen > 0)) { t.heat = 0; t.tgt = null; const from = g.foes.filter(f => FOES[f.k].freeze).sort((a, b) => dist(a, t) - dist(b, t))[0]; if (from) g.ev.push({ e: 'freeze', x: from.x, y: from.y, z: from.z, t }); } t.frozen = ice / 10; } else if (t.frozen > 0) t.frozen = 0; next.push(t);
     }
-    g.towers = next; if (fresh) stockMines(g);
-    if (s.rk > (g.launched || 0)) { if (!fresh) launchRocket(g); g.launched = s.rk; }
+    g.towers = next; if (fresh) stockMines(g); else for (const t of next) if (t.k === 'layer') matchMines(t, t.laid);
+    if (s.rk > (g.launched || 0)) { if (!fresh) for (let n = Math.min(6, s.rk - (g.launched || 0)); n-- > 0;) { g.lives = 20; launchRocket(g); } } g.launched = s.rk | 0;      // several players can launch between two reports; the real number of cells follows below
     if (s.clr?.[0] > (g.cleared?.[0] || 0)) { g.cleared = s.clr; if (!fresh) g.ev.push({ e: 'clear', pay: s.clr[1] | 0 }); }
     g.coins = s.c | 0; g.lives = s.l | 0; g.owed = s.owed | 0; g.eta = s.eta > 0 ? s.eta : null; g.hunt = s.hunt ? 'nearest' : 'strongest'; g.sold = s.sold | 0;
     if (s.won && !g.won) { g.won = true; if (!fresh) g.ev.push({ e: 'win' }); } if (s.over && !g.over) { g.over = true; g.ev.push({ e: 'lose' }); events(); }
     if (isTower(sel) && !g.towers.includes(sel)) unpick(); fresh = false;
+  }
+  function matchMines(t, n) {            // mines go off at slightly different moments in each game; a layer that has drifted too far gets as many as the lead has, so that nothing is missing when somebody takes over
+    const own = g.mines.filter(o => o.home === t); if (own.length > n + 4) { const extra = new Set(own.slice(n)); g.mines = g.mines.filter(o => !extra.has(o)); }
+    else if (own.length < n - 4) { const s = live(g, t), all = mineSpots(g, t, s); for (let i = own.length; i < n; i++) { const m = layMine(g, t, s, all); if (!m) break; m.t = 1; Object.assign(m, m.to); } }
   }
   function arrived(t, words, up) { fx(up ? 'upgrade' : 'place', t, .8); burst(up ? t : { x: t.x, y: t.y - .4, z: t.z }, 30, 1.9, up ? rgb.gold : rgb.blue, .6, .08); if (words) say(words); }
 
