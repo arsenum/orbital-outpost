@@ -69,9 +69,9 @@ const stems = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial
 const pads = inst(new T.RingGeometry(.3, .345, 40).rotateX(-Math.PI / 2), 24 + PAD.most, new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending }), false); pads.receiveShadow = false; pads.setColorAt(0, tint);
 let path = null, shades = new T.Group(); scene.add(shades);
 const decks = inst(bake(DECK), PAD.most);
-// The asteroids that towers stand on turn slowly where they are, each at its own pace and not all the same way. Nothing on them moves: towers stay upright and in place. Made platforms stay still.
+// The asteroids that towers stand on turn slowly where they are, each at its own pace, all against the way the planet turns. Nothing on them moves: towers stay upright and in place. Made platforms stay still.
 let turning = [];
-const lie = (r, i) => { const v = (.028 + (i * .618 % 1) * .045) * (i % 3 ? 1 : -1); dummy.position.set(r.x, r.y, r.z); dummy.rotation.set(0, r.turn + (calm ? 0 : clock * v), 0); dummy.scale.setScalar(r.r); dummy.updateMatrix(); };
+const lie = (r, i) => { const v = -(.07 + (i * .618 % 1) * .055); dummy.position.set(r.x, r.y, r.z); dummy.rotation.set(0, r.turn + (calm ? 0 : clock * v), 0); dummy.scale.setScalar(r.r); dummy.updateMatrix(); };
 function turnRocks() { if (calm) return; for (const [q, k, r, i] of turning) { lie(r, i); q.setMatrixAt(k, dummy.matrix); } for (const q of rockMesh) q.instanceMatrix.needsUpdate = true; }
 function setRocks() {                    // the asteroids and platforms that are there now
   const n = [0, 0, 0], drop = [], m = MAPS[g.m]; let c = 0; turning = [];

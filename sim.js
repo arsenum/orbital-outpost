@@ -125,6 +125,17 @@ function spotOf(g, f, d) {
   p.x -= p.dz / h * ox * near; p.z += p.dx / h * ox * near; p.y += oy * near;
   return f.way && near > .6 ? dodge(g, p, FOES[f.k].r * .8) : p;
 }
+// A station rocket flies a line of its own, with its own slow weave, and only swings onto its target's lane as it gets close. It steers like a weight on a spring, so it never jumps,
+// and two rockets after the same enemy don't move together. The nose follows where it really goes.
+function ride(g, u, f, dt) {
+  const near = f ? Math.max(0, Math.min(1, (4.6 - (u.d - f.d)) / 3.6)) : 0, own = [Math.cos(u.w) * .42 + Math.sin(g.t * .9 + u.w * 3) * .1, Math.sin(u.w) * .3 + Math.cos(g.t * .7 + u.w * 5) * .07];
+  const aim = f ? lane(f, f.d) : own, k = Math.min(1, dt * 4), to = u.to || (u.to = [...own]); u.n = (u.n || 0) + (near - (u.n || 0)) * k; to[0] += (aim[0] - to[0]) * k; to[1] += (aim[1] - to[1]) * k;      // a new target is taken up gradually
+  const w = 3 + 4 * u.n, mix = i => own[i] + (to[i] - own[i]) * u.n;
+  const push = (i, o, v) => Math.max(-14, Math.min(14, w * w * (mix(i) - o) - 2 * w * v));      // never a hard shove
+  u.vx = (u.vx || 0) + push(0, u.ox, u.vx || 0) * dt; u.vy = (u.vy || 0) + push(1, u.oy, u.vy || 0) * dt; u.ox += u.vx * dt; u.oy += u.vy * dt; u.d -= 1.7 * dt;
+  put3(g, u); const p = at(g, u.d), h = Math.hypot(p.dx, p.dz) || 1, x = p.dx * 1.7 + p.dz / h * u.vx, y = p.dy * 1.7 - u.vy, z = p.dz * 1.7 - p.dx / h * u.vx, l = Math.hypot(x, y, z) || 1;      // drawn the other way round, as it flies the path backwards
+  u.dx = x / l; u.dy = y / l; u.dz = z / l;
+}
 function put3(g, f) {                    // every enemy flies its own line through space, near the plotted one, and points where it is going (looking a little ahead, so a swerve around an asteroid never snaps the nose around)
   const p = spotOf(g, f, f.d); if (f.way) { const n = spotOf(g, f, f.d + .45), x = n.x - p.x, y = n.y - p.y, z = n.z - p.z, l = Math.hypot(x, y, z); if (l > .001) { p.dx = x / l; p.dy = y / l; p.dz = z / l; } }
   return Object.assign(f, p);
@@ -461,7 +472,7 @@ function step(g, dt) {
     }
     if (t.k === 'repair') { if (t.cd <= 0 && g.fixers.filter(u => u.home === t).length < s.squad) { t.cd = 1; g.fixers.push({ home: t, x: t.x, y: t.y, z: t.z, ax: 1, ay: 0, az: 0, w: Math.random() * 6, job: null }); } continue; }
     if (t.cd > 0) continue;
-    if (t.k === 'ram') { if (g.foes.some(f => f.d > .8)) { t.cd = 1 / s.rate; t.kick = 1; const u = put3(g, { hp: s.dmg, max: s.dmg, s, d: g.len - .5, ox: 0, oy: 0, w: Math.random() * 6 }); g.rams.push(u); g.ev.push({ e: 'scramble', x: u.x, y: u.y, z: u.z, t }); } continue; }
+    if (t.k === 'ram') { if (g.foes.some(f => f.d > .8)) { t.cd = 1 / s.rate; t.kick = 1; const u = put3(g, { hp: s.dmg, max: s.dmg, s, d: g.len - .5, ox: 0, oy: 0, w: (g.flown = (g.flown || 0) + 1) * 2.4 % 6.283 }); g.rams.push(u); g.ev.push({ e: 'scramble', x: u.x, y: u.y, z: u.z, t }); } continue; }
     if (t.k === 'forge') { sendRock(g, t, s); continue; }
     if (t.k === 'layer') { const m = mineRoom(g, t) > 0 ? layMine(g, t, s) : null; t.cd = m ? 1 / s.rate : .3; if (m) { t.kick = 1; point3(t, m.to); g.ev.push({ e: 'lay', t }); } continue; }
     if (t.k === 'pulse') { if (g.foes.some(f => f.hp > 0 && f.d > .8 && dist(f, t) < s.range * .85 && clear(g, t, f))) { t.cd = 1 / s.rate; t.kick = 1; g.pulses.push({ t, s, x: t.x, y: t.y, z: t.z, r: .2, hit: new Set() }); g.ev.push({ e: 'pulse', x: t.x, y: t.y, z: t.z, r: s.range }); } continue; }
@@ -502,7 +513,7 @@ function step(g, dt) {
   if (g.rockets.length) flyRockets(g, dt);
   for (const u of g.rams) {              // interceptors fly the path backwards, line up with the next enemy and ram it
     let f = null; for (const o of g.foes) if (o.hp > 0 && !o.ours && !o.raid && o.d < u.d + .2 && (!f || o.d > f.d)) f = o;
-    const k = Math.min(1, dt * 5), [lx, ly] = f ? lane(f, f.d) : [0, 0]; u.ox += (lx - u.ox) * k; u.oy += (ly - u.oy) * k; u.d -= 1.7 * dt; put3(g, u);
+    ride(g, u, f, dt);
     if (f && dist(f, u) < FOES[f.k].r + .22) {
       const n = Math.min(u.hp, f.hp); u.hp -= n; hurt(g, f, n, true); g.ev.push({ e: 'ram', x: (f.x + u.x) / 2, y: (f.y + u.y) / 2, z: (f.z + u.z) / 2 });
       if (u.hp <= 0) { g.ev.push({ e: 'splat', k: 'ram', x: u.x, y: u.y, z: u.z, r: u.s.boom || .5 }); if (u.s.boom) for (const o of g.foes) if (o.hp > 0 && dist(o, u) <= u.s.boom + FOES[o.k].r * .5) hurt(g, o, u.s.dmg * .6); }

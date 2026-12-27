@@ -53,12 +53,12 @@ const world = new T.Group(); scene.add(world); const starlight = new T.Vector3(-
       c=mix(sea,soil,dirt); c=mix(c,vec3(.8,.86,.92),smoothstep(.84,.9,t+(h-.5)*.2));`), {
       bump: 1.1, rim: [.16, .42, 1], data: cook(4096, 2048, form + 'float town=pow(ns(d*95.),5.)*smoothstep(.5,.66,fbm(d*8.+40.))*3.+pow(ns(d*210.),7.)*smoothstep(.52,.62,fbm(d*8.+40.))*2.; c=vec3((1.-dirt)*step(t,.86),town*dirt*step(t,.8),rise*(.3+h*.85));', true),
       cloud: cook(4096, 2048, 'vec3 q=d*vec3(1.7,3.2,1.7); float a=fbm(q*1.5+vec3(fbm(q*2.1),fbm(q*2.1+9.),0.)*2.4), b=fbm(d*16.); c=vec3(smoothstep(.5,.78,a+(b-.5)*.22)*.96);', true) });
-    spin.push([land, .014, .0022]); return [dust('.01,.02,.05', '.015,.02,.03'), place3([0, 0, 0], [-.3, 0, .38], .1, land), place3([0, 0, 0], [0, 0, 0], .1, haze(17, '.25,.55,1.')), moonAt(1.3, -9, 5, -17)];
+    spin.push([land, .028, .0042]); return [dust('.01,.02,.05', '.015,.02,.03'), place3([0, 0, 0], [-.3, 0, .38], .1, land), place3([0, 0, 0], [0, 0, 0], .1, haze(17, '.25,.55,1.')), moonAt(1.3, -9, 5, -17)];
   };
   makeSky.lava = () => {
     const crack = 'float w=fbm(d*3.)*1.4, r=1.-abs(2.*fbm(d*3.4+w)-1.), r2=1.-abs(2.*fbm(d*8.+w)-1.), hot=smoothstep(.4,.75,fbm(d*1.7+5.));';
     const ball3 = globe(16, cook(2048, 1024, crack + 'float f=fbm(d*14.); c=mix(vec3(.075,.05,.045),vec3(.2,.13,.11),f)*(.7+f);'), { bump: 1, rim: [.8, .16, .04], data: cook(2048, 1024, crack + 'c=vec3(0.,0.,fbm(d*14.)*.7-pow(r,8.)*.5+.5);', true), fire: cook(4096, 2048, crack + 'float k=pow(r,16.)*1.6+pow(r2,22.)*.7; k*=.25+hot*1.3; c=vec3(1.,.2,.025)*k+vec3(1.,.55,.15)*pow(k,3.)*.8+vec3(.35,.03,.0)*hot*.18;') });
-    spin.push([ball3, .011]); return [dust('.16,.018,.012', '.05,.02,.035'), place3([-3, 0, 0], [.3, 0, -.3], .1, ball3, haze(16, '1.,.22,.06')), moonAt(.8, 3.6, .1, -.1)];
+    spin.push([ball3, .022]); return [dust('.16,.018,.012', '.05,.02,.035'), place3([-3, 0, 0], [.3, 0, -.3], .1, ball3, haze(16, '1.,.22,.06')), moonAt(.8, 3.6, .1, -.1)];
   };
   // The black hole follows each pixel's light ray backwards as gravity bends it (Schwarzschild metric, lengths in horizon radii).
   // It is drawn into a smaller picture first, because it is the most costly thing on screen.
@@ -110,7 +110,7 @@ const world = new T.Group(); scene.add(world); const starlight = new T.Vector3(-
   const grain = paint(1024, 4, q => { q.clearRect(0, 0, 1024, 4); let v = .5; for (let x = 0; x < 1024; x++) { v = Math.max(.08, Math.min(.95, v + (rnd() - .5) * .16)); const t = x / 1024, gapA = t > .6 && t < .66 ? .06 : 1, ends = Math.min(1, t * 9, (1 - t) * 6); q.fillStyle = `rgba(${235 - t * 50},${200 - t * 40},${165 - t * 10},${v * .9 * gapA * ends})`; q.fillRect(x, 0, 1, 4); } });
   const halo = new T.Mesh(rg, shader('halo', { side: T.DoubleSide, transparent: true, depthWrite: false, vertexShader: WORLD, uniforms: { map: { value: grain }, S: { value: starlight }, C: planet.material.uniforms.C, K: planet.material.uniforms.K }, fragmentShader: 'uniform sampler2D map; uniform vec3 S,C; uniform float K; varying vec2 vUv; varying vec3 n,w; void main(){vec4 k=texture2D(map,vUv);vec3 P=(w-C)/K;float a=dot(P,S),o=length(P-S*a),e=.6+max(-a,0.)*.13;k.rgb*=mix(1.,mix(.17,1.,smoothstep(14.4-e,14.6+e,o)),1.-smoothstep(-3.,0.,a));gl_FragColor=vec4(k.rgb*1.15,k.a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); halo.rotation.x = -Math.PI / 2;
   const pose = [0, 0, 0], tip = new T.Euler(.35, 0, -.42); { const u = planet.material.uniforms; u.ring.value = grain; u.ringOn.value = 1; u.ringN.value.set(0, 1, 0).applyEuler(tip); } 
-  spin.push([planet, .017]); return [dust('.12,.045,.02', '.012,.05,.07'), place3(pose, [.35, 0, -.42], .1, planet, haze(15, '1.,.5,.22'), halo), moonAt(1.1, 11, 4, -15)];
+  spin.push([planet, .032]); return [dust('.12,.045,.02', '.012,.05,.07'), place3(pose, [.35, 0, -.42], .1, planet, haze(15, '1.,.5,.22'), halo), moonAt(1.1, 11, 4, -15)];
   };
 }
 
