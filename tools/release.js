@@ -27,3 +27,4 @@ for (const { id } of packs.packs) {
   for (const k in p.films || {}) { if (!MOVIES) { p.films[k].written = true; if (!p.films[k].captions.length) delete p.films[k]; continue; } const f = path.join(from, `film-${k}.mp4`); fs.copyFileSync(tiny(f), path.join(to, `film-${k}.mp4`)); }
   fs.writeFileSync(path.join(to, 'pack.json'), JSON.stringify(p)); console.log(id, groups.length, 'reels', groups.map(g => g.length).join(' '));
 }
+console.log('media.json', require('./media-list.js')(out), 'files');

@@ -146,6 +146,7 @@ fn gas(a:f32,r:f32,t:f32)->f32{let s=a-t*2.6/pow(r,1.5);return fbm(vec3f(cos(s)*
       const toneAt = (p, w) => texture(B, p.zy).rgb.mul(w.x).add(texture(B, p.xz).rgb.mul(w.y)).add(texture(B, p.xy).rgb.mul(w.z));
       let slope = slopeAt(p, w).toVar(), tone = toneAt(p, w).toVar();
       if (S.fine) { const s2 = slopeAt(p.yzx.mul(S.fine).add(.37), w.yzx).toVar(); slope = vec4(slope.xyz.add(s2.zxy.mul(.55)), slope.w.mul(mix(1, s2.w, .6))).toVar(); tone = vec3(tone.r.mul(mix(1, toneAt(p.mul(.23).add(.61), w).r.mul(2), .8)), tone.gb).toVar(); }
+      const seen = uniform(0).onRenderUpdate(() => S.in.value); slope = mix(vec4(0, 0, 0, 1), slope, seen).toVar(); tone = mix(vec3(.5, S.rough, 0), tone, seen).toVar();      // plain until the maps have arrived
       const open = mix(1, slope.w, paint), rough = float(m.roughness); let col, facing = dot(L.normalViewGeometry.normalize(), L.positionViewDirection).clamp(0, 1).toVar(), glowing = mix(own, vec3(1), facing.pow(5).mul(.5)).mul(lamp).mul(facing.mul(facing).mul(3.2).add(.5)), base = vec3(m.emissive.r, m.emissive.g, m.emissive.b).mul(m.emissiveIntensity);
       if (kind === 'hull') {
         const win = smoothstep(.88, .97, tone.b).mul(paint).toVar(), worn = smoothstep(.1, .75, tone.b).mul(paint).mul(win.oneMinus()).toVar(), dull = mix(own, vec3(dot(own, vec3(.3, .59, .11))), paint.mul(.26));
