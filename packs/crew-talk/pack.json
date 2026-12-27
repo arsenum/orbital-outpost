@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "crew-talk",
- "version": 25,
+ "version": 26,
  "title": "Crew talk",
  "about": "The crew answer each other.",
  "comments": {
@@ -605,9 +605,9 @@
     ]
    },
    {
-    "clip": "scene-fl6-2a",
+    "clip": "scene-fl6-2a-r",
     "who": "tam",
-    "words": "My ram ships are fueled and very stubborn.",
+    "words": "My ram rockets are fueled and very stubborn.",
     "with": [
      "marsh",
      "tam"

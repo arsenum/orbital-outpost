@@ -228,11 +228,13 @@ function sell(g, t) { g.coins += sellFor(t); g.towers.splice(g.towers.indexOf(t)
 const earlyBonus = g => busy(g) ? 10 + g.wave : 0;
 // A wave gathers far out in space, in line with the start of the flight path. When it is called, each one accelerates and brakes just in time for its turn.
 const TRIP = { scout: 2.3, comet: 2, fighter: 2.1, tank: 3, carrier: 3.6, boss: 4.2, rock: 3.2, ice: 3.2 }, FAR = [30, 52];
+// Now and then an enemy of a wave is made of gold and pays far more. What enemies send out or break into is never gold, so nobody can farm it.
+const GOLD = { chance: .0375, pay: 750 }, payOf = f => f.gold ? GOLD.pay : FOES[f.k].pay;
 function muster(g, n) {
   const mul = g.q !== undefined ? STORY[g.q].hp * Math.pow(1.1, n - 1) : hpScale(n) * MAPS[g.m].tough, list = []; let start = 0;
   for (const [k, c, gap] of waveList(n, g.q)) { for (let i = 0; i < c; i++) list.push({ at: Math.max(0, start + (i + (c > 1 ? (Math.random() - .5) * .8 : 0)) * gap), k }); start += Math.min(c * gap * .6, 7) + .6; }
   list.sort((a, b) => a.at - b.at); const wide = Math.min(7, Math.ceil(Math.sqrt(list.length * 1.6)));
-  list.forEach((q, i) => { q.f = spawn(g, q.k, FOES[q.k].hp * mul, 0); const w = () => (Math.random() - .5) * .7, c = i % wide - (wide - 1) / 2, big = q.k === 'boss' || q.k === 'carrier'; q.spot = [(c + w()) * 1.7, (Math.floor(i / wide) % 3 - 1 + w()) * 1.3 + (big ? 1.6 : 0), Math.abs(c) * .9 + Math.floor(i / wide) * 1.9 + w()]; });
+  list.forEach((q, i) => { q.f = spawn(g, q.k, FOES[q.k].hp * mul, 0); if (Math.random() < GOLD.chance) q.f.gold = true; const w = () => (Math.random() - .5) * .7, c = i % wide - (wide - 1) / 2, big = q.k === 'boss' || q.k === 'carrier'; q.spot = [(c + w()) * 1.7, (Math.floor(i / wide) % 3 - 1 + w()) * 1.3 + (big ? 1.6 : 0), Math.abs(c) * .9 + Math.floor(i / wide) * 1.9 + w()]; });
   return { n, list, away: 1 };
 }
 function approach(g, w) {                // moves those who are not in the battle yet: the next wave, or what is still on its way of this one
@@ -264,7 +266,7 @@ function hurt(g, f, dmg, pierce) {
   if (f.hp > 0) return;
   if (b.split) for (let i = 0; i < b.split[1]; i++) g.born.push(spawn(g, b.split[0], FOES[b.split[0]].hp * f.max / b.hp, f.d + (i - 1) * .45, f));
   if (b.crew) b.crew.forEach((k, i) => g.born.push(spawn(g, k, FOES[k].hp * f.max / b.hp, f.d + (i - 1.5) * .4, f)));
-  g.coins += b.pay; g.ev.push({ e: 'pop', x: f.x, y: f.y, z: f.z, dx: f.dx, dy: f.dy, dz: f.dz, d: f.d, k: f.k, pay: b.pay });
+  const pay = payOf(f); g.coins += pay; g.ev.push({ e: 'pop', x: f.x, y: f.y, z: f.z, dx: f.dx, dy: f.dy, dz: f.dz, d: f.d, k: f.k, pay, gold: f.gold });
 }
 // The brainwasher: holds one enemy in its beam for a moment, and that enemy changes sides for good, motherships too. It hunts the others and rams them until its hull is used up,
 // and between waves it circles where the next wave comes in. A mothership takes longer to turn. When its hull is gone, its crew gets away in four ships and stays on our side.
@@ -274,7 +276,7 @@ function enlist(g, f, fury) {
   f.post = { d: Math.min(g.len * .4, 1.8 + Math.random() * 3.2), r: .6 + Math.random() * .7, turn: Math.random() < .5 ? 1 : -1, up: (Math.random() - .5) * 1.1 }; g.turned.push(f);
 }
 function sway(g, t, f, s) {
-  const pay = FOES[f.k].pay; enlist(g, f, s.fury); g.coins += pay; t.won = (t.won || 0) + 1; g.ev.push({ e: 'sway', k: f.k, x: f.x, y: f.y, z: f.z, pay, t });
+  const pay = payOf(f), gold = f.gold; f.gold = false; enlist(g, f, s.fury); g.coins += pay; t.won = (t.won || 0) + 1; g.ev.push({ e: 'sway', k: f.k, x: f.x, y: f.y, z: f.z, pay, gold, t });
 }
 function obey(g, dt) {                   // everyone who changed sides: hunt what is near, go after what got past, otherwise wait for the next wave
   const fled = []; let last = null; for (const f of g.foes) if (f.hp > 0 && !f.ours && f.d > .8 && (!last || f.d > last.d)) last = f;

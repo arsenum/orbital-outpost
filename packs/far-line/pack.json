@@ -1236,14 +1236,14 @@
     ],
     [
      "tam",
-     "Captain, our own hangar is ready. Ram ships launch from the station and fly straight down their throats.",
+     "Captain, our own hangar is ready. Ram rockets launch from the station and fly straight down their throats.",
      "station"
     ]
    ],
    "radio": {
     "1": [
      "tam",
-     "Ram ships fly the path backwards. They keep going until their hull gives out."
+     "Ram rockets fly the path backwards. They keep going until their hull gives out."
     ],
     "3": [
      "claudia",
@@ -1289,7 +1289,7 @@
      1,
      "tam",
      "ram",
-     "The hangar is ready. Build a ram ship tower anywhere quiet. The ships launch from the station."
+     "The hangar is ready. Build a ram rocket tower anywhere quiet. The rockets launch from the station."
     ],
     [
      3,
@@ -1301,7 +1301,7 @@
      5,
      "tam",
      "ram",
-     "Upgrade the ram ships, Captain. Thicker hulls hit harder.",
+     "Upgrade the ram rockets, Captain. Thicker hulls hit harder.",
      "up"
     ],
     [
@@ -1768,7 +1768,7 @@
      3,
      "tam",
      "ram",
-     "Asteroids, big ones. Get ram ships in the air to break them up early."
+     "Asteroids, big ones. Get ram rockets in the air to break them up early."
     ],
     [
      5,
@@ -2547,17 +2547,17 @@
   "line-1mzgmqc",
   "line-1crjkrc",
   "line-8pnk3l",
-  "line-1bt1ekx",
-  "line-g7vzi3",
+  "line-e83k85",
+  "line-1wsisgf",
   "line-f6uxxs",
   "line-cr2sor",
   "line-9nm680",
   "line-1rj802h",
   "line-1gjfctm",
   "line-10bfkxo",
-  "line-n2ix7z",
+  "line-1q9ap7b",
   "line-14ochvk",
-  "line-5x2ix8",
+  "line-adff6o",
   "line-1kp7c0f",
   "line-2m3gpo",
   "line-ry8a2y",
@@ -2595,7 +2595,7 @@
   "line-1s4f8a4",
   "line-g07y9m",
   "line-1w6l9t9",
-  "line-1t0iuif",
+  "line-10xnwaz",
   "line-1k45pti",
   "line-9jk6ne",
   "line-rzvjj5",
