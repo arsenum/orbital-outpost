@@ -238,7 +238,7 @@ const earlyBonus = g => busy(g) ? 10 + g.wave : 0;
 // A wave gathers far out in space, in line with the start of the flight path. When it is called, each one accelerates and brakes just in time for its turn.
 const TRIP = { scout: 2.3, comet: 2, fighter: 2.1, tank: 3, carrier: 3.6, boss: 4.2, rock: 3.2, ice: 3.2 }, FAR = [30, 52];
 // Now and then an enemy of a wave is made of gold and pays far more. What enemies send out or break into is never gold, so nobody can farm it.
-const GOLD = { chance: .0375, pay: 750 }, payOf = f => f.gold ? GOLD.pay : FOES[f.k].pay;
+const GOLD = { chance: .015, pay: 750 }, payOf = f => f.gold ? GOLD.pay : FOES[f.k].pay;
 const muster = (g, n) => seeded(g, 'wave' + n, () => gatherUp(g, n));
 function gatherUp(g, n) {
   const mul = hullOf(g, n), list = []; let start = 0;
