@@ -485,9 +485,9 @@ function drift(dt) {
       const big = o.s > .07, nx = x / l, ny = y / l, nz = z / l; burst(o, big ? 22 : 8, big ? 1.6 : .9, rgb.fire, big ? .8 : .5, .07, nx * 1.1, ny * 1.1, nz * 1.1); flash(o, .5 + o.s * 9, big ? .3 : .18); spray(o, big ? 7 : 2, nx, ny, nz, big ? 1.5 : 1, o.s * .7);
       if (big) { boom(o, o.s * 5, .9, map.sky === 'giant' ? 0 : 2); ring3(o, o.s * 6, .5, '#ffb070'); } break; }
     if (gone) { launchRock(o); continue; }
-    for (const q of rocks) { if (q.gone) continue; const x = o.x - q.x, y = o.y - q.y, z = o.z - q.z; if (Math.abs(x) > 1.3 || Math.abs(y) > 1.3 || Math.abs(z) > 1.3) continue; const l = Math.hypot(x, y, z) || 1, k = .1 * q.r / Math.max(.3, l * l) * dt / l; o.vx -= x * k; o.vy -= y * k; o.vz -= z * k;      // the big asteroids pull a little, too
-      if (l > q.r * .92 + o.s) continue; const nx = x / l, ny = y / l, nz = z / l, into = o.vx * nx + o.vy * ny + o.vz * nz; o.x = q.x + nx * (q.r * .92 + o.s); o.y = q.y + ny * (q.r * .92 + o.s); o.z = q.z + nz * (q.r * .92 + o.s); if (into >= 0) continue;
-      o.vx -= nx * into * 1.55; o.vy -= ny * into * 1.55; o.vz -= nz * into * 1.55; o.w += 1; if (into < -.25) { hits.rock++; burst(o, 5, .5, rgb.smoke, .8, .1, nx * .4, ny * .4, nz * .4); spray(o, o.s > .06 ? 4 : 2, nx, ny, nz, .7, o.s * .6 + .012); if (into < -.5) flash(o, .35, .08); } }
+    for (const q of rocks) { if (q.gone) continue; const x = o.x - q.x, y = o.y - q.y, z = o.z - q.z; if (Math.abs(x) > 1.3 || Math.abs(y) > 1.3 || Math.abs(z) > 1.3) continue; const l = Math.hypot(x, y, z) || 1; if (l > q.r * .92 + o.s) continue;      // a platform breaks whatever hits it, so nothing comes to rest or piles up there
+      if (o.age > .5 && !tale.on) { const nx = x / l, ny = y / l, nz = z / l, big = o.s > .07; hits.rock++; burst(o, big ? 10 : 5, .7, rgb.smoke, .8, .1, nx * .5, ny * .5, nz * .5); spray(o, big ? 7 : 3, nx, ny, nz, big ? 1.3 : .9, o.s * .7 + .012); if (big) flash(o, .3 + o.s * 3, .1); }
+      launchRock(o); break; }
   }
   for (let i = 0; i < loose.length; i++) { const a = loose[i]; for (let j = i + 1; j < loose.length; j++) {      // pieces that meet bounce, and small ones break when they meet fast
     const b = loose[j], x = b.x - a.x; if (x > .3 || x < -.3) continue; const y = b.y - a.y, z = b.z - a.z, near = (a.s + b.s) * 1.15 + .035, l2 = x * x + y * y + z * z; if (l2 > near * near) continue;
